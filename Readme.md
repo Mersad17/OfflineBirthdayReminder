@@ -18,6 +18,7 @@ Before you open a pull request, run these checks:
 
 ```bash
 npx tsc --noEmit -p .                       # type check (must pass)
+npm test                                    # automatic tests (must pass)
 npx expo export --platform android          # make sure the JS bundle builds
 ```
 
@@ -150,6 +151,21 @@ Small flags are kept in AsyncStorage and shared through a module plus a hook. Ex
 
 - **Advanced mode** (off by default) shows the extra profile sections: albums, life circle, custom info, layout editor.
 - **Onboarding**: the root stack opens on the `Welcome` screen until `markOnboardingDone()` is called.
+
+---
+
+## Tests
+
+Tests use Jest with the `jest-expo` preset. They live next to the code, in `__tests__/*.test.ts` folders:
+
+| Test | What it protects |
+|---|---|
+| `events/__tests__/occurrence.test.ts` | Next birthday date, Feb 29 birthdays, day counting |
+| `reminders/__tests__/nextReminderSendAt.test.ts` | When each reminder notification fires |
+| `backup/__tests__/backupCrypto.test.ts` | Password backups: unlock, wrong password, damaged or tampered files |
+| `contacts/__tests__/phone.test.ts` | Phone numbers are cleaned before being put in call/SMS links |
+
+Native phone modules don't exist on a computer. `jest.setup.ts` and `jest.mock(...)` at the top of a test replace them with stand-ins. Tests that depend on "now" freeze the clock with `jest.setSystemTime`.
 
 ---
 
