@@ -16,6 +16,7 @@ import { SettingsStackParamsList } from "../../navigation/SettingsStack";
 import { useAppearance } from "../../appearance/AppearanceContext";
 import { Screen } from "../../components/Screen";
 import { clearDummyData, seedDummyData } from "../../dev/dummyDataSeeder";
+import { setAdvancedMode, useAdvancedMode } from "../../settings/advancedMode";
 
 type Props = NativeStackScreenProps<SettingsStackParamsList, "SettingsHome">;
 
@@ -52,6 +53,7 @@ type SettingsRowProps = {
 export default function SettingsScreen({ navigation }: Props) {
   const { settings } = useAppearance();
   const colors = useMemo(() => makeSettingsColors(settings), [settings]);
+  const advancedMode = useAdvancedMode();
 
   React.useEffect(() => {
     navigation.setOptions?.({
@@ -228,6 +230,25 @@ export default function SettingsScreen({ navigation }: Props) {
         onPress={() => navigation.navigate("PlanAccess")}
         colors={colors}
       />
+          </SettingsSection>
+
+          <SettingsSection
+            title="Advanced"
+            icon="options-outline"
+            colors={colors}
+          >
+            <SettingsRow
+              icon="options-outline"
+              title="Advanced features"
+              subtitle={
+                advancedMode
+                  ? "Tap to hide albums, life circle, custom info and layouts"
+                  : "Tap to show albums, life circle, custom info and layouts"
+              }
+              badge={advancedMode ? "On" : "Off"}
+              onPress={() => void setAdvancedMode(!advancedMode)}
+              colors={colors}
+            />
           </SettingsSection>
 {process.env.NODE_ENV !== "production" ? (
   <SettingsSection

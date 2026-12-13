@@ -49,7 +49,6 @@ import { fetchEventsForContact } from "../../events/repository";
 import { Screen } from "../../components/Screen";
 import { useAppearance } from "../../appearance/AppearanceContext";
 import { formatDateEU } from "../../lib/date";
-import { fetchInteractionForContact } from "../../interactions/repository";
 import {
   Interaction,
   interactionTypeLabel,
@@ -85,6 +84,15 @@ import { MEMORY_TYPES } from "../../memories/helper";
 import { ContactAlbumSummary } from "../../albums/types";
 import { createContactAlbum, fetchAlbumsForContact } from "../../albums/repository";
 import { cancelCheckInReminder, scheduleCheckInReminderForContact } from "../../reminders/checkInReminderService";
+import { useAdvancedMode } from "../../settings/advancedMode";
+import { callPhone, textPhone } from "../../contacts/quickActions";
+import { cleanPhone } from "../../contacts/phone";
+import {
+  createInteraction,
+  fetchInteractionForContact,
+} from "../../interactions/repository";
+import { InteractionType } from "../../interactions/types";
+import { haptics, showToast } from "../../components/ui";
 
 type Props = NativeStackScreenProps<ContactsStackParamList, "ContactDetail">;
 
@@ -707,6 +715,8 @@ const [editingCustomSection, setEditingCustomSection] =
   useState<CustomInfoSection | null>(null);
 const [savingCustomInfo, setSavingCustomInfo] = useState(false);
 const [showProfileLayoutModal, setShowProfileLayoutModal] = useState(false);
+const [savingTalked, setSavingTalked] = useState(false);
+const advancedMode = useAdvancedMode();
 
 const {
   layout: profileLayout,
@@ -926,6 +936,32 @@ async function saveTalkCadence(days: number | null) {
     setSavingTalk(false);
   }
 }
+  async function markTalkedToday() {
+    if (!contact || savingTalked) return;
+
+    setSavingTalked(true);
+    haptics.tap();
+
+    try {
+      await createInteraction({
+        contact_id: contact.id,
+        happened_at: new Date().toISOString(),
+        duration_minutes: null,
+        note: null,
+        type: InteractionType.OTHER,
+      });
+
+      haptics.success();
+      showToast(`Saved. You talked to ${contact.first_name || "them"} today.`);
+      await loadProfile();
+    } catch (error) {
+      console.log("Mark talked failed:", error);
+      showToast("Could not save. Please try again.", "error");
+    } finally {
+      setSavingTalked(false);
+    }
+  }
+
   async function markNextActionDone(memory: ContactMemory) {
     try {
       await updateContactMemory(memory.id as any, {
@@ -1451,18 +1487,58 @@ function renderProfileSection(sectionKey: ContactProfileSectionKey) {
 
 
 
-{profileLayout.items
-  .filter((item) => item.visible)
-  .sort((a, b) => a.order - b.order)
-  .map((item) => (
-    <React.Fragment key={item.key}>
-      {renderProfileSection(item.key)}
-    </React.Fragment>
-  ))}
-  <CustomizeProfileButton
-  source={profileLayoutSource}
-  onPress={() => setShowProfileLayoutModal(true)}
-/>
+{advancedMode ? (
+  <>
+    {profileLayout.items
+      .filter((item) => item.visible)
+      .sort((a, b) => a.order - b.order)
+      .map((item) => (
+        <React.Fragment key={item.key}>
+          {renderProfileSection(item.key)}
+        </React.Fragment>
+      ))}
+    <CustomizeProfileButton
+      source={profileLayoutSource}
+      onPress={() => setShowProfileLayoutModal(true)}
+    />
+  </>
+) : (
+  <>
+    {/* Simple page: 1. buttons  2. staying in touch  3. notes  4. dates */}
+    <SimpleActionBar
+      phone={currentContact.phone}
+      saving={savingTalked}
+      onCall={() => currentContact.phone && void callPhone(currentContact.phone)}
+      onMessage={() => currentContact.phone && void textPhone(currentContact.phone)}
+      onTalked={() => void markTalkedToday()}
+    />
+    {renderProfileSection("relationship_health")}
+    {renderProfileSection("recent_history")}
+    {renderProfileSection("memory_hub")}
+    <UpcomingPanel
+      variant="full"
+      title="Dates"
+      contact={currentContact}
+      events={currentProfile.upcomingEvents}
+      birthdayLeft={birthdayLeft}
+      onAdd={() =>
+        navigation.navigate("AddEvent", {
+          contactId: currentContact.id as any,
+          contactName: name,
+          initialType: 4,
+        })
+      }
+      onOpen={(event) =>
+        navigation.navigate("EventDetails", {
+          eventId: event.id as any,
+          eventTitle: event.title,
+          from: "contact",
+          contactId: currentContact.id as any,
+        })
+      }
+    />
+  </>
+)}
   <TouchableOpacity
   style={styles.deleteButton}
   onPress={confirmDeleteContact}
@@ -2003,6 +2079,52 @@ function ProfileHero({
   );
 }
 
+function SimpleActionBar({
+  phone,
+  saving,
+  onCall,
+  onMessage,
+  onTalked,
+}: {
+  phone?: string | null;
+  saving: boolean;
+  onCall: () => void;
+  onMessage: () => void;
+  onTalked: () => void;
+}) {
+  const hasPhone = cleanPhone(phone) !== "";
+  const noPhone = "No phone number";
+
+  return (
+    <View style={styles.primaryActionsCard}>
+      <PrimaryAction
+        icon="call-outline"
+        iconColor={hasPhone ? contactDetailTheme.success : contactDetailTheme.muted}
+        title="Call"
+        subtitle={hasPhone ? "Phone app" : noPhone}
+        disabled={!hasPhone}
+        onPress={onCall}
+      />
+      <PrimaryAction
+        icon="chatbubble-outline"
+        iconColor={hasPhone ? contactDetailTheme.blue : contactDetailTheme.muted}
+        title="Message"
+        subtitle={hasPhone ? "Send a text" : noPhone}
+        disabled={!hasPhone}
+        onPress={onMessage}
+      />
+      <PrimaryAction
+        icon={saving ? "hourglass-outline" : "checkmark-circle-outline"}
+        iconColor={contactDetailTheme.primary}
+        title="Talked"
+        subtitle="Save for today"
+        disabled={saving}
+        onPress={onTalked}
+      />
+    </View>
+  );
+}
+
 function PrimaryActionBar({
   onQuickNote,
   onLogInteraction,
@@ -2053,16 +2175,25 @@ function PrimaryAction({
   iconColor,
   title,
   subtitle,
+  disabled,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   iconColor: string;
   title: string;
   subtitle: string;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   return (
-    <TouchableOpacity style={styles.primaryAction} onPress={onPress}>
+    <TouchableOpacity
+      style={[styles.primaryAction, disabled && { opacity: 0.5 }]}
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: !!disabled }}
+    >
       <Ionicons name={icon} size={26} color={iconColor} />
       <Text style={styles.primaryActionTitle} numberOfLines={1}>
         {title}
@@ -2247,7 +2378,7 @@ function RelationshipHealthCard({
           <View style={styles.connectionCompactTextWrap}>
             <View style={styles.connectionCompactEyebrowRow}>
               <Text style={styles.connectionCompactEyebrow}>
-                CONNECTION RHYTHM
+                STAYING IN TOUCH
               </Text>
 
             </View>
@@ -2297,7 +2428,7 @@ function RelationshipHealthCard({
         <View style={styles.rhythmCompactTopRow}>
           <View style={styles.rhythmCompactTextWrap}>
             <Text style={styles.rhythmCompactLabel}>
-                Check-in reminder
+                Remind me to talk
             </Text>
             <Text style={styles.rhythmCompactValue} numberOfLines={1}>
              {enabled
@@ -3120,6 +3251,7 @@ function MemoryJournalModal({
 
 function UpcomingPanel({
   variant = "half",
+  title = "Upcoming",
   contact,
   events,
   birthdayLeft,
@@ -3127,6 +3259,7 @@ function UpcomingPanel({
   onOpen,
 }: {
   variant?: "half" | "full";
+  title?: string;
   contact: Contact;
   events: EventDTO[];
   birthdayLeft: number | null;
@@ -3138,7 +3271,7 @@ function UpcomingPanel({
       <PanelTitle
         icon="calendar-outline"
         color={contactDetailTheme.warning}
-        title="Upcoming"
+        title={title}
         actionIcon="add"
         actionLabel="Add"
         onPress={onAdd}
@@ -3165,7 +3298,7 @@ function UpcomingPanel({
       ))}
 
       {events.length === 0 && !contact.birthday ? (
-        <Text style={styles.panelEmpty}>No upcoming reminders.</Text>
+        <Text style={styles.panelEmpty}>No dates yet. Tap Add to save a birthday or another date.</Text>
       ) : null}
     </View>
   );
