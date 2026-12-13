@@ -1,8 +1,11 @@
 // src/screens/Events/EditEventScreen.tsx
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -23,6 +26,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { EventsStackParamList } from "../../navigation/EventsStack";
 import { fetchEventById, updateEvent } from "../../events/repository";
 import { EventDTO } from "../../events/types";
+import { fetchReminders, updateReminder } from "../../reminders/repository";
 import { Screen } from "../../components/Screen";
 import { useAppearance } from "../../appearance/AppearanceContext";
 import { formatDateEU } from "../../lib/date";
@@ -36,6 +40,12 @@ type EventTypeOption = {
   label: string;
   icon: string;
   value: EventTypeValue;
+};
+
+type ReminderRefreshResult = {
+  total: number;
+  failed: number;
+  unscheduled: number;
 };
 
 type EditEventColors = {
@@ -57,15 +67,22 @@ type EditEventColors = {
 };
 
 const EVENT_TYPE_OPTIONS: EventTypeOption[] = [
-  { label: "Birthday", icon: "🎂", value: 1 },
-  { label: "Anniversary", icon: "💍", value: 2 },
-  { label: "Important date", icon: "⭐", value: 3 },
-  { label: "Meeting", icon: "🤝", value: 4 },
-  { label: "Holiday", icon: "🏝", value: 5 },
-  { label: "Other", icon: "✨", value: 6 },
+  { get label() { return i18n.t("shared:eventTypes.1"); }, icon: "🎂", value: 1 },
+  { get label() { return i18n.t("shared:eventTypes.2"); }, icon: "💍", value: 2 },
+  { get label() { return i18n.t("shared:eventTypes.3"); }, icon: "⭐", value: 3 },
+  { get label() { return i18n.t("shared:eventTypes.4"); }, icon: "🤝", value: 4 },
+  { get label() { return i18n.t("shared:eventTypes.5"); }, icon: "🏝", value: 5 },
+  { get label() { return i18n.t("shared:eventTypes.6"); }, icon: "✨", value: 6 },
 ];
 
+/** Translate a key from the "events" namespace. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`events:${key}`, options));
+}
+
 export default function EditEventScreen({ route, navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("events");
   const { eventId, eventTitle, contactId: routeContactId } = route.params;
 
   const { settings } = useAppearance();
@@ -79,8 +96,8 @@ export default function EditEventScreen({ route, navigation }: Props) {
   const [contactId, setContactId] = useState<AppId | null>(
     routeContactId ?? null
   );
-  const [contactName, setContactName] = useState("Contact");
-
+  const [contactName, setContactName] = useState("");
+  const [contactPhoto, setContactPhoto] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [type, setType] = useState<EventTypeValue>(1);
 
@@ -123,8 +140,13 @@ export default function EditEventScreen({ route, navigation }: Props) {
         setEvent(loadedEvent);
 
         setContactId(routeContactId ?? loadedEvent.contact ?? null);
-        setContactName(loadedEvent.contact_name || "Contact");
-
+        setContactName(loadedEvent.contact_name || "");
+        setContactPhoto(
+          (loadedEvent as any).contact_photo ||
+            (loadedEvent as any).contact_detail?.photo ||
+            (loadedEvent as any).contact_detail?.photo_uri ||
+            null
+        );
         setTitle(loadedEvent.title || eventTitle || "");
         setType((loadedEvent.type as EventTypeValue) ?? 1);
 
@@ -164,7 +186,7 @@ export default function EditEventScreen({ route, navigation }: Props) {
         setIsActive(Boolean(loadedEvent.is_active));
       } catch (error) {
         console.log("Failed to load event", error);
-        Alert.alert("Error", "Could not load event.");
+        Alert.alert(i18n.t("common:common.error"), tr("loadFailed"));
       } finally {
         if (mounted) {
           setLoading(false);
@@ -306,19 +328,19 @@ export default function EditEventScreen({ route, navigation }: Props) {
     if (!event) return;
 
     if (!title.trim()) {
-      Alert.alert("Title required", "Please add a title.");
+      Alert.alert(tr("titleRequired"), tr("titleRequiredText"));
       return;
     }
 
     if (!dateString) {
-      Alert.alert("Date required", "Please pick a date for this event.");
+      Alert.alert(tr("dateRequired"), tr("dateRequiredText"));
       return;
     }
 
     if (!isRecurring && hasEndDate && endDateString && endDateString < dateString) {
       Alert.alert(
-        "Invalid end date",
-        "End date cannot be earlier than start date."
+        tr("badEndDate"),
+        tr("badEndDateText")
       );
       return;
     }
@@ -331,7 +353,7 @@ export default function EditEventScreen({ route, navigation }: Props) {
       endTimeString &&
       endTimeString <= startTimeString
     ) {
-      Alert.alert("Invalid end time", "End time must be after start time.");
+      Alert.alert(tr("badEndTime"), tr("badEndTimeText"));
       return;
     }
 
@@ -355,17 +377,23 @@ export default function EditEventScreen({ route, navigation }: Props) {
         is_active: isActive,
       });
 
-      Alert.alert("Saved", "Event updated.");
-      navigation.goBack();
+      const reminderRefresh = await refreshRemindersForEvent(eventId);
+
+      Alert.alert(tr("saved"), getSaveMessage(reminderRefresh), [
+        {
+          text: i18n.t("common:common.ok"),
+          onPress: () => navigation.goBack(),
+        },
+      ]);
     } catch (error: any) {
       console.log("Failed to update event", error);
 
       const detail = error?.response?.data?.detail;
 
       if (detail) {
-        Alert.alert("Cannot update event", detail);
+        Alert.alert(tr("cannotUpdate"), detail);
       } else {
-        Alert.alert("Error", "Could not update event.");
+        Alert.alert(i18n.t("common:common.error"), tr("updateFailed"));
       }
     } finally {
       setSaving(false);
@@ -379,7 +407,7 @@ export default function EditEventScreen({ route, navigation }: Props) {
           <ActivityIndicator color={colors.primary} />
 
           <Text style={[styles.loadingText, { color: colors.text }]}>
-            Loading event…
+            {tr("loading")}
           </Text>
         </View>
       </Screen>
@@ -391,7 +419,7 @@ export default function EditEventScreen({ route, navigation }: Props) {
       <Screen>
         <View style={[styles.center, { backgroundColor: colors.background }]}>
           <Text style={[styles.loadingText, { color: colors.text }]}>
-            Event not found.
+            {tr("notFound")}
           </Text>
         </View>
       </Screen>
@@ -430,7 +458,7 @@ export default function EditEventScreen({ route, navigation }: Props) {
             >
               <SectionTitle
                 icon="person-outline"
-                title="Contact"
+                title={tr("person")}
                 colors={colors}
               />
 
@@ -443,30 +471,32 @@ export default function EditEventScreen({ route, navigation }: Props) {
                   },
                 ]}
               >
-                <View
-                  style={[
-                    styles.contactIcon,
-                    { backgroundColor: colors.softPrimary },
-                  ]}
-                >
-                  <Ionicons
-                    name="person-outline"
-                    size={16}
-                    color={colors.primary}
-                  />
-                </View>
+                {contactPhoto ? (
+  <Image source={{ uri: contactPhoto }} style={styles.contactPhoto} />
+) : (
+  <View
+    style={[
+      styles.contactIcon,
+      { backgroundColor: colors.softPrimary },
+    ]}
+  >
+    <Text style={[styles.contactInitials, { color: colors.primary }]}>
+      {getInitials(contactName)}
+    </Text>
+  </View>
+)}
 
                 <View style={styles.contactTextWrap}>
                   <Text style={[styles.contactPillLabel, { color: colors.text }]}>
-                    For
+                    {tr("for")}
                   </Text>
 
-                  <Text
-                    style={[styles.contactPillName, { color: colors.title }]}
-                    numberOfLines={1}
-                  >
-                    {contactName}
-                  </Text>
+                 <Text
+                style={[styles.contactPillName, { color: colors.title }]}
+                numberOfLines={2}
+              >
+                {contactName}
+              </Text>
                 </View>
               </View>
 
@@ -474,22 +504,22 @@ export default function EditEventScreen({ route, navigation }: Props) {
 
               <SectionTitle
                 icon="sparkles-outline"
-                title="Basic info"
+                title={tr("basicInfo")}
                 colors={colors}
               />
 
-              <FieldGroup label="Event title" required colors={colors}>
+              <FieldGroup label={tr("eventTitle")} required colors={colors}>
                 <ThemedInput
                   value={title}
                   onChangeText={setTitle}
-                  placeholder="Birthday party, coffee, first date..."
+                  placeholder={tr("titlePh")}
                   autoCapitalize="sentences"
                   returnKeyType="done"
                   colors={colors}
                 />
               </FieldGroup>
 
-              <FieldGroup label="Type" colors={colors}>
+              <FieldGroup label={tr("type")} colors={colors}>
                 <View style={styles.typeRow}>
                   {EVENT_TYPE_OPTIONS.map((option) => {
                     const active = type === option.value;
@@ -532,19 +562,19 @@ export default function EditEventScreen({ route, navigation }: Props) {
 
               <SectionTitle
                 icon="calendar-outline"
-                title="When"
+                title={tr("when")}
                 colors={colors}
               />
 
               <FieldGroup
-                label={hasEndDate ? "Start date" : "Date"}
+                label={hasEndDate ? tr("startDate") : tr("date")}
                 required
                 colors={colors}
               >
                 <PickerField
                   icon="calendar-outline"
                   value={dateString ? formatDateEU(dateString) : ""}
-                  placeholder="Pick a date"
+                  placeholder={tr("pickDate")}
                   colors={colors}
                   onPress={() => setShowDatePicker(true)}
                 />
@@ -560,14 +590,14 @@ export default function EditEventScreen({ route, navigation }: Props) {
               </FieldGroup>
 
               <FieldGroup
-                label={hasEndDate ? "Start time" : "Time"}
-                hint="Optional"
+                label={hasEndDate ? tr("startTime") : tr("time")}
+                hint={tr("optional")}
                 colors={colors}
               >
                 <PickerField
                   icon="time-outline"
                   value={startTimeString}
-                  placeholder="No specific time"
+                  placeholder={tr("noTime")}
                   colors={colors}
                   onPress={() => setShowStartTimePicker(true)}
                 />
@@ -582,10 +612,10 @@ export default function EditEventScreen({ route, navigation }: Props) {
                 ) : null}
               </FieldGroup>
 
-              <FieldGroup label="Repeat" colors={colors}>
+              <FieldGroup label={tr("repeat")} colors={colors}>
                 <View style={styles.repeatRow}>
                   <RepeatChip
-                    label="Every year"
+                    label={tr("everyYear")}
                     icon="repeat-outline"
                     selected={isRecurring}
                     colors={colors}
@@ -593,7 +623,7 @@ export default function EditEventScreen({ route, navigation }: Props) {
                   />
 
                   <RepeatChip
-                    label="One-time"
+                    label={tr("oneTime")}
                     icon="ellipse-outline"
                     selected={!isRecurring}
                     colors={colors}
@@ -641,7 +671,7 @@ export default function EditEventScreen({ route, navigation }: Props) {
                         { color: colors.title },
                       ]}
                     >
-                      This event has an end date
+                      {tr("hasEnd")}
                     </Text>
 
                     <Text
@@ -650,7 +680,7 @@ export default function EditEventScreen({ route, navigation }: Props) {
                         { color: colors.text },
                       ]}
                     >
-                      Useful for trips, holidays, or multi-day moments.
+                      {tr("hasEndText")}
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -658,11 +688,11 @@ export default function EditEventScreen({ route, navigation }: Props) {
 
               {!isRecurring && hasEndDate ? (
                 <View style={styles.endDateBox}>
-                  <FieldGroup label="End date" colors={colors}>
+                  <FieldGroup label={tr("endDate")} colors={colors}>
                     <PickerField
                       icon="calendar-outline"
                       value={endDateString ? formatDateEU(endDateString) : ""}
-                      placeholder="No end date"
+                      placeholder={tr("noEndDate")}
                       colors={colors}
                       onPress={() => setShowEndDatePicker(true)}
                     />
@@ -677,11 +707,11 @@ export default function EditEventScreen({ route, navigation }: Props) {
                     ) : null}
                   </FieldGroup>
 
-                  <FieldGroup label="End time" hint="Optional" colors={colors}>
+                  <FieldGroup label={tr("endTime")} hint={tr("optional")} colors={colors}>
                     <PickerField
                       icon="time-outline"
                       value={endTimeString}
-                      placeholder="No end time"
+                      placeholder={tr("noEndTime")}
                       colors={colors}
                       onPress={() => setShowEndTimePicker(true)}
                     />
@@ -702,13 +732,13 @@ export default function EditEventScreen({ route, navigation }: Props) {
 
               <SectionTitle
                 icon="power-outline"
-                title="Status"
+                title={tr("status")}
                 colors={colors}
               />
 
               <View style={styles.repeatRow}>
                 <RepeatChip
-                  label="Active"
+                  label={tr("active")}
                   icon="checkmark-circle-outline"
                   selected={isActive}
                   colors={colors}
@@ -716,7 +746,7 @@ export default function EditEventScreen({ route, navigation }: Props) {
                 />
 
                 <RepeatChip
-                  label="Paused"
+                  label={tr("paused")}
                   icon="pause-circle-outline"
                   selected={!isActive}
                   colors={colors}
@@ -744,7 +774,7 @@ export default function EditEventScreen({ route, navigation }: Props) {
                     { color: colors.text },
                   ]}
                 >
-                  Cancel
+                  {i18n.t("common:common.cancel")}
                 </Text>
               </TouchableOpacity>
 
@@ -767,7 +797,7 @@ export default function EditEventScreen({ route, navigation }: Props) {
                       { color: colors.buttonText },
                     ]}
                   >
-                    Save changes
+                    {tr("saveChanges")}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -806,14 +836,14 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>EDIT MOMENT</Text>
+          <Text style={styles.headerEyebrow}>{tr("editEyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            Edit event
+            {tr("editTitle")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={1}>
-            For {contactName}
+            {tr("forName", { name: contactName })}
           </Text>
         </View>
 
@@ -826,7 +856,7 @@ function CompactHeader({
           />
 
           <Text style={styles.statusPillText}>
-            {isActive ? "Active" : "Paused"}
+            {isActive ? tr("active") : tr("paused")}
           </Text>
         </View>
       </View>
@@ -883,7 +913,7 @@ function FieldGroup({
 
         {required ? (
           <Text style={[styles.requiredTag, { color: colors.primary }]}>
-            Required
+            {tr("required")}
           </Text>
         ) : hint ? (
           <Text style={[styles.optionalTag, { color: colors.muted }]}>
@@ -1015,6 +1045,81 @@ function Divider({ colors }: { colors: EditEventColors }) {
     />
   );
 }
+function getInitials(name?: string | null) {
+  const parts = (name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
+
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+async function refreshRemindersForEvent(
+  eventId: AppId | string
+): Promise<ReminderRefreshResult> {
+  try {
+    const reminders = await fetchReminders();
+    const eventReminders = reminders.filter(
+      (item) => String(item.event) === String(eventId)
+    );
+
+    if (eventReminders.length === 0) {
+      return { total: 0, failed: 0, unscheduled: 0 };
+    }
+
+    const results = await Promise.allSettled(
+      eventReminders.map((item) =>
+        updateReminder(item.id, {
+          event: eventId as any,
+          is_active: item.is_active,
+        } as any)
+      )
+    );
+
+    let failed = 0;
+    let unscheduled = 0;
+
+    results.forEach((result) => {
+      if (result.status === "rejected") {
+        failed += 1;
+        return;
+      }
+
+      if (result.value.is_active && !result.value.notification_id) {
+        unscheduled += 1;
+      }
+    });
+
+    return {
+      total: eventReminders.length,
+      failed,
+      unscheduled,
+    };
+  } catch (error) {
+    console.log("Refresh event reminder notifications failed:", error);
+
+    return { total: 0, failed: 1, unscheduled: 0 };
+  }
+}
+
+function getSaveMessage(result: ReminderRefreshResult) {
+  if (result.total === 0) {
+    return tr("updated");
+  }
+
+  if (result.failed > 0) {
+    return tr("updatedSomeFailed");
+  }
+
+  if (result.unscheduled > 0) {
+    return tr("updatedInApp");
+  }
+
+  return tr("updatedRefreshed");
+}
 
 function makeEditEventColors(settings: any): EditEventColors {
   return {
@@ -1051,6 +1156,22 @@ function withOpacity(hexColor?: string | null, opacityHex = "22") {
 }
 
 const styles = StyleSheet.create({
+  contactPhoto: {
+  width: 36,
+  height: 36,
+  borderRadius: 15,
+},
+
+contactInitials: {
+  fontSize: 12,
+  fontWeight: "900",
+},
+contactPillName: {
+  fontSize: 15,
+  lineHeight: 20,
+  fontWeight: "900",
+  marginTop: 1,
+},
   keyboardRoot: {
     flex: 1,
   },
@@ -1244,12 +1365,7 @@ const styles = StyleSheet.create({
     opacity: 0.68,
   },
 
-  contactPillName: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: "900",
-    marginTop: 1,
-  },
+
 
   divider: {
     height: 1,

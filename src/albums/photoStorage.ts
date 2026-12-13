@@ -1,10 +1,11 @@
+import i18n from "../i18n";
 import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 
 const DOCUMENT_DIRECTORY = FileSystem.documentDirectory;
 
 if (!DOCUMENT_DIRECTORY) {
-  throw new Error("FileSystem.documentDirectory is not available.");
+  throw new Error(String(i18n.t("shared:errors.storage")));
 }
 
 const ALBUMS_DIR = `${DOCUMENT_DIRECTORY}contact-albums/`;
@@ -41,7 +42,7 @@ export async function pickAndCopyAlbumPhotos(args: {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
   if (!permission.granted) {
-    throw new Error("Photo library permission was not granted.");
+    throw new Error(String(i18n.t("shared:errors.photoPermission")));
   }
 
   const result = await ImagePicker.launchImageLibraryAsync({

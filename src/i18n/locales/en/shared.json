@@ -1,0 +1,72 @@
+{
+  "eventTypes": {
+    "1": "Birthday",
+    "2": "Anniversary",
+    "3": "Important date",
+    "4": "Meeting",
+    "5": "Holiday",
+    "6": "Other",
+    "fallback": "Date"
+  },
+  "memoryTypes": {
+    "note": "Note",
+    "important": "Important",
+    "ask_next_time": "Ask next time",
+    "date": "Date"
+  },
+  "interactionTypes": {
+    "call": "Call",
+    "inPerson": "In person",
+    "message": "Text",
+    "video": "Video",
+    "other": "Other"
+  },
+  "auto": {
+    "birthdayOf": "{{name}}’s birthday",
+    "checkInWith": "Talk to {{name}}",
+    "checkIn": "Talk to someone",
+    "keepItUp": "Keep it up — talk to {{name}}.",
+    "thisPerson": "this person",
+    "person": "Person"
+  },
+  "errors": {
+    "noBirthday": "This person has no birthday.",
+    "writeWhat": "Write what you want to remember.",
+    "futureDate": "Please pick a date in the future.",
+    "validDate": "Please enter a valid date.",
+    "negativeDays": "Days before can’t be below zero.",
+    "rhythm": "Pick how often you want to talk.",
+    "writeAsk": "Write what you want to ask next time.",
+    "contactRequired": "Pick a person.",
+    "dateRequired": "Pick a date.",
+    "eventNotFound": "This date no longer exists.",
+    "sectionName": "Give this section a name.",
+    "oneField": "Add at least one field.",
+    "sectionReload": "Saved, but could not show it. Please reopen the page.",
+    "sectionNotFound": "This section no longer exists.",
+    "reminderNotFound": "This reminder no longer exists.",
+    "duration": "The length must be more than 0 minutes.",
+    "futureTalk": "A talk can’t be in the future.",
+    "talkNotFound": "This talk no longer exists.",
+    "talkDate": "Pick when you talked.",
+    "groupExists": "A group with this name already exists.",
+    "groupNotFound": "This group no longer exists.",
+    "tagExists": "A tag with this name already exists.",
+    "tagNotFound": "This tag no longer exists.",
+    "firstName": "A first name is needed.",
+    "personNotFound": "This person no longer exists.",
+    "memoryNotFound": "This memory no longer exists.",
+    "memoryText": "Write something first.",
+    "albumNotFound": "This album no longer exists.",
+    "albumTitle": "Give the album a name.",
+    "selfLink": "A person can’t be linked to themselves.",
+    "alreadyLinked": "These people are already linked.",
+    "storage": "The app’s storage is not available.",
+    "photoPermission": "Photo access was not allowed. You can allow it in your phone settings.",
+    "unknownPerson": "Unknown person"
+  },
+  "startup": {
+    "failed": "Could not open your data",
+    "preparing": "Getting your data ready…"
+  }
+}

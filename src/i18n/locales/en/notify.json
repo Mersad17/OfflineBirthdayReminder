@@ -1,0 +1,89 @@
+{
+  "someone": "Someone",
+  "channel": "Reminders about your people",
+  "when": {
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "inDays": "in {{count}} days"
+  },
+  "birthday": {
+    "title": "🎂 {{name}}’s birthday {{when}}",
+    "bodyToday": "Send a kind message or give them a call.",
+    "bodySoon": "Plan a message or a gift so you’re ready."
+  },
+  "anniversary": {
+    "title": "💍 Anniversary for {{name}}",
+    "body": "Open the app and remember this moment."
+  },
+  "important": {
+    "title": "⭐ Important date for {{name}}",
+    "body": "Open the app to get ready."
+  },
+  "meeting": {
+    "title": "🤝 Get ready to see {{name}}",
+    "body": "Look at your notes before you meet."
+  },
+  "holiday": {
+    "title": "🏝 Reminder for {{name}}",
+    "body": "You saved this moment as important."
+  },
+  "checkIn": {
+    "title": "💬 Time to talk to {{name}}",
+    "body": "Send a message, call, or save a talk."
+  },
+  "ask": {
+    "title": "❓ Ask {{name}} next time",
+    "body": "You saved something to ask next time you talk."
+  },
+  "test": {
+    "title": "Birthdayly test reminder",
+    "body": "Your reminders are working."
+  },
+  "generic": {
+    "title": "Reminder for {{name}}",
+    "body": "Open the app to see it."
+  },
+  "rememberFor": "Remember this for {{name}}",
+  "youHaveReminder": "You have a reminder.",
+  "reminder": "Reminder",
+  "buttons": {
+    "call": "Call",
+    "text": "Text",
+    "wished": "Wished ✓"
+  },
+  "samples": {
+    "birthday": "Birthday",
+    "anniversary": "Work anniversary",
+    "important": "Important appointment",
+    "meeting": "Coffee tomorrow at 10:00",
+    "holiday": "Wish a happy holiday",
+    "event": "Dinner at 20:00",
+    "checkIn": "You wanted to talk this week.",
+    "ask": "Ask about the new job.",
+    "generic": "Follow up"
+  },
+  "status": {
+    "on": "Reminders are on for this phone.",
+    "offInApp": "Reminders are turned off in the app.",
+    "noPermission": "This phone doesn’t allow notifications from the app.",
+    "denied": "Notifications were not allowed. Please allow them in your phone settings.",
+    "enabled": "Reminders are on."
+  },
+  "actions": {
+    "notFound": "Person not found",
+    "notFoundText": "This person may have been deleted.",
+    "noPhone": "No phone number",
+    "noPhoneText": "{{name}} has no phone number saved.",
+    "notSaved": "Couldn’t save",
+    "notSavedText": "Your wish wasn’t saved. Please try again.",
+    "wished": "Marked as wished 🎉 Saved to their history",
+    "happyBirthday": "Happy birthday {{name}}! 🎂",
+    "happyAnniversary": "Happy anniversary {{name}}! 💍",
+    "wishedBirthday": "Wished happy birthday 🎂",
+    "wishedAnniversary": "Wished happy anniversary 💍",
+    "wishedThem": "Wished them",
+    "cantOpen": "Couldn’t open",
+    "cantOpenPhone": "This phone can’t open the phone app.",
+    "cantOpenMessages": "This phone can’t open the messages app."
+  }
+}

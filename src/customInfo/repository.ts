@@ -1,5 +1,6 @@
 // src/customInfo/repository.ts
 
+import i18n from "../i18n";
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { createId } from "../lib/id";
 import { db } from "../db/client";
@@ -179,7 +180,7 @@ export async function createCustomInfoSection(
   const cleanName = payload.name.trim();
 
   if (!cleanName) {
-    throw new Error("Section name is required.");
+    throw new Error(String(i18n.t("shared:errors.sectionName")));
   }
 
   const cleanFields = payload.fields
@@ -190,7 +191,7 @@ export async function createCustomInfoSection(
     .filter((field) => field.label);
 
   if (cleanFields.length === 0) {
-    throw new Error("Add at least one field.");
+    throw new Error(String(i18n.t("shared:errors.oneField")));
   }
 
   const sectionId = await createId();
@@ -237,7 +238,7 @@ export async function createCustomInfoSection(
   const created = sections.find((section) => section.id === sectionId);
 
   if (!created) {
-    throw new Error("Custom info section was created but could not be loaded.");
+    throw new Error(String(i18n.t("shared:errors.sectionReload")));
   }
 
   return created;
@@ -253,7 +254,7 @@ export async function updateCustomInfoSection(
   const cleanName = payload.name.trim();
 
   if (!cleanName) {
-    throw new Error("Section name is required.");
+    throw new Error(String(i18n.t("shared:errors.sectionName")));
   }
 
   const cleanFields = payload.fields
@@ -264,7 +265,7 @@ export async function updateCustomInfoSection(
     .filter((field) => field.label);
 
   if (cleanFields.length === 0) {
-    throw new Error("Add at least one field.");
+    throw new Error(String(i18n.t("shared:errors.oneField")));
   }
 
   const sectionRows = await db
@@ -280,7 +281,7 @@ export async function updateCustomInfoSection(
     .limit(1);
 
   if (!sectionRows[0]) {
-    throw new Error("Custom info section not found.");
+    throw new Error(String(i18n.t("shared:errors.sectionNotFound")));
   }
 
   await db
@@ -360,7 +361,7 @@ export async function updateCustomInfoSection(
   const updated = sections.find((section) => section.id === sectionId);
 
   if (!updated) {
-    throw new Error("Custom info section was updated but could not be loaded.");
+    throw new Error(String(i18n.t("shared:errors.sectionReload")));
   }
 
   return updated;
@@ -520,7 +521,7 @@ export async function saveCustomInfoEntry(
     .limit(1);
 
   if (!sectionRows[0]) {
-    throw new Error("Custom info section not found.");
+    throw new Error(String(i18n.t("shared:errors.sectionNotFound")));
   }
 
   const fields = await db
@@ -605,7 +606,7 @@ export async function saveCustomInfoEntry(
   const entry = section?.entries.find((item) => item.id === entryId);
 
   if (!entry) {
-    throw new Error("Custom info entry was saved but could not be loaded.");
+    throw new Error(String(i18n.t("shared:errors.sectionReload")));
   }
 
   return entry;

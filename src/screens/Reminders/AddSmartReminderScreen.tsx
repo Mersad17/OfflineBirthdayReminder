@@ -1,10 +1,14 @@
 // src/screens/Reminders/AddSmartReminderScreen.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useMemo } from "react";
 import {
   ActivityIndicator,
   Alert,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,9 +20,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import DateTimePicker, {
-  DateTimePickerEvent,
-} from "@react-native-community/datetimepicker";
+import DateTimePicker from "@react-native-community/datetimepicker";
 
 import { Screen } from "../../components/Screen";
 import { useAppearance } from "../../appearance/AppearanceContext";
@@ -28,6 +30,7 @@ import {
   createCustomDateSmartReminder,
   createRelativeSmartReminder,
 } from "../../reminders/smartReminderRepository";
+import { createContactMemory } from "../../memories/repository";
 
 type Props = {
   navigation: any;
@@ -36,6 +39,8 @@ type Props = {
       contactId?: AppId;
       contactName?: string;
       note?: string;
+      mode?: "reminder" | "ask_next_time";
+      title?: string;
     };
   };
 };
@@ -61,24 +66,49 @@ type SmartReminderColors = {
 };
 
 const QUICK_DAY_OPTIONS = [
-  { label: "Tomorrow", days: 1 },
-  { label: "3 days", days: 3 },
-  { label: "1 week", days: 7 },
-  { label: "2 weeks", days: 14 },
-  { label: "1 month", days: 30 },
+  { get label() { return tr("tomorrow"); }, days: 1 },
+  { get label() { return tr("days", { count: 3 }); }, days: 3 },
+  { get label() { return tr("weeks", { count: 1 }); }, days: 7 },
+  { get label() { return tr("weeks", { count: 2 }); }, days: 14 },
+  { get label() { return tr("month"); }, days: 30 },
 ];
 
+/** Translate a key from reminders → smart. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`reminders:smart.${key}`, options));
+}
+
 export default function AddSmartReminderScreen({ route, navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeSmartReminderColors(settings), [settings]);
 
   const initialContactId = route.params?.contactId;
   const initialContactName = route.params?.contactName;
   const initialNote = route.params?.note;
+  const initialMode =
+    route.params?.mode === "ask_next_time" ? "ask_next_time" : "reminder";
+
+  const screenTitle =
+    route.params?.title ||
+    (initialMode === "ask_next_time" ? tr("askTitle") : tr("title"));
+
+  const isAskNextMode = initialMode === "ask_next_time";
 
   const [contacts, setContacts] = React.useState<Contact[]>([]);
-  const [selectedContact, setSelectedContact] = React.useState<Contact | null>(
-    null
+  const [selectedContact, setSelectedContact] =
+    React.useState<Contact | null>(null);
+
+  const [selectedContactId, setSelectedContactId] = React.useState<
+    AppId | undefined
+  >(initialContactId);
+
+  const [selectedContactNameText, setSelectedContactNameText] =
+    React.useState(initialContactName ?? "");
+
+  const [showContactPicker, setShowContactPicker] = React.useState(
+    !initialContactId
   );
 
   const [contactSearch, setContactSearch] = React.useState("");
@@ -95,7 +125,9 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
 
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
-
+  const [successVisible, setSuccessVisible] = React.useState(false);
+const [notificationScheduled, setNotificationScheduled] =
+  React.useState<boolean | null>(null);
   React.useEffect(() => {
     navigation.setOptions?.({
       headerShown: false,
@@ -141,10 +173,23 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
       setLoading(true);
 
       if (initialContactId) {
-        const contact = await fetchContactById(initialContactId);
+        setSelectedContactId(initialContactId);
 
-        setSelectedContact(contact);
-        setContacts([contact]);
+        if (initialContactName) {
+          setSelectedContactNameText(initialContactName);
+        }
+
+        try {
+          const contact = await fetchContactById(initialContactId);
+
+          setSelectedContact(contact);
+          setSelectedContactNameText(
+            fullName(contact) || initialContactName || ""
+          );
+          setContacts([contact]);
+        } catch (error) {
+          console.log("Load selected contact failed", error);
+        }
 
         return;
       }
@@ -153,112 +198,135 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
       const loadedContacts = normalizeContactsResponse(response);
 
       setContacts(loadedContacts);
-
-      if (loadedContacts[0]) {
-        setSelectedContact(loadedContacts[0]);
-      }
     } catch (error) {
       console.log("Load smart reminder data failed", error);
-      Alert.alert("Smart reminder", "Could not load contacts.");
+      Alert.alert(tr("title"), tr("loadFailed"));
     } finally {
       setLoading(false);
     }
   }
 
   function selectedContactName() {
-    return fullName(selectedContact) || initialContactName || "Select contact";
+    return (
+      fullName(selectedContact) ||
+      selectedContactNameText ||
+      initialContactName ||
+      tr("choosePerson")
+    );
+  }
+
+  function selectContact(contact: Contact) {
+    const name = fullName(contact);
+
+    setSelectedContact(contact);
+    setSelectedContactId(contact.id);
+    setSelectedContactNameText(name);
+
+    setContactSearch("");
+    setShowContactPicker(false);
+    Keyboard.dismiss();
   }
 
   function previewText() {
     const person = selectedContactName();
     const time = formatTimeForUser(timeDate);
-
+    if (isAskNextMode) {
+      return tr("previewAsk", { person });
+    }
     if (timingMode === "custom_date") {
-      return `${person} · ${formatDateForUser(customDate)} at ${time}`;
+      return tr("previewDate", { person, date: formatDateForUser(customDate), time });
     }
 
     if (selectedDays === 1) {
-      return `${person} · Tomorrow at ${time}`;
+      return tr("previewTomorrow", { person, time });
     }
 
-    return `${person} · In ${selectedDays} days at ${time}`;
+    return tr("previewDays", { person, count: selectedDays, time });
   }
 
-  function onDateChange(event: DateTimePickerEvent, selectedDate?: Date) {
+  function handleDateValueChange(_event: any, selectedDate?: Date) {
     if (Platform.OS === "android") {
       setShowDatePicker(false);
     }
 
-    if (event.type === "dismissed" || !selectedDate) return;
+    if (!selectedDate) return;
 
     setCustomDate(startOfDay(selectedDate));
   }
 
-  function onTimeChange(event: DateTimePickerEvent, selectedTime?: Date) {
+  function handleTimeValueChange(_event: any, selectedTime?: Date) {
     if (Platform.OS === "android") {
       setShowTimePicker(false);
     }
 
-    if (event.type === "dismissed" || !selectedTime) return;
+    if (!selectedTime) return;
 
     setTimeDate(selectedTime);
   }
 
-  async function onSave() {
-    if (saving) return;
+async function onSave() {
+  if (saving) return;
 
-    if (!selectedContact) {
-      Alert.alert("Smart reminder", "Please choose a contact.");
-      return;
-    }
+  if (!selectedContactId) {
+    Alert.alert(tr("title"), tr("pickPerson"));
+    return;
+  }
 
-    const text = message.trim();
+  const text = message.trim();
 
-    if (!text) {
-      Alert.alert("Smart reminder", "Write what you want to remember.");
+  if (!text) {
+    Alert.alert(tr("title"), tr("writeWhat"));
+    return;
+  }
+
+  try {
+    setSaving(true);
+
+    if (isAskNextMode) {
+      await createContactMemory(selectedContactId as any, {
+        text,
+        memory_type: "ask_next_time",
+        date: null,
+        is_pinned: true,
+      } as any);
+
+      setNotificationScheduled(null);
+      setSuccessVisible(true);
       return;
     }
 
     if (timingMode === "custom_date" && customDate < todayStart()) {
-      Alert.alert("Smart reminder", "Please choose today or a future date.");
+      Alert.alert(tr("title"), tr("futureDate"));
       return;
     }
 
-    try {
-      setSaving(true);
+   const createdReminder =
+      timingMode === "relative"
+        ? await createRelativeSmartReminder({
+            contactId: selectedContactId,
+            text,
+            daysFromNow: selectedDays,
+            timeOfDay: toTimeOfDay(timeDate),
+          })
+        : await createCustomDateSmartReminder({
+            contactId: selectedContactId,
+            text,
+            date: toYMD(customDate),
+            timeOfDay: toTimeOfDay(timeDate),
+          });
 
-      if (timingMode === "relative") {
-        await createRelativeSmartReminder({
-          contactId: selectedContact.id,
-          text,
-          daysFromNow: selectedDays,
-          timeOfDay: toTimeOfDay(timeDate),
-        });
-      } else {
-        await createCustomDateSmartReminder({
-          contactId: selectedContact.id,
-          text,
-          date: toYMD(customDate),
-          timeOfDay: toTimeOfDay(timeDate),
-        });
-      }
-
-      Alert.alert("Smart reminder", "Reminder created.", [
-        {
-          text: "OK",
-          onPress: () => navigation.goBack(),
-        },
-      ]);
-    } catch (error: any) {
-      console.log("Create smart reminder failed", error);
-      Alert.alert(
-        "Smart reminder",
-        error?.message || "Could not create reminder."
-      );
-    } finally {
-      setSaving(false);
-    }
+    setNotificationScheduled(Boolean(createdReminder.notification_id));
+    setSuccessVisible(true);
+  } catch (error: any) {
+    console.log("Create smart reminder failed", error);
+    Alert.alert(
+      tr("title"),
+      error?.message || tr("createFailed")
+    );
+  } finally {
+    setSaving(false);
   }
+}
 
   if (loading) {
     return (
@@ -267,7 +335,7 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
           <ActivityIndicator color={colors.primary} />
 
           <Text style={[styles.loadingText, { color: colors.text }]}>
-            Loading smart reminder…
+            {tr("loading")}
           </Text>
         </View>
       </Screen>
@@ -289,6 +357,13 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
           >
             <CompactHeader
               colors={colors}
+              title={screenTitle}
+              badge={isAskNextMode ? tr("badgeAsk") : tr("badge")}
+              icon={
+                isAskNextMode
+                  ? "chatbubble-ellipses-outline"
+                  : "notifications-outline"
+              }
               contactName={selectedContactName()}
               preview={previewText()}
               onBack={() => navigation.goBack()}
@@ -306,7 +381,7 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
             >
               <SectionTitle
                 icon="person-outline"
-                title="Who is this for?"
+                title={tr("person")}
                 colors={colors}
               />
 
@@ -315,45 +390,77 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
                   contact={selectedContact}
                   fallbackName={selectedContactName()}
                   colors={colors}
+                  locked
                 />
               ) : (
                 <>
-                  <SearchBox
-                    value={contactSearch}
-                    colors={colors}
-                    onChangeText={setContactSearch}
-                  />
+                  {selectedContactId ? (
+                    <TouchableOpacity
+                      activeOpacity={0.86}
+                      onPress={() =>
+                        setShowContactPicker((current) => !current)
+                      }
+                    >
+                      <SelectedContactBox
+                        contact={selectedContact}
+                        fallbackName={selectedContactName()}
+                        colors={colors}
+                        locked={false}
+                        showPicker={showContactPicker}
+                      />
+                    </TouchableOpacity>
+                  ) : null}
 
-                  <View style={styles.contactResults}>
-                    {filteredContacts.length === 0 ? (
-                      <EmptyContactResult colors={colors} />
-                    ) : (
-                      filteredContacts.map((contact) => (
-                        <ContactRow
-                          key={String(contact.id)}
-                          contact={contact}
-                          selected={selectedContact?.id === contact.id}
-                          colors={colors}
-                          onPress={() => setSelectedContact(contact)}
-                        />
-                      ))
-                    )}
-                  </View>
+                  {!selectedContactId || showContactPicker ? (
+                    <>
+                      <SearchBox
+                        value={contactSearch}
+                        colors={colors}
+                        onChangeText={setContactSearch}
+                      />
+
+                      <View style={styles.contactResults}>
+                        {filteredContacts.length === 0 ? (
+                          <EmptyContactResult colors={colors} />
+                        ) : (
+                          filteredContacts.map((contact) => (
+                            <ContactRow
+                              key={String(contact.id)}
+                              contact={contact}
+                              selected={selectedContact?.id === contact.id}
+                              colors={colors}
+                              onPress={() => selectContact(contact)}
+                            />
+                          ))
+                        )}
+                      </View>
+                    </>
+                  ) : null}
                 </>
               )}
 
               <Divider colors={colors} />
 
               <SectionTitle
-                icon="chatbubble-ellipses-outline"
-                title="Remind me to"
+                icon={
+                  isAskNextMode
+                    ? "help-circle-outline"
+                    : "chatbubble-ellipses-outline"
+                }
+                title={
+                  isAskNextMode ? tr("questionLabel") : tr("remindLabel")
+                }
                 colors={colors}
               />
 
               <ThemedInput
                 value={message}
                 onChangeText={setMessage}
-                placeholder="Ask how the interview went"
+                placeholder={
+                  isAskNextMode
+                    ? tr("phAsk")
+                    : tr("phRemind")
+                }
                 multiline
                 textAlignVertical="top"
                 style={styles.textArea}
@@ -364,25 +471,22 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
 
               <SectionTitle
                 icon="calendar-outline"
-                title="Reminder date"
+                title={tr("dateTitle")}
                 colors={colors}
               />
 
               <View
-                style={[
-                  styles.segment,
-                  { backgroundColor: colors.softCard },
-                ]}
+                style={[styles.segment, { backgroundColor: colors.softCard }]}
               >
                 <SegmentButton
-                  label="In a few days"
+                  label={tr("fewDays")}
                   selected={timingMode === "relative"}
                   colors={colors}
                   onPress={() => setTimingMode("relative")}
                 />
 
                 <SegmentButton
-                  label="Custom date"
+                  label={tr("customDate")}
                   selected={timingMode === "custom_date"}
                   colors={colors}
                   onPress={() => setTimingMode("custom_date")}
@@ -403,11 +507,11 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
                 </View>
               ) : (
                 <View style={styles.customDateBox}>
-                  <FieldLabel label="Date" colors={colors} />
+                  <FieldLabel label={tr("date")} colors={colors} />
 
                   <PickerButton
                     icon="calendar-outline"
-                    label="Selected date"
+                    label={tr("selectedDate")}
                     value={formatDateForUser(customDate)}
                     colors={colors}
                     onPress={() => {
@@ -423,7 +527,9 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
                         mode="date"
                         minimumDate={todayStart()}
                         display={Platform.OS === "ios" ? "inline" : "default"}
-                        onChange={onDateChange}
+                        onValueChange={handleDateValueChange}
+                        onDismiss={() => setShowDatePicker(false)}
+                        onNeutralButtonPress={() => setShowDatePicker(false)}
                       />
 
                       {Platform.OS === "ios" ? (
@@ -438,11 +544,11 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
               )}
 
               <View style={styles.timeSection}>
-                <FieldLabel label="Time" colors={colors} />
+                <FieldLabel label={tr("time")} colors={colors} />
 
                 <PickerButton
                   icon="time-outline"
-                  label="Reminder time"
+                  label={tr("reminderTime")}
                   value={formatTimeForUser(timeDate)}
                   colors={colors}
                   onPress={() => {
@@ -457,7 +563,9 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
                       value={timeDate}
                       mode="time"
                       display={Platform.OS === "ios" ? "spinner" : "default"}
-                      onChange={onTimeChange}
+                      onValueChange={handleTimeValueChange}
+                      onDismiss={() => setShowTimePicker(false)}
+                      onNeutralButtonPress={() => setShowTimePicker(false)}
                     />
 
                     {Platform.OS === "ios" ? (
@@ -487,16 +595,12 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
                   { backgroundColor: colors.softPrimary },
                 ]}
               >
-                <Ionicons
-                  name="eye-outline"
-                  size={18}
-                  color={colors.primary}
-                />
+                <Ionicons name="eye-outline" size={18} color={colors.primary} />
               </View>
 
               <View style={styles.previewTextWrap}>
                 <Text style={[styles.previewLabel, { color: colors.text }]}>
-                  Preview
+                  {tr("preview")}
                 </Text>
 
                 <Text
@@ -522,12 +626,9 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
                 activeOpacity={0.85}
               >
                 <Text
-                  style={[
-                    styles.secondaryButtonText,
-                    { color: colors.text },
-                  ]}
+                  style={[styles.secondaryButtonText, { color: colors.text }]}
                 >
-                  Cancel
+                  {tr("cancel")}
                 </Text>
               </TouchableOpacity>
 
@@ -557,30 +658,195 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
                         { color: colors.buttonText },
                       ]}
                     >
-                      Create reminder
+                      {isAskNextMode
+                        ? tr("saveQuestion")
+                        : tr("create")}
                     </Text>
                   </>
                 )}
               </TouchableOpacity>
             </View>
           </ScrollView>
+
+          <SuccessSheet
+            visible={successVisible}
+              colors={colors}
+              title={
+                isAskNextMode
+                  ? tr("questionSaved")
+                  : notificationScheduled
+                  ? tr("created")
+                  : tr("savedInApp")
+              }
+              message={
+                isAskNextMode
+                  ? message.trim()
+                  : notificationScheduled
+                  ? message.trim()
+                  : tr("noNotif")
+              }
+              preview={previewText()}
+            onDone={() => {
+              setSuccessVisible(false);
+              navigation.goBack();
+            }}
+           onAddAnother={() => {
+            setSuccessVisible(false);
+            setNotificationScheduled(null);
+            setMessage("");
+            setTimingMode("relative");
+            setSelectedDays(14);
+            setShowDatePicker(false);
+            setShowTimePicker(false);
+          }}
+          />
         </View>
       </Screen>
     </KeyboardAvoidingView>
   );
 }
 
+function SuccessSheet({
+  visible,
+  colors,
+  title,
+  message,
+  preview,
+  onDone,
+  onAddAnother,
+}: {
+  visible: boolean;
+  colors: SmartReminderColors;
+  title: string;
+  message: string;
+  preview: string;
+  onDone: () => void;
+  onAddAnother: () => void;
+}) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onDone}
+    >
+      <View style={styles.successOverlay}>
+        <View
+          style={[
+            styles.successSheet,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.successIcon,
+              { backgroundColor: colors.softPrimary },
+            ]}
+          >
+            <Ionicons
+              name="checkmark-circle"
+              size={30}
+              color={colors.primary}
+            />
+          </View>
+
+          <Text style={[styles.successTitle, { color: colors.title }]}>
+            {title}
+          </Text>
+
+          <Text
+            style={[styles.successMessage, { color: colors.text }]}
+            numberOfLines={2}
+          >
+            {message}
+          </Text>
+
+          <View
+            style={[
+              styles.successPreview,
+              {
+                backgroundColor: colors.softCard,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Ionicons name="time-outline" size={17} color={colors.primary} />
+
+            <Text
+              style={[styles.successPreviewText, { color: colors.title }]}
+              numberOfLines={2}
+            >
+              {preview}
+            </Text>
+          </View>
+
+          <View style={styles.successActions}>
+            <TouchableOpacity
+              style={[
+                styles.successSecondaryButton,
+                {
+                  backgroundColor: colors.softCard,
+                  borderColor: colors.border,
+                },
+              ]}
+              onPress={onAddAnother}
+              activeOpacity={0.85}
+            >
+              <Text
+                style={[styles.successSecondaryText, { color: colors.text }]}
+              >
+                {tr("addAnother")}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.successPrimaryButton,
+                { backgroundColor: colors.button },
+              ]}
+              onPress={onDone}
+              activeOpacity={0.85}
+            >
+              <Text
+                style={[
+                  styles.successPrimaryText,
+                  { color: colors.buttonText },
+                ]}
+              >
+                {tr("done")}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 function CompactHeader({
   colors,
+  title,
+  badge,
+  icon,
   contactName,
   preview,
   onBack,
 }: {
   colors: SmartReminderColors;
+  title: string;
+  badge: string;
+  icon: keyof typeof Ionicons.glyphMap;
   contactName: string;
   preview: string;
   onBack: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -601,8 +867,8 @@ function CompactHeader({
         </TouchableOpacity>
 
         <View style={styles.headerPill}>
-          <Ionicons name="notifications-outline" size={14} color="#FFFFFF" />
-          <Text style={styles.headerPillText}>Smart</Text>
+          <Ionicons name={icon} size={14} color="#FFFFFF" />
+          <Text style={styles.headerPillText}>{badge}</Text>
         </View>
       </View>
 
@@ -612,7 +878,7 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>SMART REMINDER</Text>
+          <Text style={styles.headerEyebrow}>{title.toUpperCase()}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
             {contactName}
@@ -663,6 +929,8 @@ function SearchBox({
   colors: SmartReminderColors;
   onChangeText: (value: string) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   return (
     <View
       style={[
@@ -678,7 +946,7 @@ function SearchBox({
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        placeholder="Search by name, phone, email, group..."
+        placeholder={tr("search")}
         placeholderTextColor={colors.muted}
         style={[styles.contactSearchInput, { color: colors.title }]}
         autoCapitalize="none"
@@ -698,11 +966,19 @@ function SelectedContactBox({
   contact,
   fallbackName,
   colors,
+  locked = false,
+  showPicker = false,
 }: {
   contact: Contact | null;
   fallbackName: string;
   colors: SmartReminderColors;
+  locked?: boolean;
+  showPicker?: boolean;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
+  const name = fallbackName || fullName(contact) || tr("selected");
+
   return (
     <View
       style={[
@@ -723,7 +999,7 @@ function SelectedContactBox({
           ]}
         >
           <Text style={[styles.contactAvatarText, { color: colors.primary }]}>
-            {contactInitials(contact)}
+            {getInitials(name)}
           </Text>
         </View>
       )}
@@ -733,16 +1009,29 @@ function SelectedContactBox({
           style={[styles.contactResultName, { color: colors.title }]}
           numberOfLines={1}
         >
-          {fallbackName}
+          {name}
         </Text>
 
         <Text
           style={[styles.contactResultMeta, { color: colors.text }]}
           numberOfLines={1}
         >
-          Selected person
+          {locked ? tr("selectedPerson") : tr("tapToChange")}
         </Text>
       </View>
+
+      {!locked ? (
+        <View
+          style={[
+            styles.changeContactButton,
+            { backgroundColor: colors.softPrimary },
+          ]}
+        >
+          <Text style={[styles.changeContactText, { color: colors.primary }]}>
+            {showPicker ? tr("close") : tr("change")}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -758,7 +1047,9 @@ function ContactRow({
   colors: SmartReminderColors;
   onPress: () => void;
 }) {
-  const name = fullName(contact) || "Unnamed";
+  // Re-render when the language changes.
+  useTranslation("reminders");
+  const name = fullName(contact) || i18n.t("common:common.unnamed");
   const groupName = contact.group_detail?.name;
 
   return (
@@ -792,7 +1083,7 @@ function ContactRow({
               },
             ]}
           >
-            {contactInitials(contact)}
+            {getInitials(name)}
           </Text>
         </View>
       )}
@@ -809,7 +1100,7 @@ function ContactRow({
           style={[styles.contactResultMeta, { color: colors.text }]}
           numberOfLines={1}
         >
-          {groupName || contact.phone || contact.email || "No details yet"}
+          {groupName || contact.phone || contact.email || tr("noDetails")}
         </Text>
       </View>
 
@@ -827,6 +1118,8 @@ function ContactRow({
 }
 
 function EmptyContactResult({ colors }: { colors: SmartReminderColors }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   return (
     <View
       style={[
@@ -840,7 +1133,7 @@ function EmptyContactResult({ colors }: { colors: SmartReminderColors }) {
       <Ionicons name="people-outline" size={20} color={colors.muted} />
 
       <Text style={[styles.emptyContactText, { color: colors.text }]}>
-        No contacts found.
+        {tr("noContacts")}
       </Text>
     </View>
   );
@@ -920,11 +1213,7 @@ function FieldLabel({
   label: string;
   colors: SmartReminderColors;
 }) {
-  return (
-    <Text style={[styles.smallLabel, { color: colors.text }]}>
-      {label}
-    </Text>
-  );
+  return <Text style={[styles.smallLabel, { color: colors.text }]}>{label}</Text>;
 }
 
 function PickerButton({
@@ -953,12 +1242,7 @@ function PickerButton({
       activeOpacity={0.85}
     >
       <View style={styles.pickerButtonLeft}>
-        <View
-          style={[
-            styles.pickerIcon,
-            { backgroundColor: colors.softPrimary },
-          ]}
-        >
+        <View style={[styles.pickerIcon, { backgroundColor: colors.softPrimary }]}>
           <Ionicons name={icon} size={18} color={colors.primary} />
         </View>
 
@@ -988,6 +1272,8 @@ function PickerDoneButton({
   colors: SmartReminderColors;
   onPress: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   return (
     <TouchableOpacity
       style={[styles.donePickerButton, { backgroundColor: colors.button }]}
@@ -995,7 +1281,7 @@ function PickerDoneButton({
       activeOpacity={0.85}
     >
       <Text style={[styles.donePickerButtonText, { color: colors.buttonText }]}>
-        Done
+        {tr("done")}
       </Text>
     </TouchableOpacity>
   );
@@ -1026,9 +1312,7 @@ function ThemedInput({
 }
 
 function Divider({ colors }: { colors: SmartReminderColors }) {
-  return (
-    <View style={[styles.divider, { backgroundColor: colors.border }]} />
-  );
+  return <View style={[styles.divider, { backgroundColor: colors.border }]} />;
 }
 
 /* helpers */
@@ -1065,11 +1349,13 @@ function fullName(contact?: Contact | null) {
   return `${contact.first_name || ""} ${contact.last_name || ""}`.trim();
 }
 
-function contactInitials(contact?: Contact | null) {
-  const first = contact?.first_name?.[0] ?? "";
-  const last = contact?.last_name?.[0] ?? "";
+function getInitials(name?: string | null) {
+  const parts = (name || "").trim().split(/\s+/).filter(Boolean);
 
-  return `${first}${last}`.toUpperCase() || "?";
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
+
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
 function todayStart() {
@@ -1106,7 +1392,7 @@ function toTimeOfDay(date: Date) {
 }
 
 function formatDateForUser(date: Date) {
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -1115,7 +1401,7 @@ function formatDateForUser(date: Date) {
 }
 
 function formatTimeForUser(date: Date) {
-  return date.toLocaleTimeString([], {
+  return date.toLocaleTimeString(i18n.language, {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -1317,6 +1603,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    marginTop: 10,
   },
 
   contactSearchInput: {
@@ -1333,8 +1620,8 @@ const styles = StyleSheet.create({
   },
 
   selectedContactBox: {
-    minHeight: 62,
-    borderRadius: 20,
+    minHeight: 66,
+    borderRadius: 22,
     borderWidth: 1,
     padding: 10,
     flexDirection: "row",
@@ -1343,9 +1630,22 @@ const styles = StyleSheet.create({
   },
 
   selectedPhoto: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: 17,
+  },
+
+  changeContactButton: {
+    minHeight: 32,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  changeContactText: {
+    fontSize: 12,
+    fontWeight: "900",
   },
 
   contactResultRow: {
@@ -1366,8 +1666,8 @@ const styles = StyleSheet.create({
   },
 
   contactAvatar: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
@@ -1631,6 +1931,109 @@ const styles = StyleSheet.create({
   },
 
   saveButtonText: {
+    fontSize: 14,
+    fontWeight: "900",
+  },
+
+  successOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(20, 14, 10, 0.42)",
+    justifyContent: "flex-end",
+  },
+
+  successSheet: {
+    marginHorizontal: 12,
+    marginBottom: Platform.OS === "ios" ? 28 : 26,
+    borderRadius: 30,
+    borderWidth: 1,
+    paddingHorizontal: 18,
+    paddingTop: 22,
+    paddingBottom: Platform.OS === "android" ? 24 : 18,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 12,
+  },
+
+  successIcon: {
+    width: 62,
+    height: 62,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+
+  successTitle: {
+    fontSize: 22,
+    lineHeight: 27,
+    fontWeight: "900",
+    textAlign: "center",
+  },
+
+  successMessage: {
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: "700",
+    textAlign: "center",
+    opacity: 0.76,
+    marginTop: 6,
+  },
+
+  successPreview: {
+    width: "100%",
+    minHeight: 56,
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    marginTop: 16,
+  },
+
+  successPreviewText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "800",
+  },
+
+  successActions: {
+    width: "100%",
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 18,
+    marginBottom: Platform.OS === "android" ? 8 : 0,
+  },
+
+  successSecondaryButton: {
+    flex: 1,
+    minHeight: 52,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  successSecondaryText: {
+    fontSize: 14,
+    fontWeight: "900",
+  },
+
+  successPrimaryButton: {
+    flex: 1,
+    minHeight: 52,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  successPrimaryText: {
     fontSize: 14,
     fontWeight: "900",
   },

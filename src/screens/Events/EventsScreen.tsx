@@ -1,4 +1,6 @@
 // src/screens/Events/EventsScreen.tsx
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -54,7 +56,14 @@ const EVENT_TYPES = Object.entries(EVENT_TYPE_META).map(([key, meta]) => ({
   label: meta.label,
 }));
 
+/** Translate a key from the "events" namespace. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`events:${key}`, options));
+}
+
 export default function EventsScreen({ navigation }: any) {
+  // Re-render when the language changes.
+  useTranslation("events");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeEventsColors(settings), [settings]);
 
@@ -225,7 +234,7 @@ export default function EventsScreen({ navigation }: any) {
                       { color: colors.text },
                     ]}
                   >
-                    Loading events…
+                    {tr("list.loading")}
                   </Text>
                 </View>
               ) : null}
@@ -311,14 +320,14 @@ function EventsHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>MOMENTS</Text>
+          <Text style={styles.headerEyebrow}>{tr("list.eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            Events
+            {tr("list.title")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={1}>
-            {eventCount} {eventCount === 1 ? "event" : "events"} · {tab}
+            {tr("list.count", { count: eventCount })} · {tab === "upcoming" ? tr("list.upcoming") : tr("list.past")}
           </Text>
         </View>
 
@@ -361,7 +370,7 @@ function TabSelector({
       ]}
     >
       <TabButton
-        label="Upcoming"
+        label={tr("list.upcoming")}
         icon="arrow-up-circle-outline"
         selected={tab === "upcoming"}
         colors={colors}
@@ -369,7 +378,7 @@ function TabSelector({
       />
 
       <TabButton
-        label="Past"
+        label={tr("list.past")}
         icon="time-outline"
         selected={tab === "past"}
         colors={colors}
@@ -446,7 +455,7 @@ function SearchBox({
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        placeholder="Search events or contacts..."
+        placeholder={tr("list.search")}
         placeholderTextColor={colors.muted}
         autoCorrect={false}
         style={[styles.searchInput, { color: colors.title }]}
@@ -495,7 +504,7 @@ function ActiveFiltersBar({
               color={colors.warning}
             />
             <Text style={[styles.activeFilterText, { color: colors.warning }]}>
-              No reminder
+              {tr("list.noReminder")}
             </Text>
           </View>
         ) : null}
@@ -518,7 +527,7 @@ function ActiveFiltersBar({
               <Text
                 style={[styles.activeFilterText, { color: colors.primary }]}
               >
-                {meta?.label ?? "Event"}
+                {meta?.label ?? i18n.t("shared:eventTypes.fallback")}
               </Text>
             </View>
           );
@@ -536,7 +545,7 @@ function ActiveFiltersBar({
           activeOpacity={0.85}
         >
           <Text style={[styles.clearFiltersText, { color: colors.text }]}>
-            Clear
+            {tr("list.clear")}
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -561,7 +570,7 @@ function EventCard({
   const hasReminder = Boolean(item.has_reminder);
   const nextDate = item.next_occurrence
     ? formatDateEU(item.next_occurrence)
-    : "No upcoming date";
+    : tr("list.noUpcomingDate");
 
   return (
     <TouchableOpacity
@@ -585,8 +594,8 @@ function EventCard({
               style={[styles.cardTopLine, { color: colors.title }]}
               numberOfLines={1}
             >
-              {meta?.icon ?? "🎉"} {meta?.label ?? "Event"} ·{" "}
-              {item.contact_name || "Contact"}
+              {meta?.icon ?? "🎉"} {meta?.label ?? i18n.t("shared:eventTypes.fallback")} ·{" "}
+              {item.contact_name || tr("person")}
             </Text>
 
             <Ionicons
@@ -600,11 +609,11 @@ function EventCard({
             style={[styles.cardTitle, { color: colors.text }]}
             numberOfLines={1}
           >
-            {item.title || "Untitled event"}
+            {item.title || tr("list.untitled")}
           </Text>
 
           <Text style={[styles.cardDate, { color: colors.text }]} numberOfLines={1}>
-            {tab === "upcoming" ? "Next" : "Date"} · {nextDate}
+            {tab === "upcoming" ? tr("list.next") : tr("list.date")} · {nextDate}
             {tab === "upcoming" && countdown ? (
               <Text style={{ color: colors.primary }}> · {countdown}</Text>
             ) : null}
@@ -623,7 +632,7 @@ function EventCard({
 
           <View style={styles.timeTextWrap}>
             <Text style={[styles.cardMetaMain, { color: colors.title }]}>
-              {timeInfo?.main || "No time"}
+              {timeInfo?.main || tr("list.noTime")}
             </Text>
 
             {timeInfo?.sub ? (
@@ -659,7 +668,7 @@ function EventCard({
               { color: hasReminder ? colors.primary : colors.warning },
             ]}
           >
-            {hasReminder ? `${item.reminder_count || 1}` : "No reminder"}
+            {hasReminder ? `${item.reminder_count || 1}` : tr("list.noReminder")}
           </Text>
         </View>
       </View>
@@ -730,16 +739,16 @@ function EmptyEventsState({
 
       <Text style={[styles.emptyTitle, { color: colors.title }]}>
         {hasFilters
-          ? "No events found"
+          ? tr("list.noneFound")
           : tab === "upcoming"
-          ? "No upcoming events"
-          : "No past events"}
+          ? tr("list.noUpcoming")
+          : tr("list.noPast")}
       </Text>
 
       <Text style={[styles.emptyText, { color: colors.text }]}>
         {hasFilters
-          ? "Try clearing filters or changing your search."
-          : "Events connected to your people will appear here."}
+          ? tr("list.noneFoundText")
+          : tr("list.emptyText")}
       </Text>
     </View>
   );
@@ -795,11 +804,11 @@ function FilterModal({
 
             <View style={modalStyles.headerTextWrap}>
               <Text style={[modalStyles.eyebrow, { color: colors.primary }]}>
-                FILTERS
+                {tr("list.filtersEyebrow")}
               </Text>
 
               <Text style={[modalStyles.title, { color: colors.title }]}>
-                Refine events
+                {tr("list.filtersTitle")}
               </Text>
             </View>
 
@@ -846,17 +855,17 @@ function FilterModal({
 
             <View style={modalStyles.filterRowTextWrap}>
               <Text style={[modalStyles.filterRowTitle, { color: colors.title }]}>
-                Only without reminders
+                {tr("list.onlyNoReminder")}
               </Text>
 
               <Text style={[modalStyles.filterRowSub, { color: colors.text }]}>
-                Show events that still need a reminder.
+                {tr("list.onlyNoReminderText")}
               </Text>
             </View>
           </TouchableOpacity>
 
           <Text style={[modalStyles.sectionLabel, { color: colors.title }]}>
-            Event types
+            {tr("list.types")}
           </Text>
 
           <View style={modalStyles.typeGrid}>
@@ -909,7 +918,7 @@ function FilterModal({
               activeOpacity={0.85}
             >
               <Text style={[modalStyles.secondaryText, { color: colors.text }]}>
-                Clear
+                {tr("list.clear")}
               </Text>
             </TouchableOpacity>
 
@@ -927,7 +936,7 @@ function FilterModal({
                   { color: colors.buttonText },
                 ]}
               >
-                Done
+                {tr("list.done")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -962,10 +971,10 @@ function makeEventsColors(settings: any): EventsColors {
 function friendlyCountdown(days?: number | null) {
   if (days === null || days === undefined) return "";
   if (days < 0) return "";
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  if (days < 7) return `in ${days} days`;
-  if (days < 30) return `in ${Math.ceil(days / 7)} weeks`;
+  if (days === 0) return tr("list.today");
+  if (days === 1) return tr("list.tomorrow");
+  if (days < 7) return tr("list.inDays", { count: days });
+  if (days < 30) return tr("list.inWeeks", { count: Math.ceil(days / 7) });
 
   return "";
 }

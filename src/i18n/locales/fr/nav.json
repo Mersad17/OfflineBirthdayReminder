@@ -1,0 +1,55 @@
+{
+  "tabs": {
+    "home": "Accueil",
+    "people": "Personnes",
+    "calendar": "Calendrier",
+    "settings": "Réglages"
+  },
+  "limit": {
+    "title": "Tu as atteint ta limite",
+    "unlimited": "Tu peux ajouter un nombre illimité de personnes.",
+    "full": "Tu as {{count}}/{{max}} personnes. Passe à une offre supérieure plus tard pour en ajouter."
+  },
+  "addMenu": {
+    "title": "Que veux-tu ajouter ?",
+    "newPerson": "Nouvelle personne",
+    "newPersonSub": "Quelqu’un dont tu veux rester proche",
+    "talked": "J’ai parlé à quelqu’un",
+    "talkedSub": "Enregistre un appel, un message ou une rencontre",
+    "date": "Anniversaire ou date",
+    "dateSub": "Un anniversaire ou un autre jour important",
+    "smartReminder": "Rappel intelligent",
+    "smartReminderSub": "Faire un suivi plus tard",
+    "askNext": "À demander la prochaine fois",
+    "askNextSub": "Garde une question",
+    "whoTalked": "À qui as-tu parlé ?",
+    "searchName": "Rechercher un nom",
+    "noOneFound": "Personne trouvé."
+  },
+  "titles": {
+    "reminders": "Rappels",
+    "smartReminder": "Rappel intelligent",
+    "editEvent": "Modifier la date",
+    "addEvent": "Nouvelle date",
+    "eventDetails": "Date",
+    "backup": "Sauvegarde",
+    "privacy": "Confidentialité",
+    "birthdayReminders": "Rappels d’anniversaire",
+    "importPhone": "Importer du téléphone",
+    "addPerson": "Nouvelle personne",
+    "person": "Personne",
+    "editPerson": "Modifier la personne",
+    "quickNote": "Note rapide",
+    "album": "Album photo",
+    "logTalk": "Enregistrer un échange",
+    "talks": "Échanges",
+    "plan": "Offre",
+    "appearance": "Apparence",
+    "notifications": "Notifications",
+    "reportBug": "Signaler un problème",
+    "feedback": "Avis",
+    "about": "À propos",
+    "language": "Langue",
+    "groupsTags": "Groupes et tags"
+  }
+}

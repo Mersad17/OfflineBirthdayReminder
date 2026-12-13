@@ -1,25 +1,44 @@
-// src/navigation/AppTabs.tsx
 import React from "react";
 import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
   Modal,
   Platform,
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 
 import ContactsStack from "./ContactsStack";
 import EventsStack from "./EventsStack";
 import SettingsStack from "./SettingsStack";
 import HomeStackNavigator from "./HomeStackNavigation";
 import { useAppearance } from "../appearance/AppearanceContext";
+import { useAccess } from "../access/AccessContext";
+import { fetchContacts } from "../contacts/repository";
+import { Contact } from "../contacts/types";
+import { useAdvancedMode } from "../settings/advancedMode";
 
 const Tab = createBottomTabNavigator();
+
+type AddMenuColors = {
+  card: string;
+  title: string;
+  text: string;
+  primary: string;
+  buttonText: string;
+  border: string;
+  softPrimary: string;
+  softCard: string;
+};
 
 function EmptyAddScreen() {
   return null;
@@ -33,11 +52,32 @@ function withAlpha(color: string, alpha: string) {
   return color;
 }
 
+function makeAddMenuColors(settings: any): AddMenuColors {
+  return {
+    card: settings.cardColor,
+    title: settings.titleColor,
+    text: settings.textColor,
+    primary: settings.primaryColor,
+    buttonText: settings.buttonTextColor || "#FFFFFF",
+    border: withAlpha(settings.textColor, "16"),
+    softPrimary: withAlpha(settings.primaryColor, "14"),
+    softCard: withAlpha(settings.textColor, "08"),
+  };
+}
+
 export default function AppTabs() {
   const { settings } = useAppearance();
+  const { checkCanCreateContact } = useAccess();
+  const advancedMode = useAdvancedMode();
+  const { t } = useTranslation("nav");
 
   const [addMenuVisible, setAddMenuVisible] = React.useState(false);
   const addTabNavigationRef = React.useRef<any>(null);
+
+  const addMenuColors = React.useMemo(
+    () => makeAddMenuColors(settings),
+    [settings]
+  );
 
   function openAddMenu(navigation: any) {
     addTabNavigationRef.current = navigation;
@@ -47,21 +87,88 @@ export default function AppTabs() {
   function closeAddMenu() {
     setAddMenuVisible(false);
   }
-function goToAddContact() {
-  closeAddMenu();
 
-  requestAnimationFrame(() => {
-    const rootNavigation = addTabNavigationRef.current?.getParent() as any;
-    rootNavigation?.navigate("GlobalAddContact");
-  });
+  function getTabNavigation() {
+    return addTabNavigationRef.current;
+  }
+
+function getRootNavigation() {
+  return (
+    addTabNavigationRef.current?.getParent?.() ??
+    addTabNavigationRef.current
+  );
 }
+  async function goToAddContact() {
+    closeAddMenu();
+
+    const result = await checkCanCreateContact();
+
+    if (!result.allowed) {
+      Alert.alert(
+        t("limit.title"),
+        result.maxContacts === "unlimited"
+          ? t("limit.unlimited")
+          : t("limit.full", {
+              count: result.activeContactCount,
+              max: result.maxContacts,
+            }),
+        [{ text: t("common:common.ok"), style: "default" }]
+      );
+
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      const rootNavigation = getRootNavigation();
+      rootNavigation?.navigate?.("GlobalAddContact");
+    });
+  }
 
 function goToSmartReminder() {
   closeAddMenu();
 
   requestAnimationFrame(() => {
-    const rootNavigation = addTabNavigationRef.current?.getParent() as any;
-    rootNavigation?.navigate("GlobalAddReminder");
+    const rootNavigation = getRootNavigation();
+
+    rootNavigation?.navigate?.("GlobalAddReminder");
+  });
+}
+
+function goToAskNextTime() {
+  closeAddMenu();
+
+  requestAnimationFrame(() => {
+    const rootNavigation = getRootNavigation();
+
+    rootNavigation?.navigate?.("GlobalAddReminder", {
+      mode: "ask_next_time",
+      title: t("addMenu.askNext"),
+    });
+  });
+}
+
+function goToAddEvent() {
+  closeAddMenu();
+
+  requestAnimationFrame(() => {
+    const rootNavigation = getRootNavigation();
+
+    rootNavigation?.navigate?.("GlobalAddEvent");
+  });
+}
+
+function goToLogTalk(contactId: string) {
+  closeAddMenu();
+
+  requestAnimationFrame(() => {
+    const tabNavigation = getTabNavigation();
+
+    tabNavigation?.navigate?.("Home", {
+      screen: "LogInteraction",
+      params: { contactId },
+      // Keep Home underneath so "back" returns to it.
+      initial: false,
+    });
   });
 }
 
@@ -69,12 +176,14 @@ function goToSmartReminder() {
     <>
       <Tab.Navigator
         screenOptions={({ route }) => ({
-          headerShown: false,
+           headerShown: false,
+        lazy: true,
+        freezeOnBlur: true,
           tabBarActiveTintColor: settings.primaryColor,
-          tabBarInactiveTintColor: settings.textColor + "80",
+          tabBarInactiveTintColor: withAlpha(settings.textColor, "80"),
           tabBarStyle: {
             backgroundColor: settings.cardColor,
-            borderTopColor: "#E5E7EB",
+            borderTopColor: withAlpha(settings.textColor, "14"),
           },
           tabBarLabelStyle: {
             fontSize: 11,
@@ -114,7 +223,7 @@ function goToSmartReminder() {
         <Tab.Screen
           name="Home"
           component={HomeStackNavigator}
-          options={{ tabBarLabel: "Today" }}
+          options={{ tabBarLabel: t("tabs.home") }}
         />
 
         <Tab.Screen
@@ -122,7 +231,7 @@ function goToSmartReminder() {
           component={ContactsStack}
           options={{
             headerShown: false,
-            tabBarLabel: "People",
+            tabBarLabel: t("tabs.people"),
           }}
         />
 
@@ -145,7 +254,7 @@ function goToSmartReminder() {
           component={EventsStack}
           options={{
             headerShown: false,
-            tabBarLabel: "Moments",
+            tabBarLabel: t("tabs.calendar"),
           }}
         />
 
@@ -164,11 +273,12 @@ function goToSmartReminder() {
 
             return {
               headerShown: false,
+              tabBarLabel: t("tabs.settings"),
               tabBarStyle: hideOnScreens.includes(routeName)
                 ? { display: "none" }
                 : {
                     backgroundColor: settings.cardColor,
-                    borderTopColor: "#E5E7EB",
+                    borderTopColor: withAlpha(settings.textColor, "14"),
                   },
             };
           }}
@@ -178,14 +288,13 @@ function goToSmartReminder() {
       <CreateMenuModal
         visible={addMenuVisible}
         onClose={closeAddMenu}
+        advancedMode={advancedMode}
         onAddContact={goToAddContact}
+        onLogTalk={goToLogTalk}
+        onAddEvent={goToAddEvent}
         onSmartReminder={goToSmartReminder}
-        colors={{
-          card: settings.cardColor,
-          title: settings.titleColor,
-          text: settings.textColor,
-          primary: settings.primaryColor,
-        }}
+        onAskNextTime={goToAskNextTime}
+        colors={addMenuColors}
       />
     </>
   );
@@ -193,80 +302,241 @@ function goToSmartReminder() {
 
 function CreateMenuModal({
   visible,
+  advancedMode,
   onClose,
   onAddContact,
+  onLogTalk,
+  onAddEvent,
   onSmartReminder,
+  onAskNextTime,
   colors,
 }: {
   visible: boolean;
+  advancedMode: boolean;
   onClose: () => void;
   onAddContact: () => void;
+  onLogTalk: (contactId: string) => void;
+  onAddEvent: () => void;
   onSmartReminder: () => void;
-  colors: {
-    card: string;
-    title: string;
-    text: string;
-    primary: string;
-  };
+  onAskNextTime: () => void;
+  colors: AddMenuColors;
 }) {
+  const { t } = useTranslation("nav");
+  // "menu" shows the choices; "pickPerson" asks who you talked to.
+  const [step, setStep] = React.useState<"menu" | "pickPerson">("menu");
+
+  React.useEffect(() => {
+    if (visible) setStep("menu");
+  }, [visible]);
+
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
-      onRequestClose={onClose}
+      animationType="slide"
+      onRequestClose={step === "pickPerson" ? () => setStep("menu") : onClose}
     >
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable
           style={[styles.sheet, { backgroundColor: colors.card }]}
           onPress={(event) => event.stopPropagation()}
         >
-          <View style={styles.sheetHandle} />
+          <View style={[styles.sheetHandle, { backgroundColor: colors.border }]} />
 
-          <View style={styles.sheetHeader}>
-            <Text style={[styles.sheetEyebrow, { color: colors.primary }]}>
-              QUICK ADD
-            </Text>
+          {step === "menu" ? (
+            <>
+              <Text style={[styles.sheetTitle, { color: colors.title }]}>
+                {t("addMenu.title")}
+              </Text>
 
-            <Text style={[styles.sheetTitle, { color: colors.title }]}>
-              What do you want to add?
-            </Text>
+              <View style={styles.actionList}>
+                <CreateAction
+                  icon="person-add-outline"
+                  title={t("addMenu.newPerson")}
+                  subtitle={t("addMenu.newPersonSub")}
+                  onPress={onAddContact}
+                  colors={colors}
+                />
 
-            <Text style={[styles.sheetSubtitle, { color: colors.text }]}>
-              Keep your relationships organized with one quick action.
-            </Text>
-          </View>
+                <CreateAction
+                  icon="chatbubbles-outline"
+                  title={t("addMenu.talked")}
+                  subtitle={t("addMenu.talkedSub")}
+                  onPress={() => setStep("pickPerson")}
+                  colors={colors}
+                />
 
-          <View style={styles.actionList}>
-            <CreateAction
-              icon="person-add-outline"
-              title="New person"
-              subtitle="Create a private profile for someone important."
-              onPress={onAddContact}
+                <CreateAction
+                  icon="gift-outline"
+                  title={t("addMenu.date")}
+                  subtitle={t("addMenu.dateSub")}
+                  onPress={onAddEvent}
+                  colors={colors}
+                />
+
+                {advancedMode ? (
+                  <View style={styles.twoColumnRow}>
+                    <SmallCreateAction
+                      icon="notifications-outline"
+                      title={t("addMenu.smartReminder")}
+                      subtitle={t("addMenu.smartReminderSub")}
+                      onPress={onSmartReminder}
+                      colors={colors}
+                    />
+
+                    <SmallCreateAction
+                      icon="chatbubble-ellipses-outline"
+                      title={t("addMenu.askNext")}
+                      subtitle={t("addMenu.askNextSub")}
+                      onPress={onAskNextTime}
+                      colors={colors}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            </>
+          ) : (
+            <PersonPicker
               colors={colors}
+              onBack={() => setStep("menu")}
+              onPick={(contact) => onLogTalk(String(contact.id))}
             />
-
-            <CreateAction
-              icon="notifications-outline"
-              title="Smart reminder"
-              subtitle="Remember to ask, call, follow up, or check in."
-              onPress={onSmartReminder}
-              colors={colors}
-            />
-          </View>
+          )}
 
           <TouchableOpacity
-            style={styles.cancelButton}
+            style={[styles.cancelButton, { backgroundColor: colors.softCard }]}
             onPress={onClose}
             activeOpacity={0.85}
           >
             <Text style={[styles.cancelText, { color: colors.text }]}>
-              Cancel
+              {t("common:common.cancel")}
             </Text>
           </TouchableOpacity>
         </Pressable>
       </Pressable>
     </Modal>
+  );
+}
+
+function PersonPicker({
+  colors,
+  onBack,
+  onPick,
+}: {
+  colors: AddMenuColors;
+  onBack: () => void;
+  onPick: (contact: Contact) => void;
+}) {
+  const { t } = useTranslation("nav");
+  const [search, setSearch] = React.useState("");
+  const [people, setPeople] = React.useState<Contact[]>([]);
+  const [loading, setLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const response: any = await fetchContacts({
+          page: 1,
+          search: search.trim() || undefined,
+        });
+        if (!cancelled) setPeople(response?.results ?? []);
+      } catch (error) {
+        console.log("Person picker load error", error);
+        if (!cancelled) setPeople([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }, 200);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search]);
+
+  return (
+    <View>
+      <View style={styles.pickerHeader}>
+        <TouchableOpacity
+          onPress={onBack}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t("common:common.back")}
+        >
+          <Ionicons name="chevron-back" size={24} color={colors.title} />
+        </TouchableOpacity>
+        <Text style={[styles.sheetTitle, styles.pickerTitle, { color: colors.title }]}>
+          {t("addMenu.whoTalked")}
+        </Text>
+      </View>
+
+      <TextInput
+        value={search}
+        onChangeText={setSearch}
+        placeholder={t("addMenu.searchName")}
+        placeholderTextColor={withAlpha(colors.text, "88")}
+        autoFocus
+        style={[
+          styles.searchInput,
+          { color: colors.title, backgroundColor: colors.softCard, borderColor: colors.border },
+        ]}
+      />
+
+      <View style={styles.pickerList}>
+        {loading && people.length === 0 ? (
+          <ActivityIndicator color={colors.primary} style={styles.pickerLoading} />
+        ) : people.length === 0 ? (
+          <Text style={[styles.pickerEmpty, { color: colors.text }]}>
+            {t("addMenu.noOneFound")}
+          </Text>
+        ) : (
+          <FlatList
+            data={people}
+            keyExtractor={(item) => String(item.id)}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => {
+              const name = [item.first_name, item.last_name].filter(Boolean).join(" ");
+
+              return (
+                <TouchableOpacity
+                  style={[styles.personRow, { borderColor: colors.border }]}
+                  onPress={() => onPick(item)}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.personAvatar, { backgroundColor: colors.softPrimary }]}>
+                    <Text style={[styles.personInitials, { color: colors.primary }]}>
+                      {initialsOf(name)}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[styles.personName, { color: colors.title }]}
+                    numberOfLines={1}
+                  >
+                    {name || t("common:common.unnamed")}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.text} />
+                </TouchableOpacity>
+              );
+            }}
+          />
+        )}
+      </View>
+    </View>
+  );
+}
+
+function initialsOf(name: string) {
+  return (
+    name
+      .split(" ")
+      .filter(Boolean)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || "?"
   );
 }
 
@@ -281,19 +551,14 @@ function CreateAction({
   title: string;
   subtitle: string;
   onPress: () => void;
-  colors: {
-    card: string;
-    title: string;
-    text: string;
-    primary: string;
-  };
+  colors: AddMenuColors;
 }) {
   return (
     <TouchableOpacity
       style={[
         styles.actionRow,
         {
-          backgroundColor: withAlpha(colors.primary, "0D"),
+          backgroundColor: colors.softPrimary,
           borderColor: withAlpha(colors.primary, "26"),
         },
       ]}
@@ -327,6 +592,57 @@ function CreateAction({
       >
         <Ionicons name="chevron-forward" size={18} color={colors.primary} />
       </View>
+    </TouchableOpacity>
+  );
+}
+
+function SmallCreateAction({
+  icon,
+  title,
+  subtitle,
+  onPress,
+  colors,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+  colors: AddMenuColors;
+}) {
+  return (
+    <TouchableOpacity
+      style={[
+        styles.smallAction,
+        {
+          backgroundColor: colors.softCard,
+          borderColor: colors.border,
+        },
+      ]}
+      onPress={onPress}
+      activeOpacity={0.86}
+    >
+      <View
+        style={[
+          styles.smallActionIcon,
+          { backgroundColor: colors.softPrimary },
+        ]}
+      >
+        <Ionicons name={icon} size={19} color={colors.primary} />
+      </View>
+
+      <Text
+        style={[styles.smallActionTitle, { color: colors.title }]}
+        numberOfLines={1}
+      >
+        {title}
+      </Text>
+
+      <Text
+        style={[styles.smallActionSubtitle, { color: colors.text }]}
+        numberOfLines={1}
+      >
+        {subtitle}
+      </Text>
     </TouchableOpacity>
   );
 }
@@ -370,20 +686,12 @@ const styles = StyleSheet.create({
     width: 44,
     height: 5,
     borderRadius: 999,
-    backgroundColor: "#D8C8BA",
     marginBottom: 16,
   },
 
-  sheetHeader: {
-    marginBottom: 16,
-  },
 
-  sheetEyebrow: {
-    fontSize: 11,
-    fontWeight: "900",
-    letterSpacing: 0.8,
-    marginBottom: 6,
-  },
+
+
 
   sheetTitle: {
     fontSize: 23,
@@ -391,16 +699,73 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
 
-  sheetSubtitle: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: "600",
-    marginTop: 6,
-    opacity: 0.78,
-  },
 
   actionList: {
     gap: 10,
+    marginTop: 14,
+  },
+
+  pickerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 12,
+  },
+
+  pickerTitle: {
+    flex: 1,
+  },
+
+  searchInput: {
+    height: 46,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    fontSize: 15,
+    fontWeight: "600",
+  },
+
+  pickerList: {
+    height: 300,
+    marginTop: 10,
+  },
+
+  pickerLoading: {
+    marginTop: 24,
+  },
+
+  pickerEmpty: {
+    textAlign: "center",
+    marginTop: 24,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+
+  personRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 56,
+    borderBottomWidth: 1,
+  },
+
+  personAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  personInitials: {
+    fontSize: 13,
+    fontWeight: "900",
+  },
+
+  personName: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "700",
   },
 
   actionRow: {
@@ -448,13 +813,47 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
+  twoColumnRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+
+  smallAction: {
+    flex: 1,
+    minHeight: 104,
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 12,
+  },
+
+  smallActionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 10,
+  },
+
+  smallActionTitle: {
+    fontSize: 14,
+    fontWeight: "900",
+  },
+
+  smallActionSubtitle: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: "700",
+    marginTop: 3,
+    opacity: 0.72,
+  },
+
   cancelButton: {
     height: 48,
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 12,
-    backgroundColor: "rgba(0,0,0,0.035)",
   },
 
   cancelText: {

@@ -1,0 +1,55 @@
+{
+  "tabs": {
+    "home": "Kreu",
+    "people": "Njerëzit",
+    "calendar": "Kalendari",
+    "settings": "Cilësimet"
+  },
+  "limit": {
+    "title": "Ke arritur kufirin",
+    "unlimited": "Mund të shtosh njerëz pa kufi.",
+    "full": "Ke {{count}}/{{max}} njerëz. Kalo më vonë në një plan më të madh për të shtuar të tjerë."
+  },
+  "addMenu": {
+    "title": "Çfarë do të shtosh?",
+    "newPerson": "Person i ri",
+    "newPersonSub": "Dikush me të cilin do të qëndrosh afër",
+    "talked": "Fola me dikë",
+    "talkedSub": "Ruaj një telefonatë, mesazh ose takim",
+    "date": "Ditëlindje ose datë",
+    "dateSub": "Një ditëlindje, përvjetor ose ditë tjetër",
+    "smartReminder": "Kujtesë e zgjuar",
+    "smartReminderSub": "Ndiq më vonë",
+    "askNext": "Pyet herën tjetër",
+    "askNextSub": "Ruaj një pyetje",
+    "whoTalked": "Me kë fole?",
+    "searchName": "Kërko një emër",
+    "noOneFound": "Nuk u gjet askush."
+  },
+  "titles": {
+    "reminders": "Kujtesat",
+    "smartReminder": "Kujtesë e zgjuar",
+    "editEvent": "Ndrysho datën",
+    "addEvent": "Datë e re",
+    "eventDetails": "Data",
+    "backup": "Kopja rezervë",
+    "privacy": "Privatësia",
+    "birthdayReminders": "Kujtesat e ditëlindjeve",
+    "importPhone": "Importo nga telefoni",
+    "addPerson": "Person i ri",
+    "person": "Personi",
+    "editPerson": "Ndrysho personin",
+    "quickNote": "Shënim i shpejtë",
+    "album": "Album fotosh",
+    "logTalk": "Ruaj një bisedë",
+    "talks": "Bisedat",
+    "plan": "Plani",
+    "appearance": "Pamja",
+    "notifications": "Njoftimet",
+    "reportBug": "Raporto një problem",
+    "feedback": "Mendime",
+    "about": "Rreth",
+    "language": "Gjuha",
+    "groupsTags": "Grupet dhe etiketat"
+  }
+}

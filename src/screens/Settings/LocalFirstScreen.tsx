@@ -1,3 +1,5 @@
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo } from "react";
 import {
   ScrollView,
@@ -36,7 +38,14 @@ type LocalFirstColors = {
   shadow: string;
 };
 
+/** Translate a key from settings → privacy. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`settings:privacy.${key}`, options));
+}
+
 export default function LocalFirstScreen({ navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeLocalFirstColors(settings), [settings]);
 
@@ -69,30 +78,30 @@ export default function LocalFirstScreen({ navigation }: Props) {
           >
             <SectionTitle
               icon="phone-portrait-outline"
-              title="Local-first by design"
+              title={tr("s1")}
               colors={colors}
             />
 
             <PrivacyRow
               icon="phone-portrait-outline"
-              title="Your data stays on your device"
-              text="Your contacts, memories, notes, birthdays, reminders, interaction history, and personal details are stored locally on your phone."
+              title={tr("stays")}
+              text={tr("staysText")}
               color={colors.primary}
               colors={colors}
             />
 
             <PrivacyRow
               icon="eye-off-outline"
-              title="We do not read your private notes"
-              text="We do not look inside your relationship profiles, memories, personal notes, or reminders."
+              title={tr("noRead")}
+              text={tr("noReadText")}
               color={colors.purple}
               colors={colors}
             />
 
             <PrivacyRow
               icon="server-outline"
-              title="No personal memory cloud"
-              text="This app is not designed to upload your relationship data to our servers. Your private memory profiles are yours."
+              title={tr("noCloud")}
+              text={tr("noCloudText")}
               color={colors.blue}
               colors={colors}
               isLast
@@ -111,29 +120,29 @@ export default function LocalFirstScreen({ navigation }: Props) {
           >
             <SectionTitle
               icon="card-outline"
-              title="What uses the internet"
+              title={tr("internet")}
               colors={colors}
             />
 
             <InfoBox
               icon="card-outline"
-              title="Subscription checks only"
-              text="The online part is used for subscription purchase and subscription verification, so the app can know which premium features are active."
+              title={tr("subs")}
+              text={tr("subsText")}
               colors={colors}
             />
 
             <PrivacyRow
               icon="checkmark-circle-outline"
-              title="Your private content is separate"
-              text="Subscription status is different from your personal app data. Your notes, memories, and reminders are not needed for subscription verification."
+              title={tr("separate")}
+              text={tr("separateText")}
               color={colors.success}
               colors={colors}
             />
 
             <PrivacyRow
               icon="wifi-outline"
-              title="Offline-first experience"
-              text="The app is designed so your important relationship information can still be available locally, even without constant internet access."
+              title={tr("offline")}
+              text={tr("offlineText")}
               color={colors.primary}
               colors={colors}
               isLast
@@ -152,35 +161,35 @@ export default function LocalFirstScreen({ navigation }: Props) {
           >
             <SectionTitle
               icon="archive-outline"
-              title="Backups are important"
+              title={tr("backups")}
               colors={colors}
             />
 
             <WarningBox
               colors={colors}
-              title="Be careful: local data needs backup"
-              text="Because your data is local-first, losing your phone, deleting the app, or resetting your device can remove your data if you do not have a backup saved somewhere safe."
+              title={tr("careful")}
+              text={tr("carefulText")}
             />
 
             <PrivacyRow
               icon="download-outline"
-              title="Create backup files"
-              text="Use Backup & restore to export your data and keep a copy outside the app, such as in your phone files, cloud drive, or another safe place."
+              title={tr("create")}
+              text={tr("createText")}
               color={colors.primary}
               colors={colors}
             />
 
             <PrivacyRow
               icon="refresh-outline"
-              title="Backup regularly"
-              text="If you add important contacts, memories, photos, or reminders, create a new backup so your saved copy stays up to date."
+              title={tr("regular")}
+              text={tr("regularText")}
               color={colors.warning}
               colors={colors}
               isLast
             />
 
             <PrimaryButton
-              title="Open Backup & Restore"
+              title={tr("openBackup")}
               icon="archive-outline"
               colors={colors}
               onPress={() => navigation.navigate("Backup")}
@@ -199,30 +208,30 @@ export default function LocalFirstScreen({ navigation }: Props) {
           >
             <SectionTitle
               icon="lock-closed-outline"
-              title="Password & encrypted backups"
+              title={tr("password")}
               colors={colors}
             />
 
             <PrivacyRow
               icon="lock-closed-outline"
-              title="Password protection"
-              text="When creating a backup, password protection is recommended because the file can contain names, birthdays, notes, memories, reminders, and relationship history."
+              title={tr("pw")}
+              text={tr("pwText")}
               color={colors.success}
               colors={colors}
             />
 
             <PrivacyRow
               icon="key-outline"
-              title="Encrypted backup data"
-              text="Protected backups are meant to keep your exported data safer if the backup file is shared, saved online, or stored outside your phone."
+              title={tr("enc")}
+              text={tr("encText")}
               color={colors.primary}
               colors={colors}
             />
 
             <PrivacyRow
               icon="warning-outline"
-              title="Do not forget the password"
-              text="If you forget the backup password, the encrypted backup may not be recoverable. Save the password somewhere safe."
+              title={tr("forget")}
+              text={tr("forgetText")}
               color={colors.warning}
               colors={colors}
               isLast
@@ -245,12 +254,11 @@ export default function LocalFirstScreen({ navigation }: Props) {
             />
 
             <Text style={[styles.finalTitle, { color: colors.title }]}>
-              Simple promise
+              {tr("simple")}
             </Text>
 
             <Text style={[styles.finalText, { color: colors.text }]}>
-              Your relationship data should belong to you. We focus on helping
-              you remember people better — not collecting your private life.
+              {tr("simpleText")}
             </Text>
           </View>
         </ScrollView>
@@ -266,6 +274,8 @@ function CompactHeader({
   colors: LocalFirstColors;
   onBack: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -287,7 +297,7 @@ function CompactHeader({
 
         <View style={styles.headerPill}>
           <Ionicons name="shield-checkmark-outline" size={14} color="#FFFFFF" />
-          <Text style={styles.headerPillText}>Local-first</Text>
+          <Text style={styles.headerPillText}>{tr("pill")}</Text>
         </View>
       </View>
 
@@ -297,15 +307,14 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>PRIVACY PROMISE</Text>
+          <Text style={styles.headerEyebrow}>{tr("eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            Your data is yours
+            {tr("headerTitle")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={2}>
-            We do not build this app to collect your personal memories. Your
-            data lives locally, with backup tools under your control.
+            {tr("headerText")}
           </Text>
         </View>
       </View>
@@ -314,6 +323,8 @@ function CompactHeader({
 }
 
 function PromiseCard({ colors }: { colors: LocalFirstColors }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <LinearGradient
       colors={[
@@ -333,12 +344,11 @@ function PromiseCard({ colors }: { colors: LocalFirstColors }) {
 
       <View style={styles.promiseTextWrap}>
         <Text style={[styles.promiseTitle, { color: colors.title }]}>
-          Private, local, under your control
+          {tr("promise")}
         </Text>
 
         <Text style={[styles.promiseText, { color: colors.text }]}>
-          This app is made for personal relationship memories. We do not need
-          your private notes, moments, or history to run the app.
+          {tr("promiseText")}
         </Text>
       </View>
     </LinearGradient>

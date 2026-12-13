@@ -1,12 +1,16 @@
 // src/screens/Events/EventDetails.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,9 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import DateTimePicker, {
-  DateTimePickerEvent,
-} from "@react-native-community/datetimepicker";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused } from "@react-navigation/native";
@@ -29,7 +31,12 @@ import {
   updateReminder,
   deleteReminder,
 } from "../../reminders/repository";
-import { EVENT_TYPE_META, EventDTO, EventTypeValue } from "../../events/types";
+import {
+  EVENT_TYPE_META,
+  EventDTO,
+  EventTypeValue,
+  REMINDER_STATUS,
+} from "../../events/types";
 import { formatDateTime } from "../../reminders/utils";
 import { Screen } from "../../components/Screen";
 import { useAppearance } from "../../appearance/AppearanceContext";
@@ -42,7 +49,10 @@ type Props = NativeStackScreenProps<EventsStackParamList, "EventDetails">;
 type ReminderFormData = {
   days_before: number | null;
   absolute_datetime: string | null;
+  send_at?: string | null;
   time_of_day?: string | null;
+  status?: number;
+  is_active?: boolean;
 };
 
 type EventDetailsColors = {
@@ -85,13 +95,22 @@ function makeEventDetailsColors(settings: any): EventDetailsColors {
   };
 }
 
+/** Translate a key from the "events" namespace. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`events:${key}`, options));
+}
+
 export default function EventDetails({ route, navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("events");
   const { eventId, eventTitle, from, contactId } = route.params;
 
   const { settings } = useAppearance();
   const colors = useMemo(() => makeEventDetailsColors(settings), [settings]);
 
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+const requestIdRef = useRef(0);
   const [event, setEvent] = useState<EventDTO | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [editingReminder, setEditingReminder] = useState<any | null>(null);
@@ -104,30 +123,46 @@ export default function EventDetails({ route, navigation }: Props) {
     });
   }, [navigation]);
 
-  async function load() {
-    setLoading(true);
+async function load(options?: { showFullLoading?: boolean }) {
+  const requestId = ++requestIdRef.current;
 
-    try {
-      const data = await fetchEventById(eventId);
-      setEvent(data);
-    } catch (error) {
-      console.log("Failed to load event:", error);
-      Alert.alert("Error", "Failed to load event.");
-    } finally {
-      setLoading(false);
-    }
+  if (options?.showFullLoading) {
+    setLoading(true);
   }
 
-  useEffect(() => {
-    load();
-  }, [eventId]);
+  try {
+    const data = await fetchEventById(eventId);
 
-  useEffect(() => {
-    if (isFocused) {
-      load();
-    }
-  }, [isFocused]);
+    if (requestId !== requestIdRef.current) return;
 
+    setEvent(data);
+  } catch (error) {
+    if (requestId !== requestIdRef.current) return;
+
+    console.log("Failed to load event:", error);
+    Alert.alert(i18n.t("common:common.error"), tr("loadFailed"));
+  } finally {
+    if (requestId !== requestIdRef.current) return;
+
+    setLoading(false);
+  }
+}
+useEffect(() => {
+  if (!isFocused) return;
+
+  load({
+    showFullLoading: !event,
+  });
+}, [isFocused, eventId]);
+async function onRefresh() {
+  setRefreshing(true);
+
+  try {
+    await load({ showFullLoading: false });
+  } finally {
+    setRefreshing(false);
+  }
+}
   function openEdit() {
     if (!event) return;
 
@@ -143,15 +178,15 @@ export default function EventDetails({ route, navigation }: Props) {
     if (!event) return;
 
     Alert.alert(
-      "Delete event?",
-      "This event and its reminders will be removed.",
+      tr("details.deleteTitle"),
+      tr("details.deleteBody"),
       [
         {
-          text: "Cancel",
+          text: i18n.t("common:common.cancel"),
           style: "cancel",
         },
         {
-          text: "Delete",
+          text: i18n.t("common:common.delete"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -164,7 +199,7 @@ export default function EventDetails({ route, navigation }: Props) {
               }
             } catch (error) {
               console.log("Delete event failed:", error);
-              Alert.alert("Error", "Could not delete event.");
+              Alert.alert(i18n.t("common:common.error"), tr("details.deleteFailed"));
             }
           },
         },
@@ -173,13 +208,13 @@ export default function EventDetails({ route, navigation }: Props) {
   }
 
   async function confirmDeleteReminder(id: AppId) {
-    Alert.alert("Delete reminder?", "This reminder will be removed.", [
+    Alert.alert(tr("details.deleteReminderTitle"), tr("details.deleteReminderBody"), [
       {
-        text: "Cancel",
+        text: i18n.t("common:common.cancel"),
         style: "cancel",
       },
       {
-        text: "Delete",
+        text: i18n.t("common:common.delete"),
         style: "destructive",
         onPress: async () => {
           try {
@@ -189,33 +224,77 @@ export default function EventDetails({ route, navigation }: Props) {
             setEvent(updated);
           } catch (error) {
             console.log("Delete reminder failed:", error);
-            Alert.alert("Error", "Could not delete reminder.");
+            Alert.alert(i18n.t("common:common.error"), tr("details.deleteReminderFailed"));
           }
         },
       },
     ]);
   }
+function openContactProfile() {
+  if (!event) return;
 
-  async function saveReminder(data: ReminderFormData) {
-    if (!event) return;
+  const targetContactId = contactId || (event as any).contact;
 
-    try {
-      if (editingReminder) {
-        await updateReminder(editingReminder.id, data);
-      } else {
-        await createReminder(event.id, data);
-      }
-
-      const updated = await fetchEventById(eventId);
-      setEvent(updated);
-    } catch (error) {
-      console.log("Save reminder failed:", error);
-      Alert.alert("Error", "Could not save reminder.");
-    } finally {
-      setShowModal(false);
-      setEditingReminder(null);
-    }
+  if (!targetContactId) {
+    Alert.alert(tr("person"), tr("details.noPersonText"));
+    return;
   }
+
+  if (from === "contact") {
+    navigation.goBack();
+    return;
+  }
+
+  const rootNavigation = (navigation as any).getParent?.();
+
+  rootNavigation?.navigate?.("Contacts", {
+    screen: "ContactDetail",
+    params: {
+      contactId: targetContactId,
+      contactName: event.contact_name,
+    },
+  });
+}
+
+function openBeforeMeetPrep() {
+  if (!event) return;
+
+  Alert.alert(
+    tr("details.beforeMeet"),
+    tr("details.beforeMeetText", { name: event.contact_name || tr("details.thisPerson") })
+  );
+}
+async function saveReminder(data: ReminderFormData) {
+  if (!event) return;
+
+  try {
+    const payload = {
+      ...data,
+      event: event.id,
+      status: data.status ?? REMINDER_STATUS.PENDING,
+      is_active: data.is_active ?? true,
+    } as any;
+
+    if (editingReminder) {
+      await updateReminder(editingReminder.id, payload);
+    } else {
+      await createReminder(event.id, payload);
+    }
+
+    const updated = await fetchEventById(eventId);
+    setEvent(updated);
+
+    setShowModal(false);
+    setEditingReminder(null);
+  } catch (error: any) {
+    console.log("Save reminder failed:", error);
+
+    Alert.alert(
+      tr("reminder"),
+      error?.message || tr("details.reminderSaveFailed")
+    );
+  }
+}
 
   if (loading || !event) {
     return (
@@ -226,12 +305,12 @@ export default function EventDetails({ route, navigation }: Props) {
               <ActivityIndicator color={colors.primary} />
 
               <Text style={[styles.loadingText, { color: colors.text }]}>
-                Loading event…
+                {tr("loading")}
               </Text>
             </>
           ) : (
             <Text style={[styles.loadingText, { color: colors.text }]}>
-              Event not found.
+              {tr("notFound")}
             </Text>
           )}
         </View>
@@ -248,9 +327,16 @@ export default function EventDetails({ route, navigation }: Props) {
     <Screen>
       <View style={[styles.root, { backgroundColor: colors.background }]}>
         <ScrollView
-          contentContainerStyle={styles.page}
-          showsVerticalScrollIndicator={false}
-        >
+    contentContainerStyle={styles.page}
+    showsVerticalScrollIndicator={false}
+    refreshControl={
+      <RefreshControl
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        tintColor={colors.primary}
+      />
+    }
+  >
           <CompactEventHeader
             colors={colors}
             event={event}
@@ -270,23 +356,43 @@ export default function EventDetails({ route, navigation }: Props) {
               },
             ]}
           >
+          <ContactShortcutCard
+              colors={colors}
+              contactName={event.contact_name || tr("person")}
+              contactPhoto={
+                (event as any).contact_photo ||
+                (event as any).contact_detail?.photo ||
+                (event as any).contact_detail?.photo_uri ||
+                null
+              }
+              from={from}
+              onPress={openContactProfile}
+            />
+
+            {canShowBeforeMeet(event) ? (
+              <BeforeMeetCard
+                colors={colors}
+                event={event}
+                onPress={openBeforeMeetPrep}
+              />
+            ) : null}
             <SectionTitle
               icon="information-circle-outline"
-              title="Event details"
+              title={tr("details.title")}
               colors={colors}
             />
 
             <DetailRow
               icon="sparkles-outline"
-              label="Type"
+              label={tr("details.type")}
               value={meta.label}
               colors={colors}
             />
 
             <DetailRow
               icon="power-outline"
-              label="Status"
-              value={event.is_active ? "Active" : "Paused"}
+              label={tr("details.status")}
+              value={event.is_active ? tr("active") : tr("paused")}
               colors={colors}
               valueColor={event.is_active ? colors.success : colors.warning}
             />
@@ -316,7 +422,7 @@ export default function EventDetails({ route, navigation }: Props) {
 
                 <View style={styles.scheduleTitleWrap}>
                   <Text style={[styles.scheduleTitle, { color: colors.title }]}>
-                    Schedule
+                    {tr("details.schedule")}
                   </Text>
 
                   <Text style={[styles.scheduleMain, { color: colors.text }]}>
@@ -344,7 +450,7 @@ export default function EventDetails({ route, navigation }: Props) {
                 </Text>
               ) : (
                 <Text style={[styles.scheduleNext, { color: colors.muted }]}>
-                  No upcoming date
+                  {tr("details.noUpcoming")}
                 </Text>
               )}
             </View>
@@ -363,7 +469,7 @@ export default function EventDetails({ route, navigation }: Props) {
             <View style={styles.cardHeaderRow}>
               <SectionTitle
                 icon="notifications-outline"
-                title="Reminders"
+                title={tr("details.reminders")}
                 colors={colors}
                 noMargin
               />
@@ -389,7 +495,7 @@ export default function EventDetails({ route, navigation }: Props) {
                     { color: colors.primary },
                   ]}
                 >
-                  Add
+                  {tr("details.add")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -424,7 +530,7 @@ export default function EventDetails({ route, navigation }: Props) {
                       { color: colors.title },
                     ]}
                   >
-                    No reminders yet
+                    {tr("details.noReminders")}
                   </Text>
 
                   <Text
@@ -433,7 +539,7 @@ export default function EventDetails({ route, navigation }: Props) {
                       { color: colors.text },
                     ]}
                   >
-                    Add a reminder so you are notified before this moment.
+                    {tr("details.noRemindersText")}
                   </Text>
                 </View>
               </View>
@@ -472,7 +578,7 @@ export default function EventDetails({ route, navigation }: Props) {
               color={colors.danger}
             />
             <Text style={[styles.deleteButtonText, { color: colors.danger }]}>
-              Delete event
+              {tr("details.delete")}
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -491,7 +597,136 @@ export default function EventDetails({ route, navigation }: Props) {
     </Screen>
   );
 }
+function ContactShortcutCard({
+  colors,
+  contactName,
+  contactPhoto,
+  from,
+  onPress,
+}: {
+  colors: EventDetailsColors;
+  contactName: string;
+  contactPhoto?: string | null;
+  from?: string;
+  onPress: () => void;
+}) {
+  const actionLabel = from === "contact" ? tr("details.backToProfile") : tr("details.openProfile");
 
+  return (
+    <TouchableOpacity
+      style={[
+        styles.contactShortcutCard,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          shadowColor: colors.shadow,
+        },
+      ]}
+      onPress={onPress}
+      activeOpacity={0.86}
+    >
+      {contactPhoto ? (
+        <Image
+          source={{ uri: contactPhoto }}
+          style={styles.contactShortcutPhoto}
+        />
+      ) : (
+        <View
+          style={[
+            styles.contactShortcutIcon,
+            { backgroundColor: colors.softPrimary },
+          ]}
+        >
+          <Text
+            style={[
+              styles.contactShortcutInitials,
+              { color: colors.primary },
+            ]}
+          >
+            {getInitials(contactName)}
+          </Text>
+        </View>
+      )}
+
+      <View style={styles.contactShortcutTextWrap}>
+        <Text style={[styles.contactShortcutLabel, { color: colors.text }]}>
+          {tr("details.connectedPerson")}
+        </Text>
+
+        <Text
+          style={[styles.contactShortcutName, { color: colors.title }]}
+          numberOfLines={2}
+        >
+          {contactName}
+        </Text>
+      </View>
+
+      <View
+        style={[
+          styles.contactShortcutButton,
+          {
+            backgroundColor: colors.softCard,
+            borderColor: colors.border,
+          },
+        ]}
+      >
+        <Text
+          style={[styles.contactShortcutButtonText, { color: colors.primary }]}
+          numberOfLines={2}
+        >
+          {actionLabel}
+        </Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+function BeforeMeetCard({
+  colors,
+  event,
+  onPress,
+}: {
+  colors: EventDetailsColors;
+  event: EventDTO;
+  onPress: () => void;
+}) {
+  const status = getBeforeMeetStatus(event);
+
+  return (
+    <TouchableOpacity
+      style={[
+        styles.beforeMeetCard,
+        {
+          backgroundColor: colors.softPrimary,
+          borderColor: withOpacity(colors.primary, "28"),
+        },
+      ]}
+      onPress={onPress}
+      activeOpacity={0.86}
+    >
+      <View
+        style={[
+          styles.beforeMeetIcon,
+          { backgroundColor: withOpacity(colors.primary, "20") },
+        ]}
+      >
+        <Ionicons name="flash-outline" size={20} color={colors.primary} />
+      </View>
+
+      <View style={styles.beforeMeetTextWrap}>
+        <Text style={[styles.beforeMeetTitle, { color: colors.title }]}>
+          {tr("details.beforeMeetPrep")}
+        </Text>
+
+        <Text style={[styles.beforeMeetText, { color: colors.text }]}>
+          {status}
+        </Text>
+      </View>
+
+      <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+    </TouchableOpacity>
+  );
+}
 function ReminderModal({
   visible,
   onClose,
@@ -535,69 +770,74 @@ function ReminderModal({
     setShowAbsoluteTimePicker(false);
   }, [visible, initial]);
 
-  function handleSave() {
-    if (mode === "relative") {
-      if (daysBefore === null || Number.isNaN(daysBefore) || daysBefore < 0) {
-        Alert.alert("Validation", "Enter how many days before.");
-        return;
-      }
-
-      onSave({
-        days_before: daysBefore,
-        absolute_datetime: null,
-        time_of_day: formatHHMM(relativeTime),
-      });
-
+function handleSave() {
+  if (mode === "relative") {
+    if (daysBefore === null || Number.isNaN(daysBefore) || daysBefore < 0) {
+      Alert.alert(tr("details.checkTitle"), tr("details.enterDays"));
       return;
     }
 
     onSave({
-      days_before: null,
-      absolute_datetime: absoluteDate.toISOString(),
-      time_of_day: null,
+      days_before: daysBefore,
+      absolute_datetime: null,
+      send_at: null,
+      time_of_day: formatHHMM(relativeTime),
+      status: REMINDER_STATUS.PENDING,
+      is_active: true,
     });
+
+    return;
   }
 
-  function onAbsoluteDateChange(_: DateTimePickerEvent, selected?: Date) {
-    if (Platform.OS === "android") {
-      setShowAbsoluteDatePicker(false);
-    }
+  onSave({
+    days_before: null,
+    absolute_datetime: absoluteDate.toISOString(),
+    send_at: absoluteDate.toISOString(),
+    time_of_day: null,
+    status: REMINDER_STATUS.PENDING,
+    is_active: true,
+  });
+}
 
-    if (!selected) return;
-
-    const next = new Date(absoluteDate);
-    next.setFullYear(selected.getFullYear());
-    next.setMonth(selected.getMonth());
-    next.setDate(selected.getDate());
-
-    setAbsoluteDate(next);
+function closePickerOnAndroid(close: () => void) {
+  if (Platform.OS === "android") {
+    close();
   }
+}
 
-  function onAbsoluteTimeChange(_: DateTimePickerEvent, selected?: Date) {
-    if (Platform.OS === "android") {
-      setShowAbsoluteTimePicker(false);
-    }
+function handleAbsoluteDateValueChange(_event: any, selected?: Date) {
+  if (!selected) return;
 
-    if (!selected) return;
+  const next = new Date(absoluteDate);
 
-    const next = new Date(absoluteDate);
-    next.setHours(selected.getHours());
-    next.setMinutes(selected.getMinutes());
-    next.setSeconds(0);
-    next.setMilliseconds(0);
+  next.setFullYear(selected.getFullYear());
+  next.setMonth(selected.getMonth());
+  next.setDate(selected.getDate());
 
-    setAbsoluteDate(next);
-  }
+  setAbsoluteDate(next);
+  closePickerOnAndroid(() => setShowAbsoluteDatePicker(false));
+}
 
-  function onRelativeTimeChange(_: DateTimePickerEvent, selected?: Date) {
-    if (Platform.OS === "android") {
-      setShowRelativeTimePicker(false);
-    }
+function handleAbsoluteTimeValueChange(_event: any, selected?: Date) {
+  if (!selected) return;
 
-    if (selected) {
-      setRelativeTime(selected);
-    }
-  }
+  const next = new Date(absoluteDate);
+
+  next.setHours(selected.getHours());
+  next.setMinutes(selected.getMinutes());
+  next.setSeconds(0);
+  next.setMilliseconds(0);
+
+  setAbsoluteDate(next);
+  closePickerOnAndroid(() => setShowAbsoluteTimePicker(false));
+}
+
+function handleRelativeTimeValueChange(_event: any, selected?: Date) {
+  if (!selected) return;
+
+  setRelativeTime(selected);
+  closePickerOnAndroid(() => setShowRelativeTimePicker(false));
+}
 
   return (
     <Modal
@@ -635,11 +875,11 @@ function ReminderModal({
 
             <View style={modalStyles.modalTitleWrap}>
               <Text style={[modalStyles.eyebrow, { color: colors.primary }]}>
-                REMINDER
+                {tr("details.reminderEyebrow")}
               </Text>
 
               <Text style={[modalStyles.title, { color: colors.title }]}>
-                {initial ? "Edit reminder" : "Add reminder"}
+                {initial ? tr("details.editReminder") : tr("details.addReminder")}
               </Text>
             </View>
           </View>
@@ -651,14 +891,14 @@ function ReminderModal({
             ]}
           >
             <ModeButton
-              label="Days before"
+              label={tr("details.daysBefore")}
               selected={mode === "relative"}
               colors={colors}
               onPress={() => setMode("relative")}
             />
 
             <ModeButton
-              label="Exact date"
+              label={tr("details.exactDate")}
               selected={mode === "absolute"}
               colors={colors}
               onPress={() => setMode("absolute")}
@@ -667,19 +907,19 @@ function ReminderModal({
 
           {mode === "relative" ? (
             <>
-              <FieldLabel label="Days before" colors={colors} />
+              <FieldLabel label={tr("details.daysBefore")} colors={colors} />
 
               <ThemedInput
                 value={daysBefore !== null ? String(daysBefore) : ""}
                 onChangeText={(value) =>
                   setDaysBefore(value.trim() ? Number(value) : null)
                 }
-                placeholder="Example: 3"
+                placeholder={tr("details.daysPh")}
                 keyboardType="numeric"
                 colors={colors}
               />
 
-              <FieldLabel label="Time of day" colors={colors} />
+              <FieldLabel label={tr("details.timeOfDay")} colors={colors} />
 
               <TouchableOpacity
                 style={[
@@ -710,16 +950,18 @@ function ReminderModal({
 
               {showRelativeTimePicker ? (
                 <DateTimePicker
-                  value={relativeTime}
-                  mode="time"
-                  display={Platform.OS === "ios" ? "spinner" : "default"}
-                  onChange={onRelativeTimeChange}
-                />
+          value={relativeTime}
+          mode="time"
+          display={Platform.OS === "ios" ? "spinner" : "default"}
+          onValueChange={handleRelativeTimeValueChange}
+          onDismiss={() => setShowRelativeTimePicker(false)}
+          onNeutralButtonPress={() => setShowRelativeTimePicker(false)}
+        />
               ) : null}
             </>
           ) : (
             <>
-              <FieldLabel label="Exact date" colors={colors} />
+              <FieldLabel label={tr("details.exactDate")} colors={colors} />
 
               <TouchableOpacity
                 style={[
@@ -749,15 +991,17 @@ function ReminderModal({
               </TouchableOpacity>
 
               {showAbsoluteDatePicker ? (
-                <DateTimePicker
-                  value={absoluteDate}
-                  mode="date"
-                  display={Platform.OS === "ios" ? "spinner" : "default"}
-                  onChange={onAbsoluteDateChange}
-                />
+              <DateTimePicker
+                value={absoluteDate}
+                mode="date"
+                display={Platform.OS === "ios" ? "spinner" : "default"}
+                onValueChange={handleAbsoluteDateValueChange}
+                onDismiss={() => setShowAbsoluteDatePicker(false)}
+                onNeutralButtonPress={() => setShowAbsoluteDatePicker(false)}
+              />
               ) : null}
 
-              <FieldLabel label="Exact time" colors={colors} />
+              <FieldLabel label={tr("details.exactTime")} colors={colors} />
 
               <TouchableOpacity
                 style={[
@@ -788,11 +1032,13 @@ function ReminderModal({
 
               {showAbsoluteTimePicker ? (
                 <DateTimePicker
-                  value={absoluteDate}
-                  mode="time"
-                  display={Platform.OS === "ios" ? "spinner" : "default"}
-                  onChange={onAbsoluteTimeChange}
-                />
+            value={absoluteDate}
+            mode="time"
+            display={Platform.OS === "ios" ? "spinner" : "default"}
+            onValueChange={handleAbsoluteTimeValueChange}
+            onDismiss={() => setShowAbsoluteTimePicker(false)}
+            onNeutralButtonPress={() => setShowAbsoluteTimePicker(false)}
+          />
               ) : null}
             </>
           )}
@@ -810,7 +1056,7 @@ function ReminderModal({
               activeOpacity={0.85}
             >
               <Text style={[modalStyles.cancelText, { color: colors.text }]}>
-                Cancel
+                {i18n.t("common:common.cancel")}
               </Text>
             </TouchableOpacity>
 
@@ -828,7 +1074,7 @@ function ReminderModal({
                   { color: colors.buttonText },
                 ]}
               >
-                Save
+                {i18n.t("common:common.save")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -878,7 +1124,7 @@ function CompactEventHeader({
           activeOpacity={0.85}
         >
           <Ionicons name="pencil-outline" size={15} color="#FFFFFF" />
-          <Text style={styles.headerEditText}>Edit</Text>
+          <Text style={styles.headerEditText}>{tr("details.edit")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -888,14 +1134,14 @@ function CompactEventHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>EVENT DETAILS</Text>
+          <Text style={styles.headerEyebrow}>{tr("details.eyebrow")}</Text>
 
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {event.title || "Untitled event"}
+         <Text style={styles.headerTitle} numberOfLines={3}>
+            {event.title || tr("details.untitled")}
           </Text>
 
-          <Text style={styles.headerSubtitle} numberOfLines={1}>
-            For {event.contact_name || "Contact"}
+          <Text style={styles.headerSubtitle} numberOfLines={2}>
+            {tr("forName", { name: event.contact_name || tr("person") })}
           </Text>
         </View>
       </View>
@@ -969,15 +1215,14 @@ function DetailRow({
         </Text>
       </View>
 
-      <Text
-        style={[
-          styles.detailValue,
-          { color: valueColor || colors.title },
-        ]}
-        numberOfLines={1}
-      >
-        {value}
-      </Text>
+     <Text
+          style={[
+            styles.detailValue,
+            { color: valueColor || colors.title },
+          ]}
+        >
+          {value}
+        </Text>
     </View>
   );
 }
@@ -1024,10 +1269,8 @@ function ReminderRow({
       <View style={styles.reminderContent}>
         <Text style={[styles.reminderText, { color: colors.title }]}>
           {isRelative
-            ? `Remind ${reminder.days_before} ${
-                reminder.days_before === 1 ? "day" : "days"
-              } before`
-            : "Exact reminder"}
+            ? tr("details.remindBefore", { count: reminder.days_before ?? 0 })
+            : tr("details.exactReminder")}
         </Text>
 
         {reminder.time_of_day && isRelative ? (
@@ -1131,24 +1374,62 @@ function ThemedInput({
 }
 
 /* helpers */
+function canShowBeforeMeet(event: EventDTO) {
+  return event.type === 4 || event.type === 6;
+}
 
+function getBeforeMeetStatus(event: EventDTO) {
+  const days = event.days_until;
+
+  if (days === null || days === undefined) {
+    return tr("details.prepAnytime");
+  }
+
+  if (days < 0) {
+    return tr("details.prepPassed");
+  }
+
+  if (days === 0) {
+    return tr("details.prepToday");
+  }
+
+  if (days === 1) {
+    return tr("details.prepTomorrow");
+  }
+
+  if (days <= 7) {
+    return tr("details.prepSoon", { count: days });
+  }
+
+  return tr("details.prepLater");
+}
 function getEventMeta(type: number) {
   const meta = EVENT_TYPE_META[type as EventTypeValue];
 
   return {
     icon: meta?.icon ?? "🎉",
-    label: meta?.label ?? "Event",
+    label: meta?.label ?? i18n.t("shared:eventTypes.fallback"),
   };
 }
+function getInitials(name?: string | null) {
+  const parts = (name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
 
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
+
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
 function getCountdownText(daysUntil?: number | null) {
   if (daysUntil === null || daysUntil === undefined) return null;
   if (daysUntil < 0 || daysUntil >= 30) return null;
-  if (daysUntil === 0) return "Today";
-  if (daysUntil === 1) return "Tomorrow";
-  if (daysUntil < 7) return `In ${daysUntil} days`;
+  if (daysUntil === 0) return tr("details.today");
+  if (daysUntil === 1) return tr("details.tomorrow");
+  if (daysUntil < 7) return tr("details.inDays", { count: daysUntil });
 
-  return `In ${Math.ceil(daysUntil / 7)} weeks`;
+  return tr("details.inWeeks", { count: Math.ceil(daysUntil / 7) });
 }
 
 function createDefaultTime() {
@@ -1222,7 +1503,97 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
+contactShortcutCard: {
+  minHeight: 82,
+  borderRadius: 24,
+  borderWidth: 1,
+  padding: 13,
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 11,
+  shadowOpacity: 0.05,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 8 },
+  elevation: 2,
+},
 
+contactShortcutIcon: {
+  width: 48,
+  height: 48,
+  borderRadius: 19,
+  alignItems: "center",
+  justifyContent: "center",
+},
+
+contactShortcutTextWrap: {
+  flex: 1,
+  minWidth: 0,
+},
+
+contactShortcutName: {
+  fontSize: 15,
+  lineHeight: 20,
+  fontWeight: "900",
+  marginTop: 2,
+},
+
+contactShortcutButton: {
+  maxWidth: 92,
+  minHeight: 34,
+  borderRadius: 999,
+  borderWidth: 1,
+  paddingHorizontal: 10,
+  alignItems: "center",
+  justifyContent: "center",
+},
+
+contactShortcutButtonText: {
+  fontSize: 11,
+  lineHeight: 14,
+  fontWeight: "900",
+  textAlign: "center",
+},
+
+headerTitle: {
+  color: "#FFFFFF",
+  fontSize: 26,
+  lineHeight: 31,
+  fontWeight: "900",
+  marginTop: 3,
+},
+
+headerSubtitle: {
+  color: "rgba(255,255,255,0.78)",
+  fontSize: 13,
+  lineHeight: 18,
+  fontWeight: "700",
+  marginTop: 2,
+},
+
+detailRow: {
+  minHeight: 48,
+  flexDirection: "row",
+  alignItems: "flex-start",
+  justifyContent: "space-between",
+  gap: 12,
+  paddingVertical: 6,
+},
+
+detailLeft: {
+  width: 125,
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 9,
+},
+
+detailValue: {
+  flex: 1,
+  minWidth: 0,
+  textAlign: "right",
+  fontSize: 14,
+  lineHeight: 19,
+  fontWeight: "900",
+},
   page: {
     paddingHorizontal: 14,
     paddingTop: 18,
@@ -1341,21 +1712,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
 
-  headerTitle: {
-    color: "#FFFFFF",
-    fontSize: 26,
-    lineHeight: 31,
-    fontWeight: "900",
-    marginTop: 3,
-  },
-
-  headerSubtitle: {
-    color: "rgba(255,255,255,0.78)",
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "700",
-    marginTop: 2,
-  },
 
   countdownPill: {
     alignSelf: "flex-start",
@@ -1418,19 +1774,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.1,
   },
 
-  detailRow: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-
-  detailLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-  },
 
   detailIcon: {
     width: 32,
@@ -1446,13 +1789,6 @@ const styles = StyleSheet.create({
     opacity: 0.76,
   },
 
-  detailValue: {
-    flex: 1,
-    minWidth: 0,
-    textAlign: "right",
-    fontSize: 14,
-    fontWeight: "900",
-  },
 
   scheduleBox: {
     marginTop: 10,
@@ -1624,6 +1960,61 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "900",
   },
+
+
+
+contactShortcutLabel: {
+  fontSize: 12,
+  fontWeight: "800",
+  opacity: 0.72,
+},
+
+
+beforeMeetCard: {
+  minHeight: 86,
+  borderRadius: 24,
+  borderWidth: 1,
+  padding: 13,
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 11,
+},
+
+beforeMeetIcon: {
+  width: 44,
+  height: 44,
+  borderRadius: 18,
+  alignItems: "center",
+  justifyContent: "center",
+},
+
+beforeMeetTextWrap: {
+  flex: 1,
+  minWidth: 0,
+},
+
+beforeMeetTitle: {
+  fontSize: 15,
+  fontWeight: "900",
+},
+
+beforeMeetText: {
+  fontSize: 12,
+  lineHeight: 17,
+  fontWeight: "700",
+  opacity: 0.76,
+  marginTop: 3,
+},
+  contactShortcutPhoto: {
+  width: 48,
+  height: 48,
+  borderRadius: 19,
+},
+
+contactShortcutInitials: {
+  fontSize: 13,
+  fontWeight: "900",
+},
 });
 
 const modalStyles = StyleSheet.create({
@@ -1767,4 +2158,5 @@ const modalStyles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "900",
   },
+
 });

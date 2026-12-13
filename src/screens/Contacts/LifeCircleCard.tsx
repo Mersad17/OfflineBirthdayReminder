@@ -1,4 +1,6 @@
 // src/screens/Contacts/LifeCircleCard.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -56,7 +58,14 @@ type LifeConnection = {
   icon: keyof typeof Ionicons.glyphMap;
 };
 
+/** Translate a key from person → lifeCircle. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`person:lifeCircle.${key}`, options));
+}
+
 export default function LifeCircleCard({ contact, navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("person");
   const isFocused = useIsFocused();
   const { settings } = useAppearance();
   const colors = useMemo(() => makeLifeCircleColors(settings), [settings]);
@@ -102,7 +111,7 @@ const [familyTreeOpen, setFamilyTreeOpen] = useState(false);
       setConnections(hydrated);
     } catch (error) {
       console.log("Load life circle failed:", error);
-      Alert.alert("Life circle", "Could not load connected people.");
+      Alert.alert(tr("title"), tr("loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -117,15 +126,15 @@ const [familyTreeOpen, setFamilyTreeOpen] = useState(false);
 
   async function removeConnection(connection: LifeConnection) {
     Alert.alert(
-      "Remove connection?",
-      `Remove ${getContactName(connection.person)} from this life circle?`,
+      tr("remove"),
+      tr("removeText", { name: getContactName(connection.person) }),
       [
         {
-          text: "Cancel",
+          text: tr("cancel"),
           style: "cancel",
         },
         {
-          text: "Remove",
+          text: tr("removeBtn"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -133,7 +142,7 @@ const [familyTreeOpen, setFamilyTreeOpen] = useState(false);
               await loadConnections();
             } catch (error) {
               console.log("Remove relationship failed:", error);
-              Alert.alert("Life circle", "Could not remove this connection.");
+              Alert.alert(tr("title"), tr("removeFailed"));
             }
           },
         },
@@ -186,11 +195,11 @@ const [familyTreeOpen, setFamilyTreeOpen] = useState(false);
 
           <View style={styles.headerTextWrap}>
             <Text style={[styles.title, { color: colors.title }]}>
-              Life circle
+              {tr("title")}
             </Text>
 
             <Text style={[styles.subtitle, { color: colors.text }]}>
-              People connected to {contact.first_name || "this person"}
+              {tr("connectedTo", { name: contact.first_name || i18n.t("shared:auto.thisPerson") })}
             </Text>
           </View>
         </View>
@@ -208,7 +217,7 @@ const [familyTreeOpen, setFamilyTreeOpen] = useState(false);
         <View style={styles.loadingBox}>
           <ActivityIndicator color={colors.primary} />
           <Text style={[styles.loadingText, { color: colors.text }]}>
-            Loading connections…
+            {tr("loading")}
           </Text>
         </View>
       ) : connections.length === 0 ? (
@@ -233,11 +242,11 @@ const [familyTreeOpen, setFamilyTreeOpen] = useState(false);
           </View>
 
           <Text style={[styles.emptyTitle, { color: colors.title }]}>
-            No connected people yet
+            {tr("empty")}
           </Text>
 
           <Text style={[styles.emptyText, { color: colors.text }]}>
-            Add family, partner, children, friends, or colleagues connected to this person.
+            {tr("emptyText")}
           </Text>
         </TouchableOpacity>
       ) : (
@@ -355,6 +364,8 @@ function AddRelationshipModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("person");
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [search, setSearch] = useState("");
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
@@ -382,7 +393,7 @@ function AddRelationshipModal({
       setContacts(results);
     } catch (error) {
       console.log("Load contacts for relationship failed:", error);
-      Alert.alert("Life circle", "Could not load contacts.");
+      Alert.alert(tr("title"), tr("loadPeopleFailed"));
     } finally {
       setLoadingContacts(false);
     }
@@ -412,12 +423,12 @@ function AddRelationshipModal({
 
   async function saveConnection() {
     if (!selectedContact) {
-      Alert.alert("Life circle", "Choose a contact first.");
+      Alert.alert(tr("title"), tr("pickPerson"));
       return;
     }
 
     if (!selectedOption) {
-      Alert.alert("Life circle", "Choose the relationship.");
+      Alert.alert(tr("title"), tr("pickRelation"));
       return;
     }
 
@@ -436,8 +447,8 @@ function AddRelationshipModal({
     } catch (error: any) {
       console.log("Create relationship failed:", error);
       Alert.alert(
-        "Life circle",
-        error?.message || "Could not create this connection."
+        tr("title"),
+        error?.message || tr("createFailed")
       );
     } finally {
       setSaving(false);
@@ -459,11 +470,11 @@ function AddRelationshipModal({
           <View style={styles.modalHeader}>
             <View>
               <Text style={[styles.modalEyebrow, { color: colors.primary }]}>
-                LIFE CIRCLE
+                {tr("eyebrow")}
               </Text>
 
               <Text style={[styles.modalTitle, { color: colors.title }]}>
-                Connect someone
+                {tr("connect")}
               </Text>
             </View>
 
@@ -476,7 +487,7 @@ function AddRelationshipModal({
           </View>
 
           <Text style={[styles.modalHint, { color: colors.text }]}>
-            Who is connected to {currentContact.first_name || "this person"}?
+            {tr("whoConnected", { name: currentContact.first_name || i18n.t("shared:auto.thisPerson") })}
           </Text>
 
           <View
@@ -493,7 +504,7 @@ function AddRelationshipModal({
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder="Search contacts..."
+              placeholder={tr("search")}
               placeholderTextColor={colors.muted}
               style={[styles.searchInput, { color: colors.title }]}
             />
@@ -542,7 +553,7 @@ function AddRelationshipModal({
                         style={[styles.personMeta, { color: colors.text }]}
                         numberOfLines={1}
                       >
-                        {person.group_detail?.name || person.phone || "Contact"}
+                        {person.group_detail?.name || person.phone || i18n.t("shared:auto.person")}
                       </Text>
                     </View>
 
@@ -559,7 +570,7 @@ function AddRelationshipModal({
             )}
 
             <Text style={[styles.optionTitle, { color: colors.title }]}>
-              What is {selectedContact ? getContactFirstName(selectedContact) : "this person"} to {currentContact.first_name || "this contact"}?
+              {tr("whatIs", { name: selectedContact ? getContactFirstName(selectedContact) : i18n.t("shared:auto.thisPerson"), other: currentContact.first_name || i18n.t("shared:auto.thisPerson") })}
             </Text>
 
             <View style={styles.optionsWrap}>
@@ -613,17 +624,19 @@ function AddRelationshipModal({
                 ]}
               >
                 <Text style={[styles.previewText, { color: colors.title }]}>
-                  {getContactFirstName(selectedContact)} will appear as{" "}
-                  <Text style={{ color: colors.primary }}>
-                    {currentContact.first_name || "this contact"}’s {selectedOption.label}
-                  </Text>
-                  .
+                  {tr("willAppear", {
+                    name: getContactFirstName(selectedContact),
+                    other: currentContact.first_name || i18n.t("shared:auto.thisPerson"),
+                    relation: selectedOption.label,
+                  })}
                 </Text>
 
                 <Text style={[styles.previewSubText, { color: colors.text }]}>
-                  {currentContact.first_name || "This contact"} will appear as{" "}
-                  {getContactFirstName(selectedContact)}’s{" "}
-                  {selectedOption.reverseLabel}.
+                  {tr("willAppear", {
+                    name: currentContact.first_name || i18n.t("shared:auto.thisPerson"),
+                    other: getContactFirstName(selectedContact),
+                    relation: selectedOption.reverseLabel,
+                  })}
                 </Text>
               </View>
             ) : null}
@@ -642,7 +655,7 @@ function AddRelationshipModal({
               disabled={saving}
             >
               <Text style={[styles.cancelText, { color: colors.text }]}>
-                Cancel
+                {tr("cancel")}
               </Text>
             </TouchableOpacity>
 
@@ -659,7 +672,7 @@ function AddRelationshipModal({
                 <ActivityIndicator color={colors.buttonText} />
               ) : (
                 <Text style={[styles.saveText, { color: colors.buttonText }]}>
-                  Save connection
+                  {tr("save")}
                 </Text>
               )}
             </TouchableOpacity>
@@ -691,6 +704,8 @@ function LifeCircleModal({
   onAdd: () => void;
   onOpenFamilyTree: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("person");
   const visibleGroups = RELATIONSHIP_GROUP_ORDER.filter(
     (group) => grouped[group].length > 0
   );
@@ -700,7 +715,7 @@ function LifeCircleModal({
     0
   );
 
-  const firstName = currentContact.first_name || "Contact";
+  const firstName = currentContact.first_name || i18n.t("shared:auto.person");
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -746,14 +761,14 @@ function LifeCircleModal({
             </View>
 
             <View style={styles.viewAllHeroText}>
-              <Text style={styles.viewAllEyebrow}>LIFE CIRCLE</Text>
+              <Text style={styles.viewAllEyebrow}>{tr("eyebrow")}</Text>
 
               <Text style={styles.viewAllTitle} numberOfLines={1}>
                 {firstName}’s circle
               </Text>
 
               <Text style={styles.viewAllSubtitle} numberOfLines={2}>
-                Family, partner, children, friends, and people connected to this person.
+                {tr("allText")}
               </Text>
             </View>
           </View>
@@ -767,7 +782,7 @@ function LifeCircleModal({
 
             <View style={styles.viewAllStatPill}>
               <Text style={styles.viewAllStatText}>
-                Tap to open profile
+                {tr("tapOpen")}
               </Text>
             </View>
           </View>
@@ -805,13 +820,13 @@ function LifeCircleModal({
               <Text
                 style={[styles.familyTreeButtonTitle, { color: colors.title }]}
               >
-                See family tree
+                {tr("seeTree")}
               </Text>
 
               <Text
                 style={[styles.familyTreeButtonSubtitle, { color: colors.text }]}
               >
-                Visualize parents, partner, siblings, and children.
+                {tr("seeTreeText")}
               </Text>
             </View>
 
@@ -935,6 +950,8 @@ function FamilyTreeModal({
   onClose: () => void;
   onOpenPerson: (person: Contact) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("person");
   const parents = grouped.parents.slice(0, 2);
   const partner = grouped.partner[0] ?? null;
   const siblings = grouped.siblings.slice(0, 3);
@@ -943,7 +960,7 @@ function FamilyTreeModal({
   const hasTree =
     parents.length > 0 || partner || siblings.length > 0 || children.length > 0;
 
-  const firstName = currentContact.first_name || "Contact";
+  const firstName = currentContact.first_name || i18n.t("shared:auto.person");
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -969,7 +986,7 @@ function FamilyTreeModal({
             <View style={styles.treeHeaderPill}>
               <Ionicons name="git-network-outline" size={14} color="#FFFFFF" />
 
-              <Text style={styles.treeHeaderPillText}>Family tree</Text>
+              <Text style={styles.treeHeaderPillText}>{tr("tree")}</Text>
             </View>
           </View>
 
@@ -979,14 +996,14 @@ function FamilyTreeModal({
             </View>
 
             <View style={styles.treeHeaderTextWrap}>
-              <Text style={styles.treeHeaderEyebrow}>VISUAL MAP</Text>
+              <Text style={styles.treeHeaderEyebrow}>{tr("treeEyebrow")}</Text>
 
               <Text style={styles.treeHeaderTitle} numberOfLines={1}>
                 {firstName}’s family tree
               </Text>
 
               <Text style={styles.treeHeaderSubtitle} numberOfLines={2}>
-                Parents, partner, siblings, and children from saved connections.
+                {tr("treeText")}
               </Text>
             </View>
           </View>
@@ -1021,11 +1038,11 @@ function FamilyTreeModal({
               </View>
 
               <Text style={[styles.treeEmptyTitle, { color: colors.title }]}>
-                No family tree yet
+                {tr("noTree")}
               </Text>
 
               <Text style={[styles.treeEmptyText, { color: colors.text }]}>
-                Add parents, partner, siblings, or children in Life circle first.
+                {tr("noTreeText")}
               </Text>
             </View>
           ) : (
@@ -1041,7 +1058,7 @@ function FamilyTreeModal({
             >
               {parents.length > 0 ? (
                 <View style={styles.treeLevel}>
-                  <TreeLevelLabel label="Parents" colors={colors} />
+                  <TreeLevelLabel label={tr("parents")} colors={colors} />
 
                   <View style={styles.treePeopleRow}>
                     {parents.map((connection) => (
@@ -1140,7 +1157,7 @@ function FamilyTreeModal({
                 <View style={styles.treeLevel}>
                   <TreeConnector colors={colors} />
 
-                  <TreeLevelLabel label="Children" colors={colors} />
+                  <TreeLevelLabel label={tr("children")} colors={colors} />
 
                   <View style={styles.treePeopleRow}>
                     {children.map((connection) => (
@@ -1182,11 +1199,11 @@ function FamilyTreeModal({
 
             <View style={styles.treeInfoTextWrap}>
               <Text style={[styles.treeInfoTitle, { color: colors.title }]}>
-                Simple family tree
+                {tr("simple")}
               </Text>
 
               <Text style={[styles.treeInfoText, { color: colors.text }]}>
-                This shows one level around this contact. Later, you can expand it into a full multi-generation tree.
+                {tr("simpleText")}
               </Text>
             </View>
           </View>
@@ -1237,6 +1254,8 @@ function CurrentPersonNode({
   contact: Contact;
   colors: LifeCircleColors;
 }) {
+  // Re-render when the language changes.
+  useTranslation("person");
   return (
     <View
       style={[
@@ -1260,7 +1279,7 @@ function CurrentPersonNode({
         style={[styles.currentNodeSub, { color: withOpacity(colors.buttonText, "CC") }]}
         numberOfLines={1}
       >
-        Current contact
+        {tr("current")}
       </Text>
     </View>
   );
@@ -1378,7 +1397,7 @@ function normalizeContactsResponse(data: any): Contact[] {
 }
 
 function getContactName(contact: Contact) {
-  return `${contact.first_name || ""} ${contact.last_name || ""}`.trim() || "Unnamed";
+  return `${contact.first_name || ""} ${contact.last_name || ""}`.trim() || i18n.t("common:common.unnamed");
 }
 
 function getContactFirstName(contact: Contact) {

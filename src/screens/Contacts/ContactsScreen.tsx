@@ -1,3 +1,5 @@
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, {
   useCallback,
   useEffect,
@@ -9,6 +11,7 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -18,7 +21,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useIsFocused } from "@react-navigation/native";
+import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { fetchContacts, fetchContactGroups } from "../../contacts/repository";
@@ -54,11 +57,21 @@ type ContactRowProps = {
   onPress: () => void;
 };
 
+type LoadContactsOptions = {
+  pageToLoad?: number;
+  reset?: boolean;
+  clearBeforeLoad?: boolean;
+};
+
+const CONTACTS_STALE_AFTER_MS = 30_000;
+const LIST_BATCH_SIZE = 10;
+
 const ContactRow = React.memo(function ContactRow({
   item,
   colors,
   onPress,
 }: ContactRowProps) {
+  const { t } = useTranslation("people");
   const name = fullName(item);
   const initials = getInitials(item);
   const group = item.group_detail;
@@ -137,24 +150,15 @@ const ContactRow = React.memo(function ContactRow({
               numberOfLines={1}
             >
               {item.birthday
-                ? `Birthday: ${formatDateEU(item.birthday)}`
-                : "No birthday set"}
+                ? t("list.birthday", { date: formatDateEU(item.birthday) })
+                : t("list.noBirthday")}
             </Text>
           </View>
         </View>
       </View>
 
-      <View
-        style={[
-          styles.chevronCircle,
-          { backgroundColor: colors.softCard },
-        ]}
-      >
-        <Ionicons
-          name="chevron-forward"
-          size={16}
-          color={colors.text}
-        />
+      <View style={[styles.chevronCircle, { backgroundColor: colors.softCard }]}>
+        <Ionicons name="chevron-forward" size={16} color={colors.text} />
       </View>
     </TouchableOpacity>
   );
@@ -177,8 +181,20 @@ export default function ContactsScreen({ navigation }: Props) {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
-  const isFocused = useIsFocused();
   const loadingRef = useRef(false);
+  const requestIdRef = useRef(0);
+  const hasLoadedOnceRef = useRef(false);
+  const lastLoadedAtRef = useRef<number | null>(null);
+  const selectedGroupIdRef = useRef<AppId | null>(selectedGroupId);
+  const debouncedSearchRef = useRef(debouncedSearch);
+
+  useEffect(() => {
+    selectedGroupIdRef.current = selectedGroupId;
+  }, [selectedGroupId]);
+
+  useEffect(() => {
+    debouncedSearchRef.current = debouncedSearch;
+  }, [debouncedSearch]);
 
   const loadGroups = useCallback(async () => {
     try {
@@ -190,18 +206,30 @@ export default function ContactsScreen({ navigation }: Props) {
   }, []);
 
   const load = useCallback(
-    async (pageToLoad = 1, reset = false) => {
-      if (loadingRef.current) return;
+    async ({
+      pageToLoad = 1,
+      reset = false,
+      clearBeforeLoad = false,
+    }: LoadContactsOptions = {}) => {
+      if (loadingRef.current && !reset) return;
+
+      const requestId = ++requestIdRef.current;
 
       loadingRef.current = true;
       setLoading(true);
 
+      if (reset && clearBeforeLoad) {
+        setContacts([]);
+      }
+
       try {
         const response = await fetchContacts({
           page: pageToLoad,
-          group: selectedGroupId,
-          search: debouncedSearch || undefined,
+          group: selectedGroupIdRef.current,
+          search: debouncedSearchRef.current || undefined,
         });
+
+        if (requestId !== requestIdRef.current) return;
 
         const results: Contact[] = Array.isArray(response)
           ? response
@@ -211,6 +239,7 @@ export default function ContactsScreen({ navigation }: Props) {
           if (reset) return results;
 
           const existingIds = new Set(prev.map((contact) => contact.id));
+
           const filtered = results.filter(
             (contact) => !existingIds.has(contact.id)
           );
@@ -220,19 +249,20 @@ export default function ContactsScreen({ navigation }: Props) {
 
         setHasMore(!Array.isArray(response) && Boolean(response.next));
         setPage(pageToLoad);
+        lastLoadedAtRef.current = Date.now();
       } catch (error) {
-        console.log("Failed to load contacts:", error);
+        if (requestId === requestIdRef.current) {
+          console.log("Failed to load contacts:", error);
+        }
       } finally {
-        loadingRef.current = false;
-        setLoading(false);
+        if (requestId === requestIdRef.current) {
+          loadingRef.current = false;
+          setLoading(false);
+        }
       }
     },
-    [debouncedSearch, selectedGroupId]
+    []
   );
-
-  useEffect(() => {
-    loadGroups();
-  }, [loadGroups]);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -242,20 +272,78 @@ export default function ContactsScreen({ navigation }: Props) {
     return () => clearTimeout(timeout);
   }, [search]);
 
-  useEffect(() => {
-    if (!isFocused) return;
+  useFocusEffect(
+    useCallback(() => {
+      const now = Date.now();
 
-    loadGroups();
-    load(1, true);
-  }, [isFocused, selectedGroupId, debouncedSearch, loadGroups, load]);
+      if (!hasLoadedOnceRef.current) {
+        hasLoadedOnceRef.current = true;
+
+        setPage(1);
+        setHasMore(true);
+
+        loadGroups();
+        load({
+          pageToLoad: 1,
+          reset: true,
+          clearBeforeLoad: false,
+        });
+
+        return;
+      }
+
+      const isStale =
+        !lastLoadedAtRef.current ||
+        now - lastLoadedAtRef.current > CONTACTS_STALE_AFTER_MS;
+
+      if (isStale) {
+        loadGroups();
+        load({
+          pageToLoad: 1,
+          reset: true,
+          clearBeforeLoad: false,
+        });
+      }
+    }, [load, loadGroups])
+  );
+
+  useEffect(() => {
+    if (!hasLoadedOnceRef.current) return;
+
+    setPage(1);
+    setHasMore(true);
+
+    load({
+      pageToLoad: 1,
+      reset: true,
+      clearBeforeLoad: true,
+    });
+  }, [selectedGroupId, debouncedSearch, load]);
 
   async function onRefresh() {
+    if (refreshing) return;
+
     setRefreshing(true);
 
-    await loadGroups();
-    await load(1, true);
+    try {
+      setPage(1);
+      setHasMore(true);
 
-    setRefreshing(false);
+      await Promise.all([
+        loadGroups(),
+        load({
+          pageToLoad: 1,
+          reset: true,
+          clearBeforeLoad: false,
+        }),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  function openImportContacts() {
+    navigation.navigate("ImportContacts");
   }
 
   function openAddContact() {
@@ -278,7 +366,27 @@ export default function ContactsScreen({ navigation }: Props) {
     [colors, navigation]
   );
 
+  const handleEndReached = useCallback(() => {
+    if (!hasMore) return;
+    if (loadingRef.current) return;
+
+    load({
+      pageToLoad: page + 1,
+      reset: false,
+      clearBeforeLoad: false,
+    });
+  }, [hasMore, load, page]);
+
   const isEmpty = !loading && contacts.length === 0;
+  const showSkeleton = loading && contacts.length === 0 && !refreshing;
+
+  if (showSkeleton) {
+    return (
+      <Screen>
+        <ContactsSkeleton colors={colors} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
@@ -304,6 +412,7 @@ export default function ContactsScreen({ navigation }: Props) {
                 count={contacts.length}
                 colors={colors}
                 onAdd={openAddContact}
+                onImport={openImportContacts}
               />
 
               <SearchBox
@@ -318,15 +427,6 @@ export default function ContactsScreen({ navigation }: Props) {
                 colors={colors}
                 onSelect={setSelectedGroupId}
               />
-
-              {loading && contacts.length === 0 ? (
-                <View style={styles.initialLoader}>
-                  <ActivityIndicator color={colors.primary} />
-                  <Text style={[styles.initialLoaderText, { color: colors.text }]}>
-                    Loading contacts…
-                  </Text>
-                </View>
-              ) : null}
             </View>
           }
           ListEmptyComponent={
@@ -335,6 +435,7 @@ export default function ContactsScreen({ navigation }: Props) {
                 hasSearch={Boolean(debouncedSearch || selectedGroupId)}
                 colors={colors}
                 onAdd={openAddContact}
+                onImport={openImportContacts}
               />
             ) : null
           }
@@ -348,27 +449,110 @@ export default function ContactsScreen({ navigation }: Props) {
               <View style={styles.footerSpace} />
             )
           }
-          onEndReached={() => {
-            if (hasMore && !loading) {
-              load(page + 1);
-            }
-          }}
+          onEndReached={handleEndReached}
           onEndReachedThreshold={0.6}
+          initialNumToRender={LIST_BATCH_SIZE}
+          maxToRenderPerBatch={LIST_BATCH_SIZE}
+          updateCellsBatchingPeriod={50}
+          windowSize={7}
+          removeClippedSubviews={Platform.OS === "android"}
+          keyboardShouldPersistTaps="handled"
         />
       </View>
     </Screen>
   );
 }
 
+/* skeleton */
+
+function ContactsSkeleton({ colors }: { colors: ContactListColors }) {
+  return (
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
+      >
+        <View style={styles.skeletonHeaderCard}>
+          <SkeletonBlock colors={colors} style={styles.skeletonHeaderTitle} />
+          <SkeletonBlock colors={colors} style={styles.skeletonHeaderLine} />
+          <SkeletonBlock colors={colors} style={styles.skeletonHeaderLineSmall} />
+        </View>
+
+        <SkeletonBlock colors={colors} style={styles.skeletonSearchBox} />
+
+        <View style={styles.skeletonGroupRow}>
+          <SkeletonBlock colors={colors} style={styles.skeletonGroupChip} />
+          <SkeletonBlock colors={colors} style={styles.skeletonGroupChipWide} />
+          <SkeletonBlock colors={colors} style={styles.skeletonGroupChip} />
+        </View>
+
+        {Array.from({ length: 8 }).map((_, index) => (
+          <SkeletonContactRow key={`contact-skeleton-${index}`} colors={colors} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function SkeletonContactRow({ colors }: { colors: ContactListColors }) {
+  return (
+    <View
+      style={[
+        styles.skeletonContactCard,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          shadowColor: colors.shadow,
+        },
+      ]}
+    >
+      <SkeletonBlock colors={colors} style={styles.skeletonAvatar} />
+
+      <View style={styles.skeletonContactText}>
+        <SkeletonBlock colors={colors} style={styles.skeletonNameLine} />
+        <SkeletonBlock colors={colors} style={styles.skeletonMetaLine} />
+      </View>
+
+      <SkeletonBlock colors={colors} style={styles.skeletonChevron} />
+    </View>
+  );
+}
+
+function SkeletonBlock({
+  colors,
+  style,
+}: {
+  colors: ContactListColors;
+  style?: any;
+}) {
+  return (
+    <View
+      style={[
+        styles.skeletonBlock,
+        {
+          backgroundColor: colors.softCard,
+          borderColor: colors.border,
+        },
+        style,
+      ]}
+    />
+  );
+}
+
+/* components */
+
 function ContactsHeader({
   count,
   colors,
   onAdd,
+  onImport,
 }: {
   count: number;
   colors: ContactListColors;
   onAdd: () => void;
+  onImport: () => void;
 }) {
+  const { t } = useTranslation("people");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -380,27 +564,35 @@ function ContactsHeader({
       <View style={styles.headerGlowTwo} />
 
       <View style={styles.headerTopRow}>
-       <View style={styles.headerTextBlock}>
-        <Text style={styles.headerTitle}>Contacts</Text>
+        <View style={styles.headerTextBlock}>
+          <Text style={styles.headerTitle}>{t("list.title")}</Text>
 
-        <Text style={styles.headerSubtitle}>
-          {count > 0
-            ? `${count} contact${count !== 1 ? "s" : ""} saved in your private memory.`
-            : "Start building your private memory of the people who matter."}
-        </Text>
+          <Text style={styles.headerSubtitle}>
+            {count > 0 ? t("list.count", { count }) : t("list.intro")}
+          </Text>
+        </View>
+
+        <View style={styles.headerButtons}>
+          <TouchableOpacity
+            style={styles.headerAddButton}
+            onPress={onImport}
+            activeOpacity={0.88}
+            accessibilityLabel={t("list.importA11y")}
+          >
+            <Ionicons name="download-outline" size={17} color="#FFFFFF" />
+            <Text style={styles.headerAddText}>{t("list.import")}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.headerAddButton}
+            onPress={onAdd}
+            activeOpacity={0.88}
+          >
+            <Ionicons name="person-add-outline" size={17} color="#FFFFFF" />
+            <Text style={styles.headerAddText}>{t("list.add")}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
-
-        <TouchableOpacity
-          style={styles.headerAddButton}
-          onPress={onAdd}
-          activeOpacity={0.88}
-        >
-          <Ionicons name="person-add-outline" size={17} color="#FFFFFF" />
-          <Text style={styles.headerAddText}>Add</Text>
-        </TouchableOpacity>
-      </View>
-
-     
     </LinearGradient>
   );
 }
@@ -414,6 +606,7 @@ function SearchBox({
   colors: ContactListColors;
   onChangeText: (value: string) => void;
 }) {
+  const { t } = useTranslation("people");
   return (
     <View
       style={[
@@ -429,7 +622,7 @@ function SearchBox({
 
       <TextInput
         style={[styles.searchInput, { color: colors.title }]}
-        placeholder="Search name, description, tag..."
+        placeholder={t("list.search")}
         placeholderTextColor={colors.muted}
         value={value}
         onChangeText={onChangeText}
@@ -456,6 +649,7 @@ function GroupFilter({
   colors: ContactListColors;
   onSelect: (groupId: AppId | null) => void;
 }) {
+  const { t } = useTranslation("people");
   if (groups.length === 0) return null;
 
   return (
@@ -482,13 +676,12 @@ function GroupFilter({
           style={[
             styles.groupChipText,
             {
-              color:
-                selectedGroupId === null ? colors.buttonText : colors.text,
+              color: selectedGroupId === null ? colors.buttonText : colors.text,
             },
           ]}
           numberOfLines={1}
         >
-          All
+          {t("list.all")}
         </Text>
       </TouchableOpacity>
 
@@ -542,11 +735,14 @@ function EmptyContactsState({
   hasSearch,
   colors,
   onAdd,
+  onImport,
 }: {
   hasSearch: boolean;
   colors: ContactListColors;
   onAdd: () => void;
+  onImport: () => void;
 }) {
+  const { t } = useTranslation("people");
   return (
     <View
       style={[
@@ -557,12 +753,7 @@ function EmptyContactsState({
         },
       ]}
     >
-      <View
-        style={[
-          styles.emptyIcon,
-          { backgroundColor: colors.softPrimary },
-        ]}
-      >
+      <View style={[styles.emptyIcon, { backgroundColor: colors.softPrimary }]}>
         <Ionicons
           name={hasSearch ? "search-outline" : "people-outline"}
           size={28}
@@ -571,13 +762,11 @@ function EmptyContactsState({
       </View>
 
       <Text style={[styles.emptyTitle, { color: colors.title }]}>
-        {hasSearch ? "No contacts found" : "No contacts yet"}
+        {hasSearch ? t("list.noneFound") : t("list.noneYet")}
       </Text>
 
       <Text style={[styles.emptySubtitle, { color: colors.text }]}>
-        {hasSearch
-          ? "Try another search or group filter."
-          : "Add your first person and start remembering what matters."}
+        {hasSearch ? t("list.noneFoundText") : t("list.noneYetText")}
       </Text>
 
       {!hasSearch ? (
@@ -586,9 +775,28 @@ function EmptyContactsState({
           onPress={onAdd}
           activeOpacity={0.88}
         >
-          <Ionicons name="person-add-outline" size={17} color={colors.buttonText} />
+          <Ionicons
+            name="person-add-outline"
+            size={17}
+            color={colors.buttonText}
+          />
+
           <Text style={[styles.emptyButtonText, { color: colors.buttonText }]}>
-            Add first contact
+            {t("list.addFirst")}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
+
+      {!hasSearch ? (
+        <TouchableOpacity
+          style={[styles.emptyButton, styles.emptyImportButton, { borderColor: colors.button }]}
+          onPress={onImport}
+          activeOpacity={0.88}
+        >
+          <Ionicons name="download-outline" size={17} color={colors.button} />
+
+          <Text style={[styles.emptyButtonText, { color: colors.button }]}>
+            {t("list.importFromPhone")}
           </Text>
         </TouchableOpacity>
       ) : null}
@@ -600,17 +808,17 @@ function EmptyContactsState({
 
 function makeContactListColors(settings: any): ContactListColors {
   return {
-    background: settings.backgroundColor,
-    card: settings.cardColor,
-    title: settings.titleColor,
-    text: settings.textColor,
-    primary: settings.primaryColor,
-    button: settings.buttonColor || settings.primaryColor,
-    buttonText: settings.buttonTextColor,
-    border: withOpacity(settings.textColor, "16"),
-    muted: withOpacity(settings.textColor, "80"),
-    softCard: withOpacity(settings.textColor, "08"),
-    softPrimary: withOpacity(settings.primaryColor, "16"),
+    background: settings.backgroundColor ?? "#F8F4FF",
+    card: settings.cardColor ?? "#FFFFFF",
+    title: settings.titleColor ?? "#10162F",
+    text: settings.textColor ?? "#5F6680",
+    primary: settings.primaryColor ?? "#6651E5",
+    button: settings.buttonColor || settings.primaryColor || "#6651E5",
+    buttonText: settings.buttonTextColor ?? "#FFFFFF",
+    border: withOpacity(settings.textColor ?? "#10162F", "16"),
+    muted: withOpacity(settings.textColor ?? "#10162F", "80"),
+    softCard: withOpacity(settings.textColor ?? "#10162F", "08"),
+    softPrimary: withOpacity(settings.primaryColor ?? "#6651E5", "16"),
     danger: "#EE6A5E",
     warning: "#EBA55B",
     shadow: settings.themeMode === "dark" ? "#000000" : "#6F3D2E",
@@ -632,8 +840,10 @@ function withOpacity(hexColor?: string | null, opacityHex = "22") {
 }
 
 function fullName(contact: Contact) {
-  return `${contact.first_name || ""} ${contact.last_name || ""}`.trim() ||
-    "Unnamed contact";
+  return (
+    `${contact.first_name || ""} ${contact.last_name || ""}`.trim() ||
+    i18n.t("people:list.unnamed")
+  );
 }
 
 function getInitials(contact: Contact) {
@@ -648,6 +858,7 @@ function getInitials(contact: Contact) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+     paddingTop: 25,
   },
 
   listContent: {
@@ -673,7 +884,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,
   },
-   
 
   headerGlowOne: {
     position: "absolute",
@@ -701,15 +911,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
 
-  headerIconBubble: {
-    width: 50,
-    height: 50,
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.16)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.14)",
+  headerButtons: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 8,
   },
 
   headerAddButton: {
@@ -731,14 +936,10 @@ const styles = StyleSheet.create({
   },
 
   headerTextBlock: {
+    flex: 1,
+    minWidth: 0,
     marginTop: 27,
-  },
-
-  headerEyebrow: {
-    color: "rgba(255,255,255,0.62)",
-    fontSize: 11,
-    fontWeight: "900",
-    letterSpacing: 1,
+    marginRight: 12,
   },
 
   headerTitle: {
@@ -812,18 +1013,6 @@ const styles = StyleSheet.create({
   groupChipText: {
     fontSize: 12,
     fontWeight: "900",
-  },
-
-  initialLoader: {
-    minHeight: 78,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-
-  initialLoaderText: {
-    fontSize: 12,
-    fontWeight: "800",
   },
 
   contactCard: {
@@ -980,5 +1169,114 @@ const styles = StyleSheet.create({
   emptyButtonText: {
     fontSize: 13,
     fontWeight: "900",
+  },
+
+  emptyImportButton: {
+    marginTop: 10,
+    borderWidth: 1,
+  },
+
+  skeletonBlock: {
+    borderWidth: 1,
+    opacity: 0.86,
+  },
+
+  skeletonHeaderCard: {
+    minHeight: 142,
+    borderRadius: 32,
+    padding: 16,
+    marginBottom: 12,
+    backgroundColor: "rgba(0,0,0,0.04)",
+    overflow: "hidden",
+  },
+
+  skeletonHeaderTitle: {
+    width: 150,
+    height: 34,
+    borderRadius: 14,
+    marginTop: 26,
+  },
+
+  skeletonHeaderLine: {
+    width: "82%",
+    height: 14,
+    borderRadius: 7,
+    marginTop: 14,
+  },
+
+  skeletonHeaderLineSmall: {
+    width: "55%",
+    height: 14,
+    borderRadius: 7,
+    marginTop: 8,
+  },
+
+  skeletonSearchBox: {
+    height: 50,
+    borderRadius: 20,
+    marginBottom: 10,
+  },
+
+  skeletonGroupRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 10,
+  },
+
+  skeletonGroupChip: {
+    width: 72,
+    height: 36,
+    borderRadius: 999,
+  },
+
+  skeletonGroupChipWide: {
+    width: 112,
+    height: 36,
+    borderRadius: 999,
+  },
+
+  skeletonContactCard: {
+    minHeight: 76,
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 24,
+    padding: 12,
+    marginBottom: 9,
+    borderWidth: 1,
+    shadowOpacity: 0.04,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 2,
+  },
+
+  skeletonAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 19,
+    marginRight: 11,
+  },
+
+  skeletonContactText: {
+    flex: 1,
+    gap: 8,
+  },
+
+  skeletonNameLine: {
+    width: "72%",
+    height: 15,
+    borderRadius: 8,
+  },
+
+  skeletonMetaLine: {
+    width: "48%",
+    height: 12,
+    borderRadius: 6,
+  },
+
+  skeletonChevron: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    marginLeft: 9,
   },
 });

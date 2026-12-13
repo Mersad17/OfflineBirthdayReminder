@@ -1,4 +1,5 @@
 // src/screens/contacts/EditContactScreen.tsx
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -68,6 +69,7 @@ type EditContactColors = {
 };
 
 export default function EditContactScreen({ route, navigation }: Props) {
+  const { t } = useTranslation("people");
   const { contactId } = route.params;
   const { settings } = useAppearance();
   const colors = useMemo(() => makeEditContactColors(settings), [settings]);
@@ -206,8 +208,8 @@ export default function EditContactScreen({ route, navigation }: Props) {
         console.log("LOAD CONTACT ERROR:", error?.response?.data || error);
 
         Alert.alert(
-          "Error",
-          JSON.stringify(error?.response?.data || "Could not load contact")
+          t("common:common.error"),
+          t("form.loadFailed")
         );
       } finally {
         if (mounted) {
@@ -311,8 +313,8 @@ export default function EditContactScreen({ route, navigation }: Props) {
 
     if (!permission.granted) {
       Alert.alert(
-        "Permission needed",
-        "Please allow photo access to pick a picture."
+        t("form.permissionTitle"),
+        t("form.permissionPhoto")
       );
       return;
     }
@@ -381,7 +383,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
     const cleanName = newGroupName.trim();
 
     if (!cleanName) {
-      Alert.alert("Name required", "Please enter a group name.");
+      Alert.alert(t("form.nameRequired"), t("form.groupNameRequired"));
       return;
     }
 
@@ -410,8 +412,8 @@ export default function EditContactScreen({ route, navigation }: Props) {
       setShowGroupModal(false);
     } catch (error: any) {
       Alert.alert(
-        "Create group",
-        JSON.stringify(error?.response?.data || "Could not create group")
+        t("form.createGroup"),
+        error?.message || t("form.couldNotCreateGroup")
       );
     } finally {
       setCreatingGroup(false);
@@ -422,7 +424,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
     const cleanName = newTagName.trim();
 
     if (!cleanName) {
-      Alert.alert("Name required", "Please enter a tag name.");
+      Alert.alert(t("form.nameRequired"), t("form.tagNameRequired"));
       return;
     }
 
@@ -472,8 +474,8 @@ export default function EditContactScreen({ route, navigation }: Props) {
       setShowTagModal(false);
     } catch (error: any) {
       Alert.alert(
-        "Create tag",
-        JSON.stringify(error?.response?.data || "Could not create tag")
+        t("form.createTag"),
+        error?.message || t("form.couldNotCreateTag")
       );
     } finally {
       setCreatingTag(false);
@@ -484,15 +486,15 @@ export default function EditContactScreen({ route, navigation }: Props) {
     setError(null);
 
     if (birthday && !birthday.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      setError("Birthday date must be in YYYY-MM-DD format.");
+      setError(t("form.badBirthday"));
       return;
     }
     if (knownSince && !knownSince.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      setError("Known since date must be in YYYY-MM-DD format.");
+      setError(t("form.badKnownSince"));
       return;
     }
     if (!firstName.trim()) {
-      setError("First name is required.");
+      setError(t("form.firstNameIsRequired"));
       return;
     }
 
@@ -527,7 +529,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
       navigation.goBack();
     } catch (error: any) {
       console.log("UPDATE CONTACT ERROR:", error?.response?.data || error);
-      Alert.alert("Error", "Could not update contact.");
+      Alert.alert(t("common:common.error"), t("form.updateFailed"));
     } finally {
       setSaving(false);
     }
@@ -540,7 +542,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
           <ActivityIndicator color={colors.primary} />
 
           <Text style={[styles.loadingText, { color: colors.text }]}>
-            Loading contact…
+            {t("form.loading")}
           </Text>
         </View>
       </Screen>
@@ -563,7 +565,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
           >
             <CompactEditHeader
               colors={colors}
-              displayName={displayName || "Edit contact"}
+              displayName={displayName || t("form.editTitle")}
               photoUri={photoUri}
               initials={initials}
               onPickPhoto={pickPhoto}
@@ -582,39 +584,39 @@ export default function EditContactScreen({ route, navigation }: Props) {
             >
               <SectionTitle
                 icon="person-outline"
-                title="Basic info"
+                title={t("form.basicInfo")}
                 colors={colors}
               />
 
-              <FieldGroup label="First name" required colors={colors}>
+              <FieldGroup label={t("form.firstName")} required colors={colors}>
                 <ThemedInput
                   value={firstName}
                   onChangeText={setFirstName}
-                  placeholder="Contact name"
+                  placeholder={t("form.namePh")}
                   autoCapitalize="words"
                   colors={colors}
                 />
               </FieldGroup>
 
-              <FieldGroup label="Last name" colors={colors}>
+              <FieldGroup label={t("form.lastName")} colors={colors}>
                 <ThemedInput
                   value={lastName}
                   onChangeText={setLastName}
-                  placeholder="Enter contact last name"
+                  placeholder={t("form.lastNamePh2")}
                   autoCapitalize="words"
                   colors={colors}
                 />
               </FieldGroup>
 
               <FieldGroup
-                label="Short description"
-                hint="Optional"
+                label={t("form.shortDescription")}
+                hint={t("form.optional")}
                 colors={colors}
               >
                 <ThemedInput
                   value={shortDescription}
                   onChangeText={setShortDescription}
-                  placeholder="Anything important to remember..."
+                  placeholder={t("form.descriptionPh2")}
                   autoCapitalize="sentences"
                   multiline
                   textAlignVertical="top"
@@ -632,15 +634,15 @@ export default function EditContactScreen({ route, navigation }: Props) {
 
               <SectionTitle
                 icon="people-outline"
-                title="Relationship"
+                title={t("form.relationship")}
                 colors={colors}
               />
 
-              <FieldGroup label="Group" colors={colors}>
+              <FieldGroup label={t("form.group")} colors={colors}>
                 <ThemedInput
                   value={groupSearch}
                   onChangeText={setGroupSearch}
-                  placeholder="Search group..."
+                  placeholder={t("form.searchGroup")}
                   autoCapitalize="words"
                   colors={colors}
                 />
@@ -674,7 +676,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
                         },
                       ]}
                     >
-                      None
+                      {t("form.none")}
                     </Text>
                   </TouchableOpacity>
 
@@ -779,11 +781,11 @@ export default function EditContactScreen({ route, navigation }: Props) {
                 ) : null}
               </FieldGroup>
 
-              <FieldGroup label="Tags" colors={colors}>
+              <FieldGroup label={t("form.tags")} colors={colors}>
                 <ThemedInput
                   value={tagSearch}
                   onChangeText={setTagSearch}
-                  placeholder="Search tag..."
+                  placeholder={t("form.searchTag")}
                   autoCapitalize="none"
                   colors={colors}
                 />
@@ -880,7 +882,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
                         { color: colors.text },
                       ]}
                     >
-                      No tags selected.
+                      {t("form.noTags")}
                     </Text>
                   )}
                 </View>
@@ -890,13 +892,13 @@ export default function EditContactScreen({ route, navigation }: Props) {
 
               <SectionTitle
                 icon="calendar-outline"
-                title="Details"
+                title={t("form.details")}
                 colors={colors}
               />
 
               <FieldGroup
-                label="Birthday"
-                hint="Tap to pick a date"
+                label={t("form.birthday")}
+                hint={t("form.tapToPick")}
                 colors={colors}
               >
                 <TouchableOpacity
@@ -918,7 +920,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
                     ]}
                     numberOfLines={1}
                   >
-                    {formatDateEU(birthday) || "Pick a date"}
+                    {formatDateEU(birthday) || t("form.pickDate")}
                   </Text>
 
                   <Ionicons
@@ -938,17 +940,17 @@ export default function EditContactScreen({ route, navigation }: Props) {
                   />
                 ) : null}
               </FieldGroup>
-                <FieldGroup label="Met at" hint="Optional" colors={colors}>
+                <FieldGroup label={t("form.metAt")} hint={t("form.optional")} colors={colors}>
                   <ThemedInput
                     value={metAt}
                     onChangeText={setMetAt}
-                    placeholder="Gym, school, work, coffee shop..."
+                    placeholder={t("form.metAtPh")}
                     autoCapitalize="sentences"
                     colors={colors}
                   />
                 </FieldGroup>
 
-                <FieldGroup label="Known since" hint="Optional" colors={colors}>
+                <FieldGroup label={t("form.knownSince")} hint={t("form.optional")} colors={colors}>
                   <TouchableOpacity
                     activeOpacity={0.75}
                     onPress={() => setShowKnownSincePicker(true)}
@@ -968,7 +970,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
                       ]}
                       numberOfLines={1}
                     >
-                      {formatDateEU(knownSince) || "Pick a date"}
+                      {formatDateEU(knownSince) || t("form.pickDate")}
                     </Text>
 
                     <Ionicons
@@ -992,7 +994,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
                         activeOpacity={0.85}
                       >
                         <Text style={[styles.chipText, { color: colors.text }]}>
-                          Clear date
+                          {t("form.clearDate")}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -1008,7 +1010,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
                     />
                   ) : null}
                 </FieldGroup>
-              <FieldGroup label="Email" hint="Optional" colors={colors}>
+              <FieldGroup label={t("form.email")} hint={t("form.optional")} colors={colors}>
                 <ThemedInput
                   value={email}
                   onChangeText={setEmail}
@@ -1019,7 +1021,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
                 />
               </FieldGroup>
 
-              <FieldGroup label="Phone" hint="Optional" colors={colors}>
+              <FieldGroup label={t("form.phone")} hint={t("form.optional")} colors={colors}>
                 <ThemedInput
                   value={phone}
                   onChangeText={setPhone}
@@ -1028,11 +1030,11 @@ export default function EditContactScreen({ route, navigation }: Props) {
                   colors={colors}
                 />
               </FieldGroup>
-<FieldGroup label="Relationship to you" hint="Optional" colors={colors}>
+<FieldGroup label={t("form.relationshipToYou")} hint={t("form.optional")} colors={colors}>
   <ThemedInput
     value={relationshipLabel}
     onChangeText={setRelationshipLabel}
-    placeholder="Friend, girlfriend, wife, client..."
+    placeholder={t("form.relationshipPh")}
     autoCapitalize="words"
     colors={colors}
   />
@@ -1081,7 +1083,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
                     { color: colors.text },
                   ]}
                 >
-                  Cancel
+                  {t("common:common.cancel")}
                 </Text>
               </TouchableOpacity>
 
@@ -1104,7 +1106,7 @@ export default function EditContactScreen({ route, navigation }: Props) {
                       { color: colors.buttonText },
                     ]}
                   >
-                    Save changes
+                    {t("form.saveChanges")}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -1157,6 +1159,7 @@ function CompactEditHeader({
   onPickPhoto: () => void;
   onRemovePhoto: () => void;
 }) {
+  const { t } = useTranslation("people");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -1177,14 +1180,14 @@ function CompactEditHeader({
         )}
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>EDIT PROFILE</Text>
+          <Text style={styles.headerEyebrow}>{t("form.editEyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            {displayName || "Edit contact"}
+            {displayName || t("form.editTitle")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={1}>
-            Update what you want to remember.
+            {t("form.editSubtitle")}
           </Text>
         </View>
       </View>
@@ -1198,7 +1201,7 @@ function CompactEditHeader({
           <Ionicons name="camera-outline" size={15} color="#FFFFFF" />
 
           <Text style={styles.headerPhotoButtonText}>
-            {photoUri ? "Change photo" : "Add photo"}
+            {photoUri ? t("form.changePhoto") : t("form.addPhoto")}
           </Text>
         </TouchableOpacity>
 
@@ -1210,7 +1213,7 @@ function CompactEditHeader({
           >
             <Ionicons name="trash-outline" size={15} color="#FFFFFF" />
 
-            <Text style={styles.headerPhotoButtonText}>Remove</Text>
+            <Text style={styles.headerPhotoButtonText}>{t("common:common.remove")}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -1258,6 +1261,7 @@ function FieldGroup({
   colors: EditContactColors;
   children: React.ReactNode;
 }) {
+  const { t } = useTranslation("people");
   return (
     <View style={styles.fieldGroup}>
       <View style={styles.labelRow}>
@@ -1267,7 +1271,7 @@ function FieldGroup({
 
         {required ? (
           <Text style={[styles.requiredTag, { color: colors.primary }]}>
-            Required
+            {t("form.required")}
           </Text>
         ) : hint ? (
           <Text style={[styles.optionalTag, { color: colors.muted }]}>
@@ -1341,6 +1345,7 @@ function CreateGroupModal({
   onCancel: () => void;
   onSave: () => void;
 }) {
+  const { t } = useTranslation("people");
   return (
     <Modal
       visible={visible}
@@ -1363,23 +1368,23 @@ function CreateGroupModal({
           </Text>
 
           <Text style={[styles.modalTitle, { color: colors.title }]}>
-            Create group
+            {t("form.createGroup")}
           </Text>
 
           <Text style={[styles.modalSubtitle, { color: colors.text }]}>
-            Groups help you organize people like friends, family, gym, work, or dating.
+            {t("form.groupHelp")}
           </Text>
 
           <ThemedInput
             value={name}
             onChangeText={onChangeName}
-            placeholder="Group name, e.g. Gym"
+            placeholder={t("form.groupNamePh")}
             autoCapitalize="words"
             colors={colors}
           />
 
           <Text style={[styles.modalLabel, { color: colors.title }]}>
-            Icon
+            {t("form.icon")}
           </Text>
 
           <View style={styles.optionWrap}>
@@ -1412,7 +1417,7 @@ function CreateGroupModal({
           </View>
 
           <Text style={[styles.modalLabel, { color: colors.title }]}>
-            Color
+            {t("form.color")}
           </Text>
 
           <View style={styles.optionWrap}>
@@ -1444,8 +1449,8 @@ function CreateGroupModal({
             creating={creating}
             colors={colors}
             saveColor={color}
-            saveLabel="Create"
-            creatingLabel="Creating..."
+            saveLabel={t("form.create")}
+            creatingLabel={t("form.creating")}
             onCancel={onCancel}
             onSave={onSave}
           />
@@ -1476,6 +1481,7 @@ function CreateTagModal({
   onCancel: () => void;
   onSave: () => void;
 }) {
+  const { t } = useTranslation("people");
   return (
     <Modal
       visible={visible}
@@ -1498,23 +1504,23 @@ function CreateTagModal({
           </Text>
 
           <Text style={[styles.modalTitle, { color: colors.title }]}>
-            Create tag
+            {t("form.createTag")}
           </Text>
 
           <Text style={[styles.modalSubtitle, { color: colors.text }]}>
-            Tags are small labels for personality, context, places, or memories.
+            {t("form.tagHelp")}
           </Text>
 
           <ThemedInput
             value={name}
             onChangeText={onChangeName}
-            placeholder="Tag name, e.g. important"
+            placeholder={t("form.tagNamePh")}
             autoCapitalize="none"
             colors={colors}
           />
 
           <Text style={[styles.modalLabel, { color: colors.title }]}>
-            Color
+            {t("form.color")}
           </Text>
 
           <View style={styles.optionWrap}>
@@ -1562,8 +1568,8 @@ function CreateTagModal({
             creating={creating}
             colors={colors}
             saveColor={color}
-            saveLabel="Create"
-            creatingLabel="Creating..."
+            saveLabel={t("form.create")}
+            creatingLabel={t("form.creating")}
             onCancel={onCancel}
             onSave={onSave}
           />
@@ -1590,6 +1596,7 @@ function ModalActions({
   onCancel: () => void;
   onSave: () => void;
 }) {
+  const { t } = useTranslation("people");
   return (
     <View style={styles.modalActions}>
       <TouchableOpacity
@@ -1605,7 +1612,7 @@ function ModalActions({
         activeOpacity={0.85}
       >
         <Text style={[styles.modalCancelText, { color: colors.text }]}>
-          Cancel
+          {t("common:common.cancel")}
         </Text>
       </TouchableOpacity>
 

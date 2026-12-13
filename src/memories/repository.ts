@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { db } from "../db/client";
@@ -71,7 +72,7 @@ async function fetchContactMemoryById(
     .limit(1);
 
   if (!rows[0]) {
-    throw new Error("Memory not found");
+    throw new Error(String(i18n.t("shared:errors.memoryNotFound")));
   }
 
   return mapMemoryToApi(rows[0]);
@@ -109,7 +110,7 @@ export async function createContactMemory(
   const text = payload.text.trim();
 
   if (!text) {
-    throw new Error("Memory text is required.");
+    throw new Error(String(i18n.t("shared:errors.memoryText")));
   }
 
   await db.insert(contactMemory).values({
@@ -146,7 +147,7 @@ export async function updateContactMemory(
     const cleanText = payload.text.trim();
 
     if (!cleanText) {
-      throw new Error("Memory text cannot be empty.");
+      throw new Error(String(i18n.t("shared:errors.memoryText")));
     }
 
     updateData.text = cleanText;

@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 
 export type EventTypeValue = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -126,12 +127,42 @@ export const EVENT_TYPE_META: Record<
   EventTypeValue,
   { icon: string; label: string }
 > = {
-  1: { icon: "🎂", label: "Birthday" },
-  2: { icon: "💍", label: "Anniversary" },
-  3: { icon: "⭐", label: "Important date" },
-  4: { icon: "🤝", label: "Meeting" },
-  5: { icon: "🏝", label: "Holiday" },
-  6: { icon: "✨", label: "Other" },
+  1: {
+    icon: "🎂",
+    get label() {
+      return i18n.t("shared:eventTypes.1");
+    },
+  },
+  2: {
+    icon: "💍",
+    get label() {
+      return i18n.t("shared:eventTypes.2");
+    },
+  },
+  3: {
+    icon: "⭐",
+    get label() {
+      return i18n.t("shared:eventTypes.3");
+    },
+  },
+  4: {
+    icon: "🤝",
+    get label() {
+      return i18n.t("shared:eventTypes.4");
+    },
+  },
+  5: {
+    icon: "🏝",
+    get label() {
+      return i18n.t("shared:eventTypes.5");
+    },
+  },
+  6: {
+    icon: "✨",
+    get label() {
+      return i18n.t("shared:eventTypes.6");
+    },
+  },
 };
 
 export type HomeEventDTO = {

@@ -1,4 +1,6 @@
 // src/screens/settings/FeedbackScreen.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -44,7 +46,14 @@ type FeedbackColors = {
   shadow: string;
 };
 
+/** Translate a key from settings → feedback. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`settings:feedback.${key}`, options));
+}
+
 export default function FeedbackScreen({ navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeFeedbackColors(settings), [settings]);
 
@@ -72,7 +81,7 @@ export default function FeedbackScreen({ navigation }: Props) {
     const cleanMessage = message.trim();
 
     if (!cleanMessage) {
-      Alert.alert("Feedback", "Please write some feedback first.");
+      Alert.alert(tr("title"), tr("empty"));
       return;
     }
 
@@ -89,8 +98,8 @@ export default function FeedbackScreen({ navigation }: Props) {
       await Linking.openURL(url);
 
       Alert.alert(
-        "Feedback",
-        "Your feedback page has been opened. Thank you for helping improve the app.",
+        tr("title"),
+        tr("opened"),
         [
           {
             text: "OK",
@@ -104,8 +113,8 @@ export default function FeedbackScreen({ navigation }: Props) {
       console.log("Feedback link error", error);
 
       Alert.alert(
-        "Feedback",
-        "Could not open the feedback page. Please try again later."
+        tr("title"),
+        tr("openFailed")
       );
     } finally {
       setSubmitting(false);
@@ -141,13 +150,12 @@ export default function FeedbackScreen({ navigation }: Props) {
             >
               <SectionTitle
                 icon="chatbubble-ellipses-outline"
-                title="Write feedback"
+                title={tr("write")}
                 colors={colors}
               />
 
               <Text style={[styles.sectionText, { color: colors.text }]}>
-                Tell us what you like, what feels confusing, what is missing, or
-                what would make the app more useful for remembering people.
+                {tr("writeText")}
               </Text>
 
               <View
@@ -163,7 +171,7 @@ export default function FeedbackScreen({ navigation }: Props) {
                   style={[styles.textArea, { color: colors.title }]}
                   value={message}
                   onChangeText={setMessage}
-                  placeholder="Example: I would love a smarter reminder system for people I haven’t contacted in a while..."
+                  placeholder={tr("placeholder")}
                   placeholderTextColor={colors.muted}
                   multiline
                   textAlignVertical="top"
@@ -172,11 +180,11 @@ export default function FeedbackScreen({ navigation }: Props) {
               </View>
 
               <Text style={[styles.helperText, { color: colors.text }]}>
-                Do not include sensitive information unless you want to share it.
+                {tr("sensitive")}
               </Text>
 
               <PrimaryButton
-                title={submitting ? "Opening..." : "Open feedback page"}
+                title={submitting ? tr("opening") : tr("open")}
                 icon="open-outline"
                 loading={submitting}
                 disabled={submitting}
@@ -197,30 +205,30 @@ export default function FeedbackScreen({ navigation }: Props) {
             >
               <SectionTitle
                 icon="information-circle-outline"
-                title="How feedback works"
+                title={tr("how")}
                 colors={colors}
               />
 
               <InfoRow
                 icon="globe-outline"
-                title="Opens a web page"
-                text="For now, this screen prepares your feedback and opens an online feedback page."
+                title={tr("web")}
+                text={tr("webText")}
                 color={colors.primary}
                 colors={colors}
               />
 
               <InfoRow
                 icon="construct-outline"
-                title="Easy to change later"
-                text="When your real feedback page is ready, you only need to replace the feedback URL in your app config."
+                title={tr("change")}
+                text={tr("changeText")}
                 color={colors.warning}
                 colors={colors}
               />
 
               <InfoRow
                 icon="shield-checkmark-outline"
-                title="You choose what to send"
-                text="Only the message you write, app version, and platform are sent to the feedback page."
+                title={tr("choose")}
+                text={tr("chooseText")}
                 color={colors.success}
                 colors={colors}
                 isLast
@@ -242,11 +250,11 @@ export default function FeedbackScreen({ navigation }: Props) {
 
               <View style={styles.metaTextWrap}>
                 <Text style={[styles.metaTitle, { color: colors.title }]}>
-                  App context
+                  {tr("context")}
                 </Text>
 
                 <Text style={[styles.metaText, { color: colors.text }]}>
-                  Version {appVersion} · {platform}
+                  {tr("version", { version: appVersion, platform })}
                 </Text>
               </View>
             </View>
@@ -264,6 +272,8 @@ function CompactHeader({
   colors: FeedbackColors;
   onBack: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -285,7 +295,7 @@ function CompactHeader({
 
         <View style={styles.headerPill}>
           <Ionicons name="sparkles-outline" size={14} color="#FFFFFF" />
-          <Text style={styles.headerPillText}>Feedback</Text>
+          <Text style={styles.headerPillText}>{tr("pill")}</Text>
         </View>
       </View>
 
@@ -295,15 +305,14 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>HELP US IMPROVE</Text>
+          <Text style={styles.headerEyebrow}>{tr("eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            Send feedback
+            {tr("headerTitle")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={2}>
-            Share ideas, bugs, confusion, or features that would make the app
-            better for your relationships.
+            {tr("headerText")}
           </Text>
         </View>
       </View>
@@ -312,6 +321,8 @@ function CompactHeader({
 }
 
 function PromiseCard({ colors }: { colors: FeedbackColors }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <LinearGradient
       colors={[
@@ -331,12 +342,11 @@ function PromiseCard({ colors }: { colors: FeedbackColors }) {
 
       <View style={styles.promiseTextWrap}>
         <Text style={[styles.promiseTitle, { color: colors.title }]}>
-          Your opinion matters
+          {tr("promise")}
         </Text>
 
         <Text style={[styles.promiseText, { color: colors.text }]}>
-          Real feedback helps shape the app into something more useful, more
-          private, and more human.
+          {tr("promiseText")}
         </Text>
       </View>
     </LinearGradient>

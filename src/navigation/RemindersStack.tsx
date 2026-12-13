@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import RemindersScreen from "../screens/Reminders/RemindersScreen";
@@ -18,6 +19,7 @@ export type RemindersStackParamList = {
 const Stack = createNativeStackNavigator<RemindersStackParamList>();
 
 export default function RemindersStack() {
+  const { t } = useTranslation("nav");
   const { settings } = useAppearance();
 
   return (
@@ -36,13 +38,13 @@ export default function RemindersStack() {
       <Stack.Screen
         name="RemindersList"
         component={RemindersScreen}
-        options={{ title: "Reminders" }}
+        options={{ title: t("titles.reminders") }}
       />
 
       <Stack.Screen
         name="AddReminder"
         component={AddSmartReminderScreen}
-        options={{ title: "Smart Reminder" }}
+        options={{ title: t("titles.smartReminder") }}
       />
     </Stack.Navigator>
   );

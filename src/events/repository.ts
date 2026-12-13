@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import {
   and,
   asc,
@@ -14,7 +15,7 @@ import {
 
 import { AppId, Contact } from "../contacts/types";
 import { db } from "../db/client";
-import { contact, contactEvent } from "../db/schema";
+import { contact, contactEvent, reminder } from "../db/schema";
 
 import {
   CreateEventInput,
@@ -22,12 +23,18 @@ import {
   EventTypeValue,
   HomeEventDTO,
   HomeSummaryDTO,
+  ReminderDTO,
   UpdateEventPayload,
 } from "./types";
 import { createId } from "../lib/id";
+import { daysBetweenYMD, nextOccurrenceYMD, previousOccurrenceYMD } from "./occurrence";
+import { cancelLocalReminder } from "../notifications/localReminder";
+import { updateReminder } from "../reminders/repository";
 
 const LOCAL_USER_ID = "local";
 const PAGE_SIZE = 50;
+/** Yearly events celebrated within this many days show as "recently celebrated" */
+const RECENT_DAYS = 30;
 
 export type FetchEventsParams = {
   filter?: "upcoming" | "past" | "no_reminder";
@@ -104,7 +111,7 @@ function daysBetweenToday(dateString: string) {
 function getMonthLabel(dateString: string) {
   const date = parseDateOnly(dateString);
 
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     month: "long",
   });
 }
@@ -153,7 +160,23 @@ function mapContactMini(row: typeof contact.$inferSelect | null) {
     talk_notified_at: row.talkNotifiedAt,
   };
 }
-
+function mapReminderToApi(row: typeof reminder.$inferSelect): ReminderDTO {
+  return {
+    id: row.id,
+    event: row.eventId,
+    days_before: row.daysBefore,
+    absolute_datetime: row.absoluteDatetime
+      ? row.absoluteDatetime.toISOString()
+      : null,
+    time_of_day: row.timeOfDay,
+    send_at: row.sendAt ? row.sendAt.toISOString() : null,
+    status: row.status,
+    is_active: row.isActive,
+    notification_id: row.notificationId,
+    created_at: row.createdAt?.toISOString(),
+    updated_at: row.updatedAt?.toISOString(),
+  };
+}
 function mapEventToApi(row: {
   event: typeof contactEvent.$inferSelect;
   contactRow?: typeof contact.$inferSelect | null;
@@ -162,7 +185,10 @@ function mapEventToApi(row: {
     ? `${row.contactRow.firstName} ${row.contactRow.lastName || ""}`.trim()
     : "";
 
-  const daysUntil = daysBetweenToday(row.event.startDate);
+  // Yearly events (birthdays...) count from their next date, not the original year
+  const nextOccurrence =
+    nextOccurrenceYMD(row.event.startDate, row.event.isRecurring) ?? row.event.startDate;
+  const daysUntil = daysBetweenToday(nextOccurrence);
 
   return {
     id: row.event.id,
@@ -173,7 +199,7 @@ function mapEventToApi(row: {
     contact_id: row.event.contactId,
     contact_detail: mapContactMini(row.contactRow ?? null) as Contact | null,
 
-    contact_name: contactName || "Unknown contact",
+    contact_name: contactName || String(i18n.t("shared:errors.unknownPerson")),
     contact_first_name: row.contactRow?.firstName ?? "",
     contact_last_name: row.contactRow?.lastName ?? "",
     contact_photo: row.contactRow?.photoUri ?? null,
@@ -196,8 +222,8 @@ function mapEventToApi(row: {
     has_reminder: false,
     reminder_count: 0,
 
-    next_occurrence: row.event.startDate,
-    month_label: getMonthLabel(row.event.startDate),
+    next_occurrence: nextOccurrence,
+    month_label: getMonthLabel(nextOccurrence),
     days_until: daysUntil,
     duration_minutes: getDurationMinutes({
       startDate: row.event.startDate,
@@ -208,10 +234,13 @@ function mapEventToApi(row: {
   };
 }
 
-function mapHomeEventToApi(row: {
-  event: typeof contactEvent.$inferSelect;
-  contactRow: typeof contact.$inferSelect;
-}): HomeEventDTO {
+function mapHomeEventToApi(
+  row: {
+    event: typeof contactEvent.$inferSelect;
+    contactRow: typeof contact.$inferSelect;
+  },
+  occurrence: string
+): HomeEventDTO {
   const contactName = `${row.contactRow.firstName} ${
     row.contactRow.lastName || ""
   }`.trim();
@@ -219,10 +248,10 @@ function mapHomeEventToApi(row: {
   return {
     id: row.event.id,
     contact_id: row.event.contactId,
-    contact_name: contactName || "Unknown contact",
+    contact_name: contactName || String(i18n.t("shared:errors.unknownPerson")),
     type: row.event.type as EventTypeValue,
-    next_occurrence: row.event.startDate,
-    days_until: daysBetweenToday(row.event.startDate),
+    next_occurrence: occurrence,
+    days_until: daysBetweenToday(occurrence),
   };
 }
 
@@ -276,12 +305,24 @@ export async function fetchEvents(params?: FetchEventsParams) {
     conditions.push(inArray(contactEvent.type, type));
   }
 
+  // Yearly events always come back, so they are never "past".
+  // A multi-day event that started earlier but has not ended yet is upcoming.
   if (filter === "upcoming") {
-    conditions.push(gte(contactEvent.startDate, today));
+    conditions.push(
+      or(
+        eq(contactEvent.isRecurring, true),
+        gte(contactEvent.startDate, today),
+        gte(contactEvent.endDate, today)
+      ) as SQL
+    );
   }
 
   if (filter === "past") {
+    conditions.push(eq(contactEvent.isRecurring, false));
     conditions.push(lt(contactEvent.startDate, today));
+    conditions.push(
+      or(isNull(contactEvent.endDate), lt(contactEvent.endDate, today)) as SQL
+    );
   }
 
   if (filter === "no_reminder" || no_reminder) {
@@ -315,6 +356,23 @@ export async function fetchEvents(params?: FetchEventsParams) {
       asc(contactEvent.startTime)
     );
 
+  if (filter === "upcoming") {
+    // Soonest first, using the next date of yearly events
+    const nextOf = (row: (typeof rows)[number]) =>
+      row.event.isRecurring
+        ? nextOccurrenceYMD(row.event.startDate, true, today) ?? row.event.startDate
+        : row.event.startDate < today
+        ? today // multi-day event in progress
+        : row.event.startDate;
+
+    rows.sort((a, b) => {
+      const byDate = nextOf(a).localeCompare(nextOf(b));
+      return byDate !== 0
+        ? byDate
+        : (a.event.startTime ?? "").localeCompare(b.event.startTime ?? "");
+    });
+  }
+
   const start = (page - 1) * PAGE_SIZE;
   const pageRows = rows.slice(start, start + PAGE_SIZE);
 
@@ -335,13 +393,13 @@ export async function createEvent(
   const contactId = toId(payload.contact);
 
   if (!contactId) {
-    throw new Error("Contact is required.");
+    throw new Error(String(i18n.t("shared:errors.contactRequired")));
   }
 
   const startDate = toDateOnly(payload.start_date);
 
   if (!startDate) {
-    throw new Error("Start date is required.");
+    throw new Error(String(i18n.t("shared:errors.dateRequired")));
   }
 
   await db.insert(contactEvent).values({
@@ -350,7 +408,7 @@ export async function createEvent(
 
     contactId,
 
-    title: payload.title?.trim() || "Event",
+    title: payload.title?.trim() || String(i18n.t("shared:eventTypes.fallback")),
 
     type: payload.type ?? 6,
 
@@ -374,13 +432,34 @@ export async function createEvent(
 export async function fetchEventById(
   id: AppId | number
 ): Promise<EventDTO> {
-  const row = await fetchEventRowById(id);
+  const eventId = String(id);
+
+  const row = await fetchEventRowById(eventId);
 
   if (!row) {
-    throw new Error("Event not found");
+    throw new Error(String(i18n.t("shared:errors.eventNotFound")));
   }
 
-  return mapEventToApi(row);
+  const reminderRows = await db
+    .select()
+    .from(reminder)
+    .where(
+      and(
+        eq(reminder.eventId, eventId),
+        isNull(reminder.deletedAt)
+      )
+    )
+    .orderBy(asc(reminder.sendAt));
+
+  const mappedEvent = mapEventToApi(row);
+  const reminders = reminderRows.map(mapReminderToApi);
+
+  return {
+    ...mappedEvent,
+    reminders,
+    has_reminder: reminders.length > 0,
+    reminder_count: reminders.length,
+  };
 }
 
 export async function fetchEventsForContact(
@@ -393,9 +472,36 @@ export async function fetchEventsForContact(
     filter: "upcoming",
   });
 }
+async function safeCancelEventReminderNotifications(eventId: string) {
+  const reminderRows = await db
+    .select()
+    .from(reminder)
+    .where(and(eq(reminder.eventId, eventId), isNull(reminder.deletedAt)));
 
+  for (const reminderRow of reminderRows) {
+    if (!reminderRow.notificationId) continue;
+
+    try {
+      await cancelLocalReminder(reminderRow.notificationId);
+    } catch (error) {
+      console.log("Cancel event reminder notification failed:", error);
+    }
+  }
+
+  await db
+    .update(reminder)
+    .set({
+      deletedAt: now(),
+      updatedAt: now(),
+      isActive: false,
+      notificationId: null,
+    })
+    .where(and(eq(reminder.eventId, eventId), isNull(reminder.deletedAt)));
+}
 export async function deleteEvent(id: AppId | number) {
   const eventId = String(id);
+
+  await safeCancelEventReminderNotifications(eventId);
 
   await db
     .update(contactEvent)
@@ -417,7 +523,30 @@ export async function deleteEvent(id: AppId | number) {
     status: 204,
   };
 }
+async function refreshEventRemindersAfterEventUpdate(eventId: string) {
+  const reminderRows = await db
+    .select()
+    .from(reminder)
+    .where(and(eq(reminder.eventId, eventId), isNull(reminder.deletedAt)));
 
+  for (const reminderRow of reminderRows) {
+    try {
+      await updateReminder(reminderRow.id, {
+        event: eventId,
+        days_before: reminderRow.daysBefore,
+        absolute_datetime: reminderRow.absoluteDatetime
+          ? reminderRow.absoluteDatetime.toISOString()
+          : null,
+        time_of_day: reminderRow.timeOfDay,
+        send_at: null,
+        status: reminderRow.status,
+        is_active: reminderRow.isActive,
+      } as any);
+    } catch (error) {
+      console.log("Refresh event reminder failed:", error);
+    }
+  }
+}
 export async function updateEvent(
   id: AppId | number,
   payload: UpdateEventPayload
@@ -432,14 +561,14 @@ export async function updateEvent(
     const contactId = toId(payload.contact);
 
     if (!contactId) {
-      throw new Error("Contact is required.");
+      throw new Error(String(i18n.t("shared:errors.contactRequired")));
     }
 
     updateData.contactId = contactId;
   }
 
   if (payload.title !== undefined) {
-    updateData.title = payload.title?.trim() || "Event";
+    updateData.title = payload.title?.trim() || String(i18n.t("shared:eventTypes.fallback"));
   }
 
   if (payload.type !== undefined) {
@@ -450,7 +579,7 @@ export async function updateEvent(
     const startDate = toDateOnly(payload.start_date);
 
     if (!startDate) {
-      throw new Error("Start date is required.");
+      throw new Error(String(i18n.t("shared:errors.dateRequired")));
     }
 
     updateData.startDate = startDate;
@@ -486,7 +615,16 @@ export async function updateEvent(
         isNull(contactEvent.deletedAt)
       )
     );
+    const shouldRefreshReminders =
+      payload.start_date !== undefined ||
+      payload.start_time !== undefined ||
+      payload.type !== undefined ||
+      payload.is_recurring !== undefined ||
+      payload.is_active !== undefined;
 
+    if (shouldRefreshReminders) {
+      await refreshEventRemindersAfterEventUpdate(eventId);
+    }
   return fetchEventById(eventId);
 }
 
@@ -500,36 +638,45 @@ export async function fetchHomeSummary(): Promise<HomeSummaryDTO> {
     isNull(contact.deletedAt)
   );
 
-  const todayRows = await db
+  // One query, then dates are computed here: a birthday saved as 1990-05-01
+  // must show up every year, which a SQL comparison on start_date can't do.
+  const rows = await db
     .select({
       event: contactEvent,
       contactRow: contact,
     })
     .from(contactEvent)
     .innerJoin(contact, eq(contactEvent.contactId, contact.id))
-    .where(and(baseConditions, eq(contactEvent.startDate, today)))
+    .where(baseConditions)
     .orderBy(asc(contactEvent.startTime));
 
-  const upcomingRows = await db
-    .select({
-      event: contactEvent,
-      contactRow: contact,
-    })
-    .from(contactEvent)
-    .innerJoin(contact, eq(contactEvent.contactId, contact.id))
-    .where(and(baseConditions, gte(contactEvent.startDate, today)))
-    .orderBy(asc(contactEvent.startDate), asc(contactEvent.startTime));
+  type Row = (typeof rows)[number];
+  const upcomingEntries: { row: Row; date: string }[] = [];
+  const recentEntries: { row: Row; date: string }[] = [];
 
-  const recentlyCelebratedRows = await db
-    .select({
-      event: contactEvent,
-      contactRow: contact,
-    })
-    .from(contactEvent)
-    .innerJoin(contact, eq(contactEvent.contactId, contact.id))
-    .where(and(baseConditions, lt(contactEvent.startDate, today)))
-    .orderBy(desc(contactEvent.startDate))
-    .limit(5);
+  for (const row of rows) {
+    const { startDate, isRecurring } = row.event;
+
+    if (isRecurring) {
+      const next = nextOccurrenceYMD(startDate, true, today);
+      if (next) upcomingEntries.push({ row, date: next });
+
+      const previous = previousOccurrenceYMD(startDate, today);
+      if (previous && daysBetweenYMD(previous, today) <= RECENT_DAYS) {
+        recentEntries.push({ row, date: previous });
+      }
+    } else if (startDate >= today) {
+      upcomingEntries.push({ row, date: startDate });
+    } else {
+      recentEntries.push({ row, date: startDate });
+    }
+  }
+
+  upcomingEntries.sort((a, b) => a.date.localeCompare(b.date));
+  recentEntries.sort((a, b) => b.date.localeCompare(a.date));
+
+  const toHome = (entry: { row: Row; date: string }) =>
+    mapHomeEventToApi(entry.row, entry.date);
 
   const activeContacts = await db
     .select()
@@ -541,10 +688,11 @@ export async function fetchHomeSummary(): Promise<HomeSummaryDTO> {
       )
     );
 
-  const todayItems = todayRows.map(mapHomeEventToApi);
-  const upcomingItems = upcomingRows.map(mapHomeEventToApi);
-  const recentlyCelebratedItems =
-    recentlyCelebratedRows.map(mapHomeEventToApi);
+  const todayItems = upcomingEntries
+    .filter((entry) => entry.date === today)
+    .map(toHome);
+  const upcomingItems = upcomingEntries.map(toHome);
+  const recentlyCelebratedItems = recentEntries.slice(0, 5).map(toHome);
 
   const upcomingWeekCount = upcomingItems.filter(
     (item) => item.days_until >= 0 && item.days_until <= 7

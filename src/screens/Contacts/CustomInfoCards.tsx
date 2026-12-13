@@ -1,4 +1,6 @@
 // src/screens/Contacts/CustomInfoCards.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -82,68 +84,68 @@ const FIELD_TYPE_META: Record<
   }
 > = {
   text: {
-    label: "Text",
+    get label() { return tr("types.text.label"); },
     icon: "text-outline",
-    placeholder: "Write value...",
+    get placeholder() { return tr("types.text.placeholder"); },
   },
   long_text: {
-    label: "Long",
+    get label() { return tr("types.long_text.label"); },
     icon: "document-text-outline",
-    placeholder: "Write a longer note...",
+    get placeholder() { return tr("types.long_text.placeholder"); },
   },
   date: {
-    label: "Date",
+    get label() { return tr("types.date.label"); },
     icon: "calendar-outline",
     placeholder: "YYYY-MM-DD",
   },
   number: {
-    label: "Number",
+    get label() { return tr("types.number.label"); },
     icon: "calculator-outline",
-    placeholder: "Number",
+    get placeholder() { return tr("types.number.placeholder"); },
   },
   boolean: {
-    label: "Yes/No",
+    get label() { return tr("types.boolean.label"); },
     icon: "toggle-outline",
-    placeholder: "Yes or no",
+    get placeholder() { return tr("types.boolean.placeholder"); },
   },
 };
 
 const TEMPLATES: Template[] = [
   {
-    name: "Kids",
+    get name() { return tr("templates.kids.name"); },
     icon: "happy-outline",
     fields: [
-      { label: "Child name", field_type: "text" },
-      { label: "Birthday", field_type: "date" },
-      { label: "School", field_type: "text" },
-      { label: "Favorite toy", field_type: "text" },
+      { get label() { return tr("templates.fields.childName"); }, field_type: "text" },
+      { get label() { return tr("templates.fields.birthday"); }, field_type: "date" },
+      { get label() { return tr("templates.fields.school"); }, field_type: "text" },
+      { get label() { return tr("templates.fields.toy"); }, field_type: "text" },
     ],
   },
   {
-    name: "Gift ideas",
+    get name() { return tr("templates.gifts.name"); },
     icon: "gift-outline",
     fields: [
-      { label: "Likes", field_type: "long_text" },
-      { label: "Sizes", field_type: "text" },
-      { label: "Avoid", field_type: "long_text" },
+      { get label() { return tr("templates.fields.likes"); }, field_type: "long_text" },
+      { get label() { return tr("templates.fields.sizes"); }, field_type: "text" },
+      { get label() { return tr("templates.fields.avoid"); }, field_type: "long_text" },
     ],
   },
   {
-    name: "Pets",
+    get name() { return tr("templates.pets.name"); },
     icon: "paw-outline",
     fields: [
-      { label: "Pet name", field_type: "text" },
-      { label: "Type", field_type: "text" },
-      { label: "Birthday", field_type: "date" },
+      { get label() { return tr("templates.fields.petName"); }, field_type: "text" },
+      { get label() { return tr("templates.fields.type"); }, field_type: "text" },
+      { get label() { return tr("templates.fields.birthday"); }, field_type: "date" },
     ],
   },
   {
-    name: "Work details",
+    get name() { return tr("templates.work.name"); },
     icon: "briefcase-outline",
     fields: [
-      { label: "Company", field_type: "text" },
-      { label: "Role", field_type: "text" },
-      { label: "Important context", field_type: "long_text" },
+      { get label() { return tr("templates.fields.company"); }, field_type: "text" },
+      { get label() { return tr("templates.fields.role"); }, field_type: "text" },
+      { get label() { return tr("templates.fields.context"); }, field_type: "long_text" },
     ],
   },
 ];
@@ -181,6 +183,11 @@ const SECTION_ICON_OPTIONS: (keyof typeof Ionicons.glyphMap)[] = [
   "albums-outline",
 ];
 
+/** Translate a key from person → customInfo. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`person:customInfo.${key}`, options));
+}
+
 export function CustomInfoPanel({
   sections,
   onCreate,
@@ -196,6 +203,8 @@ export function CustomInfoPanel({
   onOpenEntry: (section: CustomInfoSection, entry?: CustomInfoEntry | null) => void;
   onRemoveEntry: (section: CustomInfoSection, entry: CustomInfoEntry) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("person");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeCustomInfoColors(settings), [settings]);
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -218,9 +227,9 @@ export function CustomInfoPanel({
           </View>
 
           <View style={styles.headerTextWrap}>
-            <Text style={[styles.panelTitle, { color: colors.title }]}>Custom info</Text>
+            <Text style={[styles.panelTitle, { color: colors.title }]}>{tr("title")}</Text>
             <Text style={[styles.panelSubtitle, { color: colors.text }]} numberOfLines={1}>
-              Add missing details that matter to you
+              {tr("subtitle")}
             </Text>
           </View>
         </View>
@@ -251,15 +260,15 @@ export function CustomInfoPanel({
           </View>
 
           <View style={styles.emptyTextWrap}>
-            <Text style={[styles.emptyTitle, { color: colors.title }]}>Custom Info</Text>
+            <Text style={[styles.emptyTitle, { color: colors.title }]}>{tr("emptyTitle")}</Text>
             <Text style={[styles.emptyText, { color: colors.text }]}>
-              Add structured details like kids, gift ideas, work context, pets, school, or health notes.
+              {tr("emptyText")}
             </Text>
           </View>
 
           <View style={[styles.emptyButton, { backgroundColor: colors.button }]}> 
             <Ionicons name="add" size={15} color={colors.buttonText} />
-            <Text style={[styles.emptyButtonText, { color: colors.buttonText }]}>Add custom info</Text>
+            <Text style={[styles.emptyButtonText, { color: colors.buttonText }]}>{tr("add")}</Text>
           </View>
         </TouchableOpacity>
       ) : (
@@ -299,6 +308,8 @@ function CustomInfoSectionCard({
   onOpenEntry: (section: CustomInfoSection, entry?: CustomInfoEntry | null) => void;
   onRemoveEntry: (section: CustomInfoSection, entry: CustomInfoEntry) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("person");
   const accent = section.color || colors.primary;
   const iconName = getSectionIcon(section.icon);
   const entries = section.entries ?? [];
@@ -307,12 +318,12 @@ function CustomInfoSectionCard({
 
   function confirmRemoveSection() {
     Alert.alert(
-      "Remove section?",
-      `Remove “${section.name}” and all saved items inside it?`,
+      tr("removeSection"),
+      tr("removeSectionText", { name: section.name }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tr("cancel"), style: "cancel" },
         {
-          text: "Remove",
+          text: tr("remove"),
           style: "destructive",
           onPress: () => onRemoveSection(section),
         },
@@ -322,12 +333,12 @@ function CustomInfoSectionCard({
 
   function confirmRemoveEntry(entry: CustomInfoEntry) {
     Alert.alert(
-      "Remove item?",
-      `Remove this item from “${section.name}”?`,
+      tr("removeItem"),
+      tr("removeItemText", { name: section.name }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tr("cancel"), style: "cancel" },
         {
-          text: "Remove",
+          text: tr("remove"),
           style: "destructive",
           onPress: () => onRemoveEntry(section, entry),
         },
@@ -362,7 +373,7 @@ function CustomInfoSectionCard({
               {section.name}
             </Text>
             <Text style={[styles.sectionMeta, { color: colors.text }]} numberOfLines={1}>
-              Tap to edit · hold to remove
+              {tr("hint")}
             </Text>
           </View>
         </View>
@@ -415,7 +426,7 @@ function CustomInfoSectionCard({
           activeOpacity={0.86}
         >
           <Ionicons name="create-outline" size={18} color={accent} />
-          <Text style={[styles.noEntryText, { color: accent }]}>Fill this section</Text>
+          <Text style={[styles.noEntryText, { color: accent }]}>{tr("fill")}</Text>
         </TouchableOpacity>
       )}
 
@@ -432,8 +443,8 @@ function CustomInfoSectionCard({
           activeOpacity={0.86}
         >
           <Ionicons name="add" size={15} color={accent} />
-          <Text style={[styles.outlineButtonText, { color: accent }]}> 
-            "Add another item"
+          <Text style={[styles.outlineButtonText, { color: accent }]}>
+            {tr("addAnother")}
           </Text>
         </TouchableOpacity>
       ) : null}
@@ -454,6 +465,8 @@ export function CustomInfoBuilderModal({
   onCancel: () => void;
   onSave: (payload: CustomInfoBuilderPayload) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("person");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeCustomInfoColors(settings), [settings]);
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -495,7 +508,7 @@ export function CustomInfoBuilderModal({
   function applyTemplate(template: Template) {
     setName(template.name);
     setIcon(template.icon);
-    setFields(template.fields);
+    setFields(template.fields.map((field) => ({ label: field.label, field_type: field.field_type })));
   }
 
   function updateField(index: number, patch: Partial<DraftField>) {
@@ -530,12 +543,12 @@ export function CustomInfoBuilderModal({
       .filter((field) => field.label.length > 0);
 
     if (!cleanName) {
-      Alert.alert("Custom info", "Give this section a name.");
+      Alert.alert(tr("title"), tr("needName"));
       return;
     }
 
     if (cleanFields.length === 0) {
-      Alert.alert("Custom info", "Add at least one field.");
+      Alert.alert(tr("title"), tr("needField"));
       return;
     }
 
@@ -561,7 +574,7 @@ export function CustomInfoBuilderModal({
           </TouchableOpacity>
 
           <Text style={[styles.builderTitle, { color: colors.title }]}>
-            {section ? "Edit custom info" : "Create custom info"}
+            {section ? tr("edit") : tr("create")}
           </Text>
 
           <TouchableOpacity style={[styles.headerButton, { backgroundColor: colors.card }]} onPress={onCancel}>
@@ -574,7 +587,7 @@ export function CustomInfoBuilderModal({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.builderContent}
         >
-          <Text style={[styles.builderLabel, { color: colors.title }]}>Start from template</Text>
+          <Text style={[styles.builderLabel, { color: colors.title }]}>{tr("template")}</Text>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.templateRow}>
             {TEMPLATES.map((template) => (
@@ -590,7 +603,7 @@ export function CustomInfoBuilderModal({
             ))}
           </ScrollView>
 
-          <Text style={[styles.builderLabel, { color: colors.title }]}>Choose icon</Text>
+          <Text style={[styles.builderLabel, { color: colors.title }]}>{tr("icon")}</Text>
 
           <ScrollView
             horizontal
@@ -623,12 +636,12 @@ export function CustomInfoBuilderModal({
             })}
           </ScrollView>
 
-          <Text style={[styles.builderLabel, { color: colors.title }]}>Section name</Text>
+          <Text style={[styles.builderLabel, { color: colors.title }]}>{tr("name")}</Text>
 
           <TextInput
             value={name}
             onChangeText={setName}
-            placeholder="Kids, Gift ideas, Work details..."
+            placeholder={tr("namePh")}
             placeholderTextColor={colors.muted}
             style={[
               styles.builderInput,
@@ -640,7 +653,7 @@ export function CustomInfoBuilderModal({
             ]}
           />
 
-          <Text style={[styles.builderLabel, { color: colors.title }]}>Fields</Text>
+          <Text style={[styles.builderLabel, { color: colors.title }]}>{tr("fields")}</Text>
 
           <View style={[styles.fieldsCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
             {fields.map((field, index) => {
@@ -663,7 +676,7 @@ export function CustomInfoBuilderModal({
                   <TextInput
                     value={field.label}
                     onChangeText={(value) => updateField(index, { label: value })}
-                    placeholder="Field name"
+                    placeholder={tr("fieldPh")}
                     placeholderTextColor={colors.muted}
                     style={[styles.fieldNameInput, { color: colors.title }]}
                   />
@@ -692,15 +705,15 @@ export function CustomInfoBuilderModal({
               activeOpacity={0.86}
             >
               <Ionicons name="add" size={17} color={colors.primary} />
-              <Text style={[styles.addFieldText, { color: colors.primary }]}>Add field</Text>
+              <Text style={[styles.addFieldText, { color: colors.primary }]}>{tr("addField")}</Text>
             </TouchableOpacity>
           </View>
 
-          <Text style={[styles.builderLabel, { color: colors.title }]}>Where should this appear?</Text>
+          <Text style={[styles.builderLabel, { color: colors.title }]}>{tr("where")}</Text>
 
           <ScopeRow
-            title="Only this contact"
-            subtitle="This will be visible only on this profile."
+            title={tr("onlyThis")}
+            subtitle={tr("onlyThisText")}
             selected={scope === "contact"}
             colors={colors}
             styles={styles}
@@ -708,19 +721,19 @@ export function CustomInfoBuilderModal({
           />
 
           <ScopeRow
-            title="All contacts"
-            subtitle="This structure will be available for every profile."
+            title={tr("all")}
+            subtitle={tr("allText")}
             selected={scope === "global"}
             colors={colors}
             styles={styles}
             onPress={() => setScope("global")}
           />
 
-          <Text style={[styles.builderLabel, { color: colors.title }]}>Can this section have many items?</Text>
+          <Text style={[styles.builderLabel, { color: colors.title }]}>{tr("many")}</Text>
 
           <ScopeRow
-            title="Repeatable section"
-            subtitle="Good for kids, pets, trips, jobs, or multiple gift ideas."
+            title={tr("repeat")}
+            subtitle={tr("repeatText")}
             selected={isRepeatable}
             colors={colors}
             styles={styles}
@@ -738,7 +751,7 @@ export function CustomInfoBuilderModal({
               <ActivityIndicator color={colors.buttonText} />
             ) : (
               <Text style={[styles.builderSaveText, { color: colors.buttonText }]}>
-                {section ? "Save changes" : "Save custom info"}
+                {section ? tr("saveChanges") : tr("save")}
               </Text>
             )}
           </TouchableOpacity>
@@ -763,6 +776,8 @@ function ScopeRow({
   styles: ReturnType<typeof createStyles>;
   onPress: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("person");
   return (
     <TouchableOpacity style={styles.scopeRow} onPress={onPress} activeOpacity={0.85}>
       <Ionicons
@@ -794,6 +809,8 @@ export function CustomInfoEntryModal({
   onCancel: () => void;
   onSave: (valuesByFieldId: Record<string, string>, entryId?: string | null) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("person");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeCustomInfoColors(settings), [settings]);
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -842,7 +859,7 @@ export function CustomInfoEntryModal({
               {section.name}
             </Text>
             <Text style={[styles.entryHeaderSubtitle, { color: colors.text }]} numberOfLines={1}>
-              {isEditing ? "Edit saved item" : "Add a new item"}
+              {isEditing ? tr("editItem") : tr("newItem")}
             </Text>
           </View>
 
@@ -862,7 +879,7 @@ export function CustomInfoEntryModal({
             </View>
             <View style={styles.sectionTextWrap}>
               <Text style={[styles.sectionTitle, { color: colors.title }]}>{section.name}</Text>
-              <Text style={[styles.sectionMeta, { color: colors.text }]}>Fill the details you want to remember.</Text>
+              <Text style={[styles.sectionMeta, { color: colors.text }]}>{tr("fillText")}</Text>
             </View>
           </View>
 
@@ -890,8 +907,8 @@ export function CustomInfoEntryModal({
                     </View>
 
                     <View style={styles.scopeTextWrap}>
-                      <Text style={[styles.scopeTitle, { color: colors.title }]}>{active ? "Yes" : "No"}</Text>
-                      <Text style={[styles.scopeSubtitle, { color: colors.text }]}>Tap to change</Text>
+                      <Text style={[styles.scopeTitle, { color: colors.title }]}>{active ? tr("yes") : tr("no")}</Text>
+                      <Text style={[styles.scopeSubtitle, { color: colors.text }]}>{tr("tapChange")}</Text>
                     </View>
 
                     <Ionicons name={active ? "checkbox" : "square-outline"} size={24} color={colors.primary} />
@@ -937,7 +954,7 @@ export function CustomInfoEntryModal({
             {saving ? (
               <ActivityIndicator color={colors.buttonText} />
             ) : (
-              <Text style={[styles.builderSaveText, { color: colors.buttonText }]}>Save info</Text>
+              <Text style={[styles.builderSaveText, { color: colors.buttonText }]}>{tr("saveInfo")}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -960,8 +977,8 @@ function getCustomValueDisplay(value: any, fieldType: CustomInfoFieldType) {
   }
 
   if (fieldType === "boolean") {
-    if (value.value_number === 1) return "Yes";
-    if (value.value_number === 0) return "No";
+    if (value.value_number === 1) return tr("yes");
+    if (value.value_number === 0) return tr("no");
     return "—";
   }
 

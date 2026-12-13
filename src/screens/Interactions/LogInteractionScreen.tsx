@@ -1,4 +1,6 @@
 // src/screens/Interactions/LogInteractionScreen.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -60,32 +62,49 @@ type InteractionTypeOption = {
 const INTERACTION_TYPES: InteractionTypeOption[] = [
   {
     id: InteractionType.CALL,
-    label: "Call",
+    get label() {
+      return i18n.t("shared:interactionTypes.call");
+    },
     icon: "call-outline",
   },
   {
     id: InteractionType.IN_PERSON,
-    label: "In person",
+    get label() {
+      return i18n.t("shared:interactionTypes.inPerson");
+    },
     icon: "cafe-outline",
   },
   {
     id: InteractionType.MESSAGE,
-    label: "Message",
+    get label() {
+      return i18n.t("shared:interactionTypes.message");
+    },
     icon: "chatbubble-ellipses-outline",
   },
   {
     id: InteractionType.VIDEO,
-    label: "Video",
+    get label() {
+      return i18n.t("shared:interactionTypes.video");
+    },
     icon: "videocam-outline",
   },
   {
     id: InteractionType.OTHER,
-    label: "Other",
+    get label() {
+      return i18n.t("shared:interactionTypes.other");
+    },
     icon: "heart-outline",
   },
 ];
 
+/** Translate a key from the "talks" namespace. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`talks:${key}`, options));
+}
+
 export default function LogInteractionScreen({ route, navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("talks");
   const { contactId, interaction } = route.params;
   const isEdit = Boolean(interaction);
 
@@ -169,14 +188,14 @@ export default function LogInteractionScreen({ route, navigation }: Props) {
     if (saving) return;
 
     if (Number.isNaN(happenedAtDate.getTime())) {
-      Alert.alert("Invalid date", "Please choose a valid date and time.");
+      Alert.alert(tr("log.badDate"), tr("log.badDateText"));
       return;
     }
 
     if (happenedAtDate.getTime() > Date.now()) {
       Alert.alert(
-        "Invalid date",
-        "The interaction date cannot be in the future."
+        tr("log.badDate"),
+        tr("log.futureText")
       );
       return;
     }
@@ -184,7 +203,7 @@ export default function LogInteractionScreen({ route, navigation }: Props) {
     const cleanDuration = duration.trim();
 
     if (cleanDuration && Number.isNaN(Number(cleanDuration))) {
-      Alert.alert("Invalid duration", "Duration must be a number of minutes.");
+      Alert.alert(tr("log.badDuration"), tr("log.badDurationText"));
       return;
     }
 
@@ -211,10 +230,8 @@ export default function LogInteractionScreen({ route, navigation }: Props) {
     } catch (error) {
       console.log("Save interaction failed:", error);
       Alert.alert(
-        "Interaction",
-        isEdit
-          ? "Could not update this interaction."
-          : "Could not save this interaction."
+        tr("log.alertTitle"),
+        isEdit ? tr("log.updateFailed") : tr("log.saveFailed")
       );
     } finally {
       setSaving(false);
@@ -253,7 +270,7 @@ export default function LogInteractionScreen({ route, navigation }: Props) {
             >
               <SectionTitle
                 icon="heart-outline"
-                title="Interaction type"
+                title={tr("log.howTitle")}
                 colors={colors}
               />
 
@@ -305,7 +322,7 @@ export default function LogInteractionScreen({ route, navigation }: Props) {
 
               <SectionTitle
                 icon="calendar-outline"
-                title="When"
+                title={tr("log.when")}
                 colors={colors}
               />
 
@@ -336,7 +353,7 @@ export default function LogInteractionScreen({ route, navigation }: Props) {
 
                   <View style={styles.dateTimeTextWrap}>
                     <Text style={[styles.dateTimeLabel, { color: colors.text }]}>
-                      Date
+                      {tr("log.date")}
                     </Text>
 
                     <Text
@@ -374,7 +391,7 @@ export default function LogInteractionScreen({ route, navigation }: Props) {
 
                   <View style={styles.dateTimeTextWrap}>
                     <Text style={[styles.dateTimeLabel, { color: colors.text }]}>
-                      Time
+                      {tr("log.time")}
                     </Text>
 
                     <Text
@@ -428,13 +445,13 @@ export default function LogInteractionScreen({ route, navigation }: Props) {
 
               <SectionTitle
                 icon="document-text-outline"
-                title="Details"
+                title={tr("log.details")}
                 colors={colors}
               />
 
-              <FieldGroup label="Note" hint="Optional" colors={colors}>
+              <FieldGroup label={tr("log.note")} hint={tr("log.optional")} colors={colors}>
                 <ThemedInput
-                  placeholder="What was it about?"
+                  placeholder={tr("log.notePh")}
                   value={note}
                   onChangeText={setNote}
                   multiline
@@ -445,12 +462,12 @@ export default function LogInteractionScreen({ route, navigation }: Props) {
               </FieldGroup>
 
               <FieldGroup
-                label="Duration"
-                hint="Optional minutes"
+                label={tr("log.duration")}
+                hint={tr("log.durationHint")}
                 colors={colors}
               >
                 <ThemedInput
-                  placeholder="Example: 30"
+                  placeholder={tr("log.durationPh")}
                   value={duration}
                   onChangeText={setDuration}
                   keyboardType="numeric"
@@ -478,7 +495,7 @@ export default function LogInteractionScreen({ route, navigation }: Props) {
                     { color: colors.text },
                   ]}
                 >
-                  Cancel
+                  {i18n.t("common:common.cancel")}
                 </Text>
               </TouchableOpacity>
 
@@ -508,7 +525,7 @@ export default function LogInteractionScreen({ route, navigation }: Props) {
                         { color: colors.buttonText },
                       ]}
                     >
-                      {isEdit ? "Update interaction" : "Save interaction"}
+                      {isEdit ? tr("log.update") : tr("log.save")}
                     </Text>
                   </>
                 )}
@@ -561,7 +578,7 @@ function CompactHeader({
           />
 
           <Text style={styles.headerPillText}>
-            {isEdit ? "Edit" : "New log"}
+            {isEdit ? tr("log.editPill") : tr("log.newPill")}
           </Text>
         </View>
       </View>
@@ -577,14 +594,14 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>RELATIONSHIP MOMENT</Text>
+          <Text style={styles.headerEyebrow}>{tr("log.eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            {isEdit ? "Edit interaction" : "Log interaction"}
+            {isEdit ? tr("log.editTitle") : tr("log.title")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={2}>
-            Save calls, meetings, messages, and small moments you want to remember.
+            {tr("log.subtitle")}
           </Text>
         </View>
       </View>
@@ -687,7 +704,7 @@ function PickerDoneButton({
       activeOpacity={0.85}
     >
       <Text style={[styles.donePickerText, { color: colors.buttonText }]}>
-        Done
+        {tr("log.done")}
       </Text>
     </TouchableOpacity>
   );
@@ -750,9 +767,9 @@ function getInteractionAccent(
 }
 
 function formatReadableDate(date: Date) {
-  if (Number.isNaN(date.getTime())) return "Invalid date";
+  if (Number.isNaN(date.getTime())) return tr("log.invalidDate");
 
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -761,9 +778,9 @@ function formatReadableDate(date: Date) {
 }
 
 function formatReadableTime(date: Date) {
-  if (Number.isNaN(date.getTime())) return "Invalid time";
+  if (Number.isNaN(date.getTime())) return tr("log.invalidTime");
 
-  return date.toLocaleTimeString([], {
+  return date.toLocaleTimeString(i18n.language, {
     hour: "2-digit",
     minute: "2-digit",
   });

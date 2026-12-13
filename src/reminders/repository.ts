@@ -1,15 +1,26 @@
+import i18n from "../i18n";
 import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { AppId } from "../contacts/types";
 import { db } from "../db/client";
 import { contact, contactEvent, reminder } from "../db/schema";
-import {
-  cancelLocalReminder,
-  scheduleLocalReminder,
-} from "../notifications/localReminder";
+import { cancelLocalReminder } from "../notifications/localReminder";
 import { REMINDER_STATUS, ReminderDTO } from "../events/types";
 import { createId } from "../lib/id";
+import { syncReminderNotifications } from "./notificationSync";
 
+export type ReminderWithContextDTO = ReminderDTO & {
+  event_title: string;
+  event_type: number;
+  event_start_date: string;
+  event_start_time?: string | null;
+
+  contact_id: string;
+  contact_name: string;
+  contact_first_name: string;
+  contact_last_name?: string | null;
+  contact_photo?: string | null;
+};
 
 function now() {
   return new Date();
@@ -72,17 +83,11 @@ function buildDateTime(dateString: string, time?: string | null): Date {
 }
 
 /**
- * For non-recurring event:
- * use original event start date.
- *
- * For recurring event:
- * calculate next yearly occurrence.
+ * For non-recurring event: use original event start date.
+ * For recurring event: calculate next yearly occurrence.
  */
 function getNextEventOccurrence(eventRow: typeof contactEvent.$inferSelect) {
-  const originalDate = buildDateTime(
-    eventRow.startDate,
-    eventRow.startTime
-  );
+  const originalDate = buildDateTime(eventRow.startDate, eventRow.startTime);
 
   if (!eventRow.isRecurring) {
     return originalDate;
@@ -129,7 +134,6 @@ function calculateSendAt(args: {
   }
 
   const eventOccurrence = getNextEventOccurrence(args.eventRow);
-
   const calculated = new Date(eventOccurrence);
 
   const { hour, minute } = parseTime(
@@ -143,6 +147,10 @@ function calculateSendAt(args: {
   }
 
   return calculated;
+}
+
+function getContactName(contactRow: typeof contact.$inferSelect) {
+  return `${contactRow.firstName || ""} ${contactRow.lastName || ""}`.trim();
 }
 
 function mapReminderToApi(row: typeof reminder.$inferSelect): ReminderDTO {
@@ -170,22 +178,41 @@ function mapReminderToApi(row: typeof reminder.$inferSelect): ReminderDTO {
   };
 }
 
+function mapReminderWithContextToApi(row: {
+  reminderRow: typeof reminder.$inferSelect;
+  eventRow: typeof contactEvent.$inferSelect;
+  contactRow: typeof contact.$inferSelect;
+}): ReminderWithContextDTO {
+  const base = mapReminderToApi(row.reminderRow);
+  const contactName = getContactName(row.contactRow);
+
+  return {
+    ...base,
+
+    event_title: row.eventRow.title || String(i18n.t("shared:eventTypes.fallback")),
+    event_type: row.eventRow.type,
+    event_start_date: row.eventRow.startDate,
+    event_start_time: row.eventRow.startTime,
+
+    contact_id: row.contactRow.id,
+    contact_name: contactName || String(i18n.t("shared:errors.unknownPerson")),
+    contact_first_name: row.contactRow.firstName,
+    contact_last_name: row.contactRow.lastName,
+    contact_photo: row.contactRow.photoUri,
+  };
+}
+
 async function fetchReminderById(id: AppId | number): Promise<ReminderDTO> {
   const reminderId = String(id);
 
   const rows = await db
     .select()
     .from(reminder)
-    .where(
-      and(
-        eq(reminder.id, reminderId),
-        isNull(reminder.deletedAt)
-      )
-    )
+    .where(and(eq(reminder.id, reminderId), isNull(reminder.deletedAt)))
     .limit(1);
 
   if (!rows[0]) {
-    throw new Error("Reminder not found");
+    throw new Error(String(i18n.t("shared:errors.reminderNotFound")));
   }
 
   return mapReminderToApi(rows[0]);
@@ -209,20 +236,42 @@ async function fetchEventWithContact(eventId: AppId | number) {
     .limit(1);
 
   if (!rows[0]) {
-    throw new Error("Event not found");
+    throw new Error(String(i18n.t("shared:errors.eventNotFound")));
   }
 
   return rows[0];
 }
 
-export async function fetchReminders(): Promise<ReminderDTO[]> {
-  const rows = await db
-    .select()
-    .from(reminder)
-    .where(isNull(reminder.deletedAt))
-    .orderBy(asc(reminder.id));
+async function safeCancelLocalReminder(notificationId?: string | null) {
+  if (!notificationId) return;
 
-  return rows.map(mapReminderToApi);
+  try {
+    await cancelLocalReminder(notificationId);
+  } catch (error) {
+    console.log("Cancel local reminder failed, continuing:", error);
+  }
+}
+
+export async function fetchReminders(): Promise<ReminderWithContextDTO[]> {
+  const rows = await db
+    .select({
+      reminderRow: reminder,
+      eventRow: contactEvent,
+      contactRow: contact,
+    })
+    .from(reminder)
+    .innerJoin(contactEvent, eq(reminder.eventId, contactEvent.id))
+    .innerJoin(contact, eq(contactEvent.contactId, contact.id))
+    .where(
+      and(
+        isNull(reminder.deletedAt),
+        isNull(contactEvent.deletedAt),
+        isNull(contact.deletedAt)
+      )
+    )
+    .orderBy(asc(reminder.sendAt));
+
+  return rows.map(mapReminderWithContextToApi);
 }
 
 export async function createReminder(
@@ -232,7 +281,7 @@ export async function createReminder(
   const date = now();
   const reminderId = await createId();
 
-  const { event, contactRow } = await fetchEventWithContact(eventId);
+  const { event } = await fetchEventWithContact(eventId);
 
   const calculatedSendAt = calculateSendAt({
     eventRow: event,
@@ -242,48 +291,31 @@ export async function createReminder(
     timeOfDay: payload.time_of_day ?? null,
   });
 
-  const contactName = `${contactRow.firstName} ${
-    contactRow.lastName || ""
-  }`.trim();
-
   const isActive = payload.is_active ?? true;
 
-  const notificationId = isActive
-    ? await scheduleLocalReminder({
-        reminderId,
-        eventId: event.id,
-        contactId: event.contactId,
-        title: event.title || "Reminder",
-        body: contactName
-          ? `Remember this for ${contactName}`
-          : "You have a reminder.",
-        sendAt: calculatedSendAt,
-      })
-    : null;
-
+  /**
+   * Save first.
+   * Notification scheduling can fail because of OS permission, channel issues,
+   * Android force-stop behavior, or a past date. The SQLite reminder should
+   * still exist.
+   */
   await db.insert(reminder).values({
     id: reminderId,
-
     eventId: event.id,
-
     daysBefore: payload.days_before ?? null,
-
     absoluteDatetime: toDateTime(payload.absolute_datetime),
-
     timeOfDay: payload.time_of_day ?? null,
-
     status: payload.status ?? REMINDER_STATUS.PENDING,
-
     sendAt: calculatedSendAt,
-
     isActive,
-
-    notificationId,
-
+    notificationId: null,
     createdAt: date,
     updatedAt: date,
     deletedAt: null,
   });
+
+  // Schedules the phone notification (and the next one of yearly events)
+  await syncReminderNotifications({ askPermission: isActive });
 
   return fetchReminderById(reminderId);
 }
@@ -297,52 +329,50 @@ export async function updateReminder(
   const oldRows = await db
     .select()
     .from(reminder)
-    .where(
-      and(
-        eq(reminder.id, reminderId),
-        isNull(reminder.deletedAt)
-      )
-    )
+    .where(and(eq(reminder.id, reminderId), isNull(reminder.deletedAt)))
     .limit(1);
 
   const oldReminder = oldRows[0];
 
   if (!oldReminder) {
-    throw new Error("Reminder not found");
+    throw new Error(String(i18n.t("shared:errors.reminderNotFound")));
   }
 
-  /**
-   * Cancel old scheduled notification before creating a new one.
-   */
-  await cancelLocalReminder(oldReminder.notificationId);
-
   const eventId = payload.event ?? oldReminder.eventId;
-  const { event, contactRow } = await fetchEventWithContact(eventId);
+  const { event } = await fetchEventWithContact(eventId);
 
   const mergedDaysBefore =
     payload.days_before !== undefined
       ? payload.days_before
       : oldReminder.daysBefore;
 
-  const mergedAbsoluteDatetime =
-    payload.absolute_datetime !== undefined
-      ? payload.absolute_datetime
-      : toIso(oldReminder.absoluteDatetime);
+  const timingChanged =
+  payload.event !== undefined ||
+  payload.days_before !== undefined ||
+  payload.time_of_day !== undefined ||
+  payload.absolute_datetime !== undefined ||
+  payload.send_at !== undefined;
 
-  const mergedSendAt =
-    payload.send_at !== undefined
-      ? payload.send_at
-      : toIso(oldReminder.sendAt);
+const mergedAbsoluteDatetime =
+  payload.absolute_datetime !== undefined
+    ? payload.absolute_datetime
+    : timingChanged
+    ? null
+    : toIso(oldReminder.absoluteDatetime);
 
-  const mergedTimeOfDay =
-    payload.time_of_day !== undefined
-      ? payload.time_of_day
-      : oldReminder.timeOfDay;
+const mergedSendAt =
+  payload.send_at !== undefined
+    ? payload.send_at
+    : timingChanged
+    ? null
+    : toIso(oldReminder.sendAt);
 
+const mergedTimeOfDay =
+  payload.time_of_day !== undefined
+    ? payload.time_of_day
+    : oldReminder.timeOfDay;
   const mergedIsActive =
-    payload.is_active !== undefined
-      ? payload.is_active
-      : oldReminder.isActive;
+    payload.is_active !== undefined ? payload.is_active : oldReminder.isActive;
 
   const calculatedSendAt = calculateSendAt({
     eventRow: event,
@@ -352,28 +382,11 @@ export async function updateReminder(
     timeOfDay: mergedTimeOfDay,
   });
 
-  const contactName = `${contactRow.firstName} ${
-    contactRow.lastName || ""
-  }`.trim();
-
-  const newNotificationId = mergedIsActive
-    ? await scheduleLocalReminder({
-        reminderId,
-        eventId: event.id,
-        contactId: event.contactId,
-        title: event.title || "Reminder",
-        body: contactName
-          ? `Remember this for ${contactName}`
-          : "You have a reminder.",
-        sendAt: calculatedSendAt,
-      })
-    : null;
-
   const updateData: Partial<typeof reminder.$inferInsert> = {
     updatedAt: now(),
     eventId: event.id,
     sendAt: calculatedSendAt,
-    notificationId: newNotificationId,
+    notificationId: null,
     isActive: mergedIsActive,
   };
 
@@ -381,9 +394,11 @@ export async function updateReminder(
     updateData.daysBefore = payload.days_before;
   }
 
-  if (payload.absolute_datetime !== undefined) {
-    updateData.absoluteDatetime = toDateTime(payload.absolute_datetime);
-  }
+    if (payload.absolute_datetime !== undefined) {
+      updateData.absoluteDatetime = toDateTime(payload.absolute_datetime);
+    } else if (timingChanged && payload.send_at === undefined) {
+      updateData.absoluteDatetime = null;
+    }
 
   if (payload.time_of_day !== undefined) {
     updateData.timeOfDay = payload.time_of_day;
@@ -393,15 +408,18 @@ export async function updateReminder(
     updateData.status = payload.status;
   }
 
+  /**
+   * Update SQLite first, then touch the OS notification schedule.
+   * This prevents failed scheduling/canceling from blocking the actual edit.
+   */
   await db
     .update(reminder)
     .set(updateData)
-    .where(
-      and(
-        eq(reminder.id, reminderId),
-        isNull(reminder.deletedAt)
-      )
-    );
+    .where(and(eq(reminder.id, reminderId), isNull(reminder.deletedAt)));
+
+  await safeCancelLocalReminder(oldReminder.notificationId);
+
+  await syncReminderNotifications({ askPermission: mergedIsActive });
 
   return fetchReminderById(reminderId);
 }
@@ -412,18 +430,13 @@ export async function deleteReminder(id: AppId | number) {
   const rows = await db
     .select()
     .from(reminder)
-    .where(
-      and(
-        eq(reminder.id, reminderId),
-        isNull(reminder.deletedAt)
-      )
-    )
+    .where(and(eq(reminder.id, reminderId), isNull(reminder.deletedAt)))
     .limit(1);
 
   const existing = rows[0];
 
   if (existing?.notificationId) {
-    await cancelLocalReminder(existing.notificationId);
+    await safeCancelLocalReminder(existing.notificationId);
   }
 
   await db
@@ -434,12 +447,7 @@ export async function deleteReminder(id: AppId | number) {
       isActive: false,
       notificationId: null,
     })
-    .where(
-      and(
-        eq(reminder.id, reminderId),
-        isNull(reminder.deletedAt)
-      )
-    );
+    .where(and(eq(reminder.id, reminderId), isNull(reminder.deletedAt)));
 
   return true;
 }

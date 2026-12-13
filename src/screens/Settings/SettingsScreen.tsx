@@ -1,6 +1,8 @@
 // src/screens/Settings/SettingsScreen.tsx
+import { useTranslation } from "react-i18next";
 import React, { useMemo } from "react";
 import {
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,11 +11,12 @@ import {
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 
 import { SettingsStackParamsList } from "../../navigation/SettingsStack";
 import { useAppearance } from "../../appearance/AppearanceContext";
 import { Screen } from "../../components/Screen";
+import { clearDummyData, seedDummyData } from "../../dev/dummyDataSeeder";
+import { setAdvancedMode, useAdvancedMode } from "../../settings/advancedMode";
 
 type Props = NativeStackScreenProps<SettingsStackParamsList, "SettingsHome">;
 
@@ -48,15 +51,83 @@ type SettingsRowProps = {
 };
 
 export default function SettingsScreen({ navigation }: Props) {
+  const { t } = useTranslation("settings");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeSettingsColors(settings), [settings]);
+  const advancedMode = useAdvancedMode();
 
   React.useEffect(() => {
     navigation.setOptions?.({
       headerShown: false,
     });
   }, [navigation]);
+  async function handleSeedDummyData() {
+    Alert.alert(
+      "Seed dummy data",
+      "This will delete previous dummy data and create 120 test contacts with memories, reminders, events, albums, and relationships.",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Seed data",
+          style: "default",
+          onPress: async () => {
+            try {
+              const result = await seedDummyData({
+                contactCount: 120,
+                resetExistingDummyData: true,
+              });
 
+              Alert.alert(
+                "Dummy data created",
+                `${result.contacts} contacts\n${result.memories} memories\n${result.events} events\n${result.reminders} reminders\n${result.interactions} interactions\n${result.photos} photos\n${result.relationships} relationships`
+              );
+            } catch (error) {
+              console.log("Seed dummy data error", error);
+
+              Alert.alert(
+                "Error",
+                "Could not seed dummy data. Check the console logs."
+              );
+            }
+          },
+        },
+      ]
+    );
+  }
+
+  async function handleClearDummyData() {
+    Alert.alert(
+      "Clear dummy data",
+      "This will remove only rows with dummy_ IDs. Your real manually-created data should stay untouched.",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Clear",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await clearDummyData();
+
+              Alert.alert("Dummy data cleared");
+            } catch (error) {
+              console.log("Clear dummy data error", error);
+
+              Alert.alert(
+                "Error",
+                "Could not clear dummy data. Check the console logs."
+              );
+            }
+          },
+        },
+      ]
+    );
+  }
   return (
     <Screen>
       <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -64,86 +135,80 @@ export default function SettingsScreen({ navigation }: Props) {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
         >
-          <SettingsHeader colors={colors} />
+          <Text style={[styles.plainTitle, { color: colors.title }]}>
+            {t("main.title")}
+          </Text>
 
-          <SettingsSection
-            title="Appearance"
-            icon="color-palette-outline"
-            colors={colors}
-          >
+          <SettingsSection title={t("main.people")} icon="people-outline" colors={colors}>
             <SettingsRow
-              icon="color-palette-outline"
-              title="Theme, colors & background"
-              subtitle="Customize how your app feels"
-              onPress={() => navigation.navigate("Appearance")}
+              icon="download-outline"
+              title={t("main.import")}
+              subtitle={t("main.importSub")}
+              onPress={() => navigation.navigate("ImportContacts")}
               colors={colors}
             />
-
-            <SettingsRow
-              icon="language-outline"
-              title="Language"
-              subtitle="Choose your preferred language"
-              onPress={() => navigation.navigate("Language")}
-              colors={colors}
-            />
-          </SettingsSection>
-
-          <SettingsSection
-            title="Organization"
-            icon="pricetags-outline"
-            colors={colors}
-          >
             <SettingsRow
               icon="pricetags-outline"
-              title="Groups & Tags"
-              subtitle="Manage custom groups, colors, and tags"
+              title={t("main.groups")}
+              subtitle={t("main.groupsSub")}
               onPress={() => navigation.navigate("ManageGroupsTags")}
               colors={colors}
             />
           </SettingsSection>
 
-          <SettingsSection
-            title="Notifications"
-            icon="notifications-outline"
-            colors={colors}
-          >
+          <SettingsSection title={t("main.reminders")} icon="notifications-outline" colors={colors}>
             <SettingsRow
               icon="notifications-outline"
-              title="Notification settings"
-              subtitle="Permissions and test notifications"
+              title={t("main.notifications")}
+              subtitle={t("main.notificationsSub")}
               onPress={() => navigation.navigate("Notifications")}
+              colors={colors}
+            />
+            <SettingsRow
+              icon="gift-outline"
+              title={t("main.birthdayReminders")}
+              subtitle={t("main.birthdayRemindersSub")}
+              onPress={() => navigation.navigate("DefaultReminders")}
               colors={colors}
             />
           </SettingsSection>
 
-          <SettingsSection
-            title="Privacy & data"
-            icon="shield-checkmark-outline"
-            colors={colors}
-          >
+          <SettingsSection title={t("main.look")} icon="color-palette-outline" colors={colors}>
+            <SettingsRow
+              icon="color-palette-outline"
+              title={t("main.theme")}
+              subtitle={t("main.themeSub")}
+              onPress={() => navigation.navigate("Appearance")}
+              colors={colors}
+            />
+            <SettingsRow
+              icon="language-outline"
+              title={t("main.language")}
+              subtitle={t("main.languageSub")}
+              onPress={() => navigation.navigate("Language")}
+              colors={colors}
+            />
+          </SettingsSection>
+
+          <SettingsSection title={t("main.data")} icon="shield-checkmark-outline" colors={colors}>
             <SettingsRow
               icon="cloud-upload-outline"
-              title="Backup & restore"
-              subtitle="Export or import your local data"
+              title={t("main.backup")}
+              subtitle={t("main.backupSub")}
               onPress={() => navigation.navigate("Backup")}
               colors={colors}
             />
-
             <SettingsRow
               icon="phone-portrait-outline"
-              title="Local-first mode"
-              subtitle="Your data is stored on this device"
-              badge="Private"
+              title={t("main.privacy")}
+              subtitle={t("main.privacySub")}
+              badge={t("main.privateBadge")}
               onPress={() => navigation.navigate("LocalFirst")}
               colors={colors}
             />
           </SettingsSection>
 
-          <SettingsSection
-            title="Support"
-            icon="help-buoy-outline"
-            colors={colors}
-          >
+          <SettingsSection title={t("main.help")} icon="help-buoy-outline" colors={colors}>
             <SettingsRow
               customIcon={
                 <MaterialCommunityIcons
@@ -152,69 +217,73 @@ export default function SettingsScreen({ navigation }: Props) {
                   color={colors.primary}
                 />
               }
-              title="Report a bug"
-              subtitle="Tell us what went wrong"
+              title={t("main.report")}
+              subtitle={t("main.reportSub")}
               onPress={() => navigation.navigate("ReportBug")}
               colors={colors}
             />
-
             <SettingsRow
               icon="chatbubble-ellipses-outline"
-              title="Send feedback"
-              subtitle="Share ideas to improve the app"
+              title={t("main.feedback")}
+              subtitle={t("main.feedbackSub")}
               onPress={() => navigation.navigate("Feedback")}
               colors={colors}
             />
-          </SettingsSection>
-
-          <SettingsSection
-            title="App"
-            icon="information-circle-outline"
-            colors={colors}
-          >
+            <SettingsRow
+              icon="diamond-outline"
+              title={t("main.plan")}
+              subtitle={t("main.planSub")}
+              badge={t("main.betaBadge")}
+              onPress={() => navigation.navigate("PlanAccess")}
+              colors={colors}
+            />
             <SettingsRow
               icon="information-circle-outline"
-              title="About / Version"
-              subtitle="App info and local-first details"
+              title={t("main.about")}
+              subtitle={t("main.aboutSub")}
               onPress={() => navigation.navigate("AppInfo")}
               colors={colors}
             />
           </SettingsSection>
+
+          <SettingsSection title={t("main.advanced")} icon="options-outline" colors={colors}>
+            <SettingsRow
+              icon="options-outline"
+              title={t("main.advancedFeatures")}
+              subtitle={
+                advancedMode
+                  ? t("main.advancedHide")
+                  : t("main.advancedShow")
+              }
+              badge={advancedMode ? t("main.on") : t("main.off")}
+              onPress={() => void setAdvancedMode(!advancedMode)}
+              colors={colors}
+            />
+
+            {/* Test data tools: only in development builds with Advanced on */}
+            {process.env.NODE_ENV !== "production" && advancedMode ? (
+              <>
+                <SettingsRow
+                  icon="flask-outline"
+                  title="Fill with dummy data"
+                  subtitle="Create 120 test contacts"
+                  badge="Dev"
+                  onPress={handleSeedDummyData}
+                  colors={colors}
+                />
+                <SettingsRow
+                  icon="trash-outline"
+                  title="Clear dummy data"
+                  subtitle="Remove only generated test data"
+                  onPress={handleClearDummyData}
+                  colors={colors}
+                />
+              </>
+            ) : null}
+          </SettingsSection>
         </ScrollView>
       </View>
     </Screen>
-  );
-}
-
-function SettingsHeader({ colors }: { colors: SettingsColors }) {
-  return (
-    <LinearGradient
-      colors={[colors.primary, colors.button] as [string, string]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.compactHeader}
-    >
-      <View style={styles.headerGlowOne} />
-      <View style={styles.headerGlowTwo} />
-
-      <View style={styles.headerRow}>
-        <View style={styles.headerIconBubble}>
-          <Ionicons name="settings-outline" size={23} color="#FFFFFF" />
-        </View>
-
-        <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>SETTINGS</Text>
-
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            Settings
-          </Text>
-
-          <Text style={styles.headerSubtitle} numberOfLines={2}>
-            Customize your app, privacy, reminders, and local data.
-          </Text>
-        </View>
-      </View>
-    </LinearGradient>
   );
 }
 
@@ -385,13 +454,21 @@ function withOpacity(hexColor?: string | null, opacityHex = "22") {
 /* styles */
 
 const styles = StyleSheet.create({
+  plainTitle: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: "900",
+    letterSpacing: -0.4,
+    marginBottom: 18,
+  },
+
   root: {
     flex: 1,
   },
 
   content: {
     paddingHorizontal: 14,
-    paddingTop: 18,
+    paddingTop: 38,
     paddingBottom: 34,
   },
 

@@ -1,3 +1,5 @@
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useMemo } from "react";
 import {
   ActivityIndicator,
@@ -66,7 +68,7 @@ function addDays(date: Date, days: number) {
 }
 
 function formatReadableDate(date: Date) {
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -77,10 +79,17 @@ function formatReadableDate(date: Date) {
 function contactFullName(contact?: Contact | null, fallback?: string) {
   const name = `${contact?.first_name || ""} ${contact?.last_name || ""}`.trim();
 
-  return name || fallback || "Contact";
+  return name || fallback || i18n.t("talks:quick.contact");
+}
+
+/** Translate a key from the "talks" namespace. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`talks:${key}`, options));
 }
 
 export default function QuickNoteScreen({ route, navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("talks");
   const { contactId, contactName } = route.params;
   const { settings } = useAppearance();
   const colors = useMemo(() => makeQuickNoteColors(settings), [settings]);
@@ -118,7 +127,7 @@ export default function QuickNoteScreen({ route, navigation }: Props) {
         }
       } catch (error) {
         console.log("Quick note contact load failed:", error);
-        Alert.alert("Quick note", "Could not load this contact.");
+        Alert.alert(tr("quick.title"), tr("quick.loadFailed"));
       } finally {
         if (active) {
           setLoading(false);
@@ -154,8 +163,8 @@ export default function QuickNoteScreen({ route, navigation }: Props) {
 
     if (!shouldSaveInteraction && !shouldSaveImportant && !shouldSaveAskNext) {
       Alert.alert(
-        "Nothing to save",
-        "Write at least one note, memory, or ask-next-time item."
+        tr("quick.nothing"),
+        tr("quick.nothingText")
       );
       return;
     }
@@ -205,17 +214,17 @@ export default function QuickNoteScreen({ route, navigation }: Props) {
         });
       }
 
-      Alert.alert("Saved", "Quick note saved to this profile.", [
+      Alert.alert(tr("quick.saved"), tr("quick.savedText"), [
         {
-          text: "OK",
+          text: i18n.t("common:common.ok"),
           onPress: () => navigation.goBack(),
         },
       ]);
     } catch (error: any) {
       console.log("Save quick note failed:", error);
       Alert.alert(
-        "Quick note",
-        error?.message || "Could not save this quick note."
+        tr("quick.title"),
+        error?.message || tr("quick.saveFailed")
       );
     } finally {
       setSaving(false);
@@ -229,7 +238,7 @@ export default function QuickNoteScreen({ route, navigation }: Props) {
           <ActivityIndicator color={colors.primary} />
 
           <Text style={[styles.loadingText, { color: colors.text }]}>
-            Loading quick note…
+            {tr("quick.loading")}
           </Text>
         </View>
       </Screen>
@@ -272,7 +281,7 @@ export default function QuickNoteScreen({ route, navigation }: Props) {
             >
               <SectionTitle
                 icon="calendar-outline"
-                title="When did this happen?"
+                title={tr("quick.when")}
                 colors={colors}
               />
 
@@ -302,7 +311,7 @@ export default function QuickNoteScreen({ route, navigation }: Props) {
 
                 <View style={styles.dateTextWrap}>
                   <Text style={[styles.dateLabel, { color: colors.text }]}>
-                    Interaction date
+                    {tr("quick.date")}
                   </Text>
 
                   <Text style={[styles.dateButtonText, { color: colors.title }]}>
@@ -341,7 +350,7 @@ export default function QuickNoteScreen({ route, navigation }: Props) {
                           { color: colors.buttonText },
                         ]}
                       >
-                        Done
+                        {tr("quick.done")}
                       </Text>
                     </TouchableOpacity>
                   ) : null}
@@ -354,9 +363,9 @@ export default function QuickNoteScreen({ route, navigation }: Props) {
               setEnabled={setSaveInteraction}
               icon="heart-outline"
               color={colors.danger}
-              title="Interaction history"
-              subtitle="Save what happened today."
-              placeholder="Example: Met today at coffee. She said she is moving to Lyon."
+              title={tr("quick.whatHappened")}
+              subtitle={tr("quick.whatHappenedSub")}
+              placeholder={tr("quick.whatHappenedPh")}
               value={interactionNote}
               setValue={setInteractionNote}
               colors={colors}
@@ -367,9 +376,9 @@ export default function QuickNoteScreen({ route, navigation }: Props) {
               setEnabled={setSaveImportant}
               icon="sparkles-outline"
               color={colors.purple}
-              title="Important memory"
-              subtitle="Something meaningful to remember."
-              placeholder="Example: She likes Italian food."
+              title={tr("quick.important")}
+              subtitle={tr("quick.importantSub")}
+              placeholder={tr("quick.importantPh")}
               value={importantMemory}
               setValue={setImportantMemory}
               colors={colors}
@@ -380,9 +389,9 @@ export default function QuickNoteScreen({ route, navigation }: Props) {
               setEnabled={setSaveAskNext}
               icon="chatbubble-ellipses-outline"
               color={colors.orange}
-              title="Ask next time"
-              subtitle="A thoughtful question for the next conversation."
-              placeholder="Example: Ask if she found her new apartment."
+              title={tr("quick.askNext")}
+              subtitle={tr("quick.askNextSub")}
+              placeholder={tr("quick.askNextPh")}
               value={askNextTime}
               setValue={setAskNextTime}
               colors={colors}
@@ -407,7 +416,7 @@ export default function QuickNoteScreen({ route, navigation }: Props) {
                     { color: colors.text },
                   ]}
                 >
-                  Cancel
+                  {i18n.t("common:common.cancel")}
                 </Text>
               </TouchableOpacity>
 
@@ -439,7 +448,7 @@ export default function QuickNoteScreen({ route, navigation }: Props) {
                         { color: colors.buttonText },
                       ]}
                     >
-                      Save note
+                      {tr("quick.save")}
                     </Text>
                   </>
                 )}
@@ -486,7 +495,7 @@ function CompactQuickNoteHeader({
 
         <View style={styles.headerPill}>
           <Ionicons name="flash-outline" size={14} color="#FFFFFF" />
-          <Text style={styles.headerPillText}>Quick note</Text>
+          <Text style={styles.headerPillText}>{tr("quick.title")}</Text>
         </View>
       </View>
 
@@ -500,14 +509,14 @@ function CompactQuickNoteHeader({
         )}
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>AFTER MEETING</Text>
+          <Text style={styles.headerEyebrow}>{tr("quick.eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
             {name}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={2}>
-            Capture what happened, what matters, and what to ask next.
+            {tr("quick.subtitle")}
           </Text>
         </View>
       </View>

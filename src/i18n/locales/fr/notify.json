@@ -1,0 +1,89 @@
+{
+  "someone": "Quelqu’un",
+  "channel": "Rappels sur tes proches",
+  "when": {
+    "today": "aujourd’hui",
+    "tomorrow": "demain",
+    "inDays": "dans {{count}} jours"
+  },
+  "birthday": {
+    "title": "🎂 Anniversaire de {{name}} {{when}}",
+    "bodyToday": "Envoie un petit message ou appelle.",
+    "bodySoon": "Prépare un message ou un cadeau."
+  },
+  "anniversary": {
+    "title": "💍 Anniversaire de couple de {{name}}",
+    "body": "Ouvre l’app et souviens-toi de ce moment."
+  },
+  "important": {
+    "title": "⭐ Date importante pour {{name}}",
+    "body": "Ouvre l’app pour te préparer."
+  },
+  "meeting": {
+    "title": "🤝 Prépare-toi à voir {{name}}",
+    "body": "Relis tes notes avant de te voir."
+  },
+  "holiday": {
+    "title": "🏝 Rappel pour {{name}}",
+    "body": "Tu as marqué ce moment comme important."
+  },
+  "checkIn": {
+    "title": "💬 C’est le moment de parler à {{name}}",
+    "body": "Envoie un message, appelle ou enregistre un échange."
+  },
+  "ask": {
+    "title": "❓ À demander à {{name}}",
+    "body": "Tu as noté quelque chose à demander la prochaine fois."
+  },
+  "test": {
+    "title": "Rappel test Birthdayly",
+    "body": "Tes rappels fonctionnent."
+  },
+  "generic": {
+    "title": "Rappel pour {{name}}",
+    "body": "Ouvre l’app pour le voir."
+  },
+  "rememberFor": "N’oublie pas ceci pour {{name}}",
+  "youHaveReminder": "Tu as un rappel.",
+  "reminder": "Rappel",
+  "buttons": {
+    "call": "Appeler",
+    "text": "Message",
+    "wished": "Souhaité ✓"
+  },
+  "samples": {
+    "birthday": "Anniversaire",
+    "anniversary": "Anniversaire de travail",
+    "important": "Rendez-vous important",
+    "meeting": "Café demain à 10:00",
+    "holiday": "Souhaiter de bonnes fêtes",
+    "event": "Dîner à 20:00",
+    "checkIn": "Tu voulais parler cette semaine.",
+    "ask": "Demander pour le nouveau travail.",
+    "generic": "Prendre des nouvelles"
+  },
+  "status": {
+    "on": "Les rappels sont activés sur ce téléphone.",
+    "offInApp": "Les rappels sont désactivés dans l’app.",
+    "noPermission": "Ce téléphone n’autorise pas les notifications de l’app.",
+    "denied": "Les notifications n’ont pas été autorisées. Autorise-les dans les réglages du téléphone.",
+    "enabled": "Les rappels sont activés."
+  },
+  "actions": {
+    "notFound": "Personne introuvable",
+    "notFoundText": "Cette personne a peut-être été supprimée.",
+    "noPhone": "Pas de numéro",
+    "noPhoneText": "{{name}} n’a pas de numéro enregistré.",
+    "notSaved": "Impossible d’enregistrer",
+    "notSavedText": "Ton souhait n’a pas été enregistré. Réessaie.",
+    "wished": "Souhait noté 🎉 Ajouté à son historique",
+    "happyBirthday": "Joyeux anniversaire {{name}} ! 🎂",
+    "happyAnniversary": "Joyeux anniversaire {{name}} ! 💍",
+    "wishedBirthday": "Souhaité un joyeux anniversaire 🎂",
+    "wishedAnniversary": "Souhaité un joyeux anniversaire 💍",
+    "wishedThem": "Souhaits envoyés",
+    "cantOpen": "Impossible d’ouvrir",
+    "cantOpenPhone": "Ce téléphone ne peut pas ouvrir l’app Téléphone.",
+    "cantOpenMessages": "Ce téléphone ne peut pas ouvrir l’app Messages."
+  }
+}

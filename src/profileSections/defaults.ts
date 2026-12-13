@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import {
   ContactProfileLayout,
   ContactProfileLayoutItem,
@@ -28,53 +29,93 @@ export const CONTACT_PROFILE_SECTION_META: Record<
   }
 > = {
   primary_actions: {
-    title: "Quick actions",
-    subtitle: "Fast actions for this person",
+    get title() {
+      return String(i18n.t("person:layout.sections.primary_actions.title"));
+    },
+    get subtitle() {
+      return String(i18n.t("person:layout.sections.primary_actions.subtitle"));
+    },
     icon: "flash-outline",
   },
   about: {
-    title: "About",
-    subtitle: "Basic personal details",
+    get title() {
+      return String(i18n.t("person:layout.sections.about.title"));
+    },
+    get subtitle() {
+      return String(i18n.t("person:layout.sections.about.subtitle"));
+    },
     icon: "person-outline",
   },
   ask_next_time: {
-    title: "Ask next time",
-    subtitle: "Thoughtful questions to remember",
+    get title() {
+      return String(i18n.t("person:layout.sections.ask_next_time.title"));
+    },
+    get subtitle() {
+      return String(i18n.t("person:layout.sections.ask_next_time.subtitle"));
+    },
     icon: "bulb-outline",
   },
   memory_hub: {
-    title: "Things to remember",
-    subtitle: "Important memories, notes, and asks",
+    get title() {
+      return String(i18n.t("person:layout.sections.memory_hub.title"));
+    },
+    get subtitle() {
+      return String(i18n.t("person:layout.sections.memory_hub.subtitle"));
+    },
     icon: "albums-outline",
   },
   custom_info: {
-    title: "Custom info",
-    subtitle: "Your own personal sections",
+    get title() {
+      return String(i18n.t("person:layout.sections.custom_info.title"));
+    },
+    get subtitle() {
+      return String(i18n.t("person:layout.sections.custom_info.subtitle"));
+    },
     icon: "construct-outline",
   },
   events: {
-    title: "Events & dates",
-    subtitle: "Birthdays, reminders, and important dates",
+    get title() {
+      return String(i18n.t("person:layout.sections.events.title"));
+    },
+    get subtitle() {
+      return String(i18n.t("person:layout.sections.events.subtitle"));
+    },
     icon: "calendar-outline",
   },
   recent_history: {
-    title: "Recent history",
-    subtitle: "Recent interactions with this person",
+    get title() {
+      return String(i18n.t("person:layout.sections.recent_history.title"));
+    },
+    get subtitle() {
+      return String(i18n.t("person:layout.sections.recent_history.subtitle"));
+    },
     icon: "time-outline",
   },
   relationship_health: {
-    title: "Relationship rhythm",
-    subtitle: "Check-in rhythm and connection strength",
+    get title() {
+      return String(i18n.t("person:layout.sections.relationship_health.title"));
+    },
+    get subtitle() {
+      return String(i18n.t("person:layout.sections.relationship_health.subtitle"));
+    },
     icon: "heart-outline",
   },
   life_circle: {
-    title: "Life circle",
-    subtitle: "People connected to this person",
+    get title() {
+      return String(i18n.t("person:layout.sections.life_circle.title"));
+    },
+    get subtitle() {
+      return String(i18n.t("person:layout.sections.life_circle.subtitle"));
+    },
     icon: "git-network-outline",
   },
   photo_albums: {
-    title: "Photo albums",
-    subtitle: "Shared memories and photos",
+    get title() {
+      return String(i18n.t("person:layout.sections.photo_albums.title"));
+    },
+    get subtitle() {
+      return String(i18n.t("person:layout.sections.photo_albums.subtitle"));
+    },
     icon: "images-outline",
   },
 };

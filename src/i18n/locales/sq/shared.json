@@ -1,0 +1,72 @@
+{
+  "eventTypes": {
+    "1": "Ditëlindje",
+    "2": "Përvjetor",
+    "3": "Datë e rëndësishme",
+    "4": "Takim",
+    "5": "Pushime",
+    "6": "Tjetër",
+    "fallback": "Datë"
+  },
+  "memoryTypes": {
+    "note": "Shënim",
+    "important": "E rëndësishme",
+    "ask_next_time": "Pyet herën tjetër",
+    "date": "Datë"
+  },
+  "interactionTypes": {
+    "call": "Telefonatë",
+    "inPerson": "Personalisht",
+    "message": "Mesazh",
+    "video": "Video",
+    "other": "Tjetër"
+  },
+  "auto": {
+    "birthdayOf": "Ditëlindja e {{name}}",
+    "checkInWith": "Fol me {{name}}",
+    "checkIn": "Fol me dikë",
+    "keepItUp": "Vazhdo kështu — fol me {{name}}.",
+    "thisPerson": "këtë person",
+    "person": "Person"
+  },
+  "errors": {
+    "noBirthday": "Ky person nuk ka ditëlindje.",
+    "writeWhat": "Shkruaj çfarë do të kujtosh.",
+    "futureDate": "Zgjidh një datë në të ardhmen.",
+    "validDate": "Shkruaj një datë të vlefshme.",
+    "negativeDays": "Ditët para nuk mund të jenë nën zero.",
+    "rhythm": "Zgjidh sa shpesh do të flasësh.",
+    "writeAsk": "Shkruaj çfarë do të pyesësh herën tjetër.",
+    "contactRequired": "Zgjidh një person.",
+    "dateRequired": "Zgjidh një datë.",
+    "eventNotFound": "Kjo datë nuk ekziston më.",
+    "sectionName": "Jepi një emër këtij seksioni.",
+    "oneField": "Shto të paktën një fushë.",
+    "sectionReload": "U ruajt, por nuk u shfaq. Hape sërish faqen.",
+    "sectionNotFound": "Ky seksion nuk ekziston më.",
+    "reminderNotFound": "Kjo kujtesë nuk ekziston më.",
+    "duration": "Kohëzgjatja duhet të jetë mbi 0 minuta.",
+    "futureTalk": "Një bisedë nuk mund të jetë në të ardhmen.",
+    "talkNotFound": "Kjo bisedë nuk ekziston më.",
+    "talkDate": "Zgjidh kur folët.",
+    "groupExists": "Ekziston tashmë një grup me këtë emër.",
+    "groupNotFound": "Ky grup nuk ekziston më.",
+    "tagExists": "Ekziston tashmë një etiketë me këtë emër.",
+    "tagNotFound": "Kjo etiketë nuk ekziston më.",
+    "firstName": "Duhet emri.",
+    "personNotFound": "Ky person nuk ekziston më.",
+    "memoryNotFound": "Ky kujtim nuk ekziston më.",
+    "memoryText": "Shkruaj fillimisht diçka.",
+    "albumNotFound": "Ky album nuk ekziston më.",
+    "albumTitle": "Jepi një emër albumit.",
+    "selfLink": "Një person nuk mund të lidhet me veten.",
+    "alreadyLinked": "Këta njerëz janë tashmë të lidhur.",
+    "storage": "Hapësira e aplikacionit nuk është e disponueshme.",
+    "photoPermission": "Qasja te fotot nuk u lejua. Mund ta lejosh te cilësimet e telefonit.",
+    "unknownPerson": "Person i panjohur"
+  },
+  "startup": {
+    "failed": "Të dhënat nuk u hapën",
+    "preparing": "Duke përgatitur të dhënat…"
+  }
+}
