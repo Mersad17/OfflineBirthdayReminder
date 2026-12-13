@@ -10,6 +10,9 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { createId } from "../lib/id";
+import { syncContactBirthdayEvent } from "../reminders/defaultReminders";
+import { syncReminderNotifications } from "../reminders/notificationSync";
+import { cancelCheckInReminder } from "../reminders/checkInReminderService";
 
 
 
@@ -877,6 +880,10 @@ export async function createContact(
 
   await replaceContactTags(contactId, payload);
 
+  if (row.birthday) {
+    await safeSyncBirthday(contactId);
+  }
+
   return fetchContactById(contactId);
 }
 
@@ -922,8 +929,17 @@ export async function updateContact(
     updateData.lastName = payload.last_name?.trim() || null;
   }
 
+  let birthdayChanged = false;
+
   if (payload.birthday !== undefined) {
     updateData.birthday = toDateOnly(payload.birthday);
+
+    const previous = await db
+      .select({ birthday: contact.birthday })
+      .from(contact)
+      .where(eq(contact.id, contactId))
+      .limit(1);
+    birthdayChanged = (previous[0]?.birthday ?? null) !== updateData.birthday;
   }
 
   if (payload.phone !== undefined) {
@@ -997,7 +1013,20 @@ export async function updateContact(
 
   await replaceContactTags(contactId, payload);
 
+  if (birthdayChanged) {
+    await safeSyncBirthday(contactId);
+  }
+
   return fetchContactById(contactId);
+}
+
+/** The contact is saved even if its birthday event can't be updated. */
+async function safeSyncBirthday(contactId: string) {
+  try {
+    await syncContactBirthdayEvent(contactId);
+  } catch (error) {
+    console.log("Birthday event update failed:", error);
+  }
 }
 
 export async function deleteContact(id: AppId | number) {
@@ -1016,6 +1045,10 @@ export async function deleteContact(id: AppId | number) {
         isNull(contact.deletedAt)
       )
     );
+
+  // Their reminders must stop too
+  await cancelCheckInReminder(contactId).catch(() => {});
+  await syncReminderNotifications();
 
   return {
     data: null,

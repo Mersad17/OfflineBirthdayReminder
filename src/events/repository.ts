@@ -26,11 +26,14 @@ import {
   UpdateEventPayload,
 } from "./types";
 import { createId } from "../lib/id";
+import { daysBetweenYMD, nextOccurrenceYMD, previousOccurrenceYMD } from "./occurrence";
 import { cancelLocalReminder } from "../notifications/localReminder";
 import { updateReminder } from "../reminders/repository";
 
 const LOCAL_USER_ID = "local";
 const PAGE_SIZE = 50;
+/** Yearly events celebrated within this many days show as "recently celebrated" */
+const RECENT_DAYS = 30;
 
 export type FetchEventsParams = {
   filter?: "upcoming" | "past" | "no_reminder";
@@ -181,7 +184,10 @@ function mapEventToApi(row: {
     ? `${row.contactRow.firstName} ${row.contactRow.lastName || ""}`.trim()
     : "";
 
-  const daysUntil = daysBetweenToday(row.event.startDate);
+  // Yearly events (birthdays...) count from their next date, not the original year
+  const nextOccurrence =
+    nextOccurrenceYMD(row.event.startDate, row.event.isRecurring) ?? row.event.startDate;
+  const daysUntil = daysBetweenToday(nextOccurrence);
 
   return {
     id: row.event.id,
@@ -215,8 +221,8 @@ function mapEventToApi(row: {
     has_reminder: false,
     reminder_count: 0,
 
-    next_occurrence: row.event.startDate,
-    month_label: getMonthLabel(row.event.startDate),
+    next_occurrence: nextOccurrence,
+    month_label: getMonthLabel(nextOccurrence),
     days_until: daysUntil,
     duration_minutes: getDurationMinutes({
       startDate: row.event.startDate,
@@ -227,10 +233,13 @@ function mapEventToApi(row: {
   };
 }
 
-function mapHomeEventToApi(row: {
-  event: typeof contactEvent.$inferSelect;
-  contactRow: typeof contact.$inferSelect;
-}): HomeEventDTO {
+function mapHomeEventToApi(
+  row: {
+    event: typeof contactEvent.$inferSelect;
+    contactRow: typeof contact.$inferSelect;
+  },
+  occurrence: string
+): HomeEventDTO {
   const contactName = `${row.contactRow.firstName} ${
     row.contactRow.lastName || ""
   }`.trim();
@@ -240,8 +249,8 @@ function mapHomeEventToApi(row: {
     contact_id: row.event.contactId,
     contact_name: contactName || "Unknown contact",
     type: row.event.type as EventTypeValue,
-    next_occurrence: row.event.startDate,
-    days_until: daysBetweenToday(row.event.startDate),
+    next_occurrence: occurrence,
+    days_until: daysBetweenToday(occurrence),
   };
 }
 
@@ -295,12 +304,24 @@ export async function fetchEvents(params?: FetchEventsParams) {
     conditions.push(inArray(contactEvent.type, type));
   }
 
+  // Yearly events always come back, so they are never "past".
+  // A multi-day event that started earlier but has not ended yet is upcoming.
   if (filter === "upcoming") {
-    conditions.push(gte(contactEvent.startDate, today));
+    conditions.push(
+      or(
+        eq(contactEvent.isRecurring, true),
+        gte(contactEvent.startDate, today),
+        gte(contactEvent.endDate, today)
+      ) as SQL
+    );
   }
 
   if (filter === "past") {
+    conditions.push(eq(contactEvent.isRecurring, false));
     conditions.push(lt(contactEvent.startDate, today));
+    conditions.push(
+      or(isNull(contactEvent.endDate), lt(contactEvent.endDate, today)) as SQL
+    );
   }
 
   if (filter === "no_reminder" || no_reminder) {
@@ -333,6 +354,23 @@ export async function fetchEvents(params?: FetchEventsParams) {
         : asc(contactEvent.startDate),
       asc(contactEvent.startTime)
     );
+
+  if (filter === "upcoming") {
+    // Soonest first, using the next date of yearly events
+    const nextOf = (row: (typeof rows)[number]) =>
+      row.event.isRecurring
+        ? nextOccurrenceYMD(row.event.startDate, true, today) ?? row.event.startDate
+        : row.event.startDate < today
+        ? today // multi-day event in progress
+        : row.event.startDate;
+
+    rows.sort((a, b) => {
+      const byDate = nextOf(a).localeCompare(nextOf(b));
+      return byDate !== 0
+        ? byDate
+        : (a.event.startTime ?? "").localeCompare(b.event.startTime ?? "");
+    });
+  }
 
   const start = (page - 1) * PAGE_SIZE;
   const pageRows = rows.slice(start, start + PAGE_SIZE);
@@ -599,36 +637,45 @@ export async function fetchHomeSummary(): Promise<HomeSummaryDTO> {
     isNull(contact.deletedAt)
   );
 
-  const todayRows = await db
+  // One query, then dates are computed here: a birthday saved as 1990-05-01
+  // must show up every year, which a SQL comparison on start_date can't do.
+  const rows = await db
     .select({
       event: contactEvent,
       contactRow: contact,
     })
     .from(contactEvent)
     .innerJoin(contact, eq(contactEvent.contactId, contact.id))
-    .where(and(baseConditions, eq(contactEvent.startDate, today)))
+    .where(baseConditions)
     .orderBy(asc(contactEvent.startTime));
 
-  const upcomingRows = await db
-    .select({
-      event: contactEvent,
-      contactRow: contact,
-    })
-    .from(contactEvent)
-    .innerJoin(contact, eq(contactEvent.contactId, contact.id))
-    .where(and(baseConditions, gte(contactEvent.startDate, today)))
-    .orderBy(asc(contactEvent.startDate), asc(contactEvent.startTime));
+  type Row = (typeof rows)[number];
+  const upcomingEntries: { row: Row; date: string }[] = [];
+  const recentEntries: { row: Row; date: string }[] = [];
 
-  const recentlyCelebratedRows = await db
-    .select({
-      event: contactEvent,
-      contactRow: contact,
-    })
-    .from(contactEvent)
-    .innerJoin(contact, eq(contactEvent.contactId, contact.id))
-    .where(and(baseConditions, lt(contactEvent.startDate, today)))
-    .orderBy(desc(contactEvent.startDate))
-    .limit(5);
+  for (const row of rows) {
+    const { startDate, isRecurring } = row.event;
+
+    if (isRecurring) {
+      const next = nextOccurrenceYMD(startDate, true, today);
+      if (next) upcomingEntries.push({ row, date: next });
+
+      const previous = previousOccurrenceYMD(startDate, today);
+      if (previous && daysBetweenYMD(previous, today) <= RECENT_DAYS) {
+        recentEntries.push({ row, date: previous });
+      }
+    } else if (startDate >= today) {
+      upcomingEntries.push({ row, date: startDate });
+    } else {
+      recentEntries.push({ row, date: startDate });
+    }
+  }
+
+  upcomingEntries.sort((a, b) => a.date.localeCompare(b.date));
+  recentEntries.sort((a, b) => b.date.localeCompare(a.date));
+
+  const toHome = (entry: { row: Row; date: string }) =>
+    mapHomeEventToApi(entry.row, entry.date);
 
   const activeContacts = await db
     .select()
@@ -640,10 +687,11 @@ export async function fetchHomeSummary(): Promise<HomeSummaryDTO> {
       )
     );
 
-  const todayItems = todayRows.map(mapHomeEventToApi);
-  const upcomingItems = upcomingRows.map(mapHomeEventToApi);
-  const recentlyCelebratedItems =
-    recentlyCelebratedRows.map(mapHomeEventToApi);
+  const todayItems = upcomingEntries
+    .filter((entry) => entry.date === today)
+    .map(toHome);
+  const upcomingItems = upcomingEntries.map(toHome);
+  const recentlyCelebratedItems = recentEntries.slice(0, 5).map(toHome);
 
   const upcomingWeekCount = upcomingItems.filter(
     (item) => item.days_until >= 0 && item.days_until <= 7

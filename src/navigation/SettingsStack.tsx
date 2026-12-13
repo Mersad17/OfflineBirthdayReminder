@@ -11,6 +11,8 @@ import ManageGroupsTagsScreen from "../screens/Settings/ManageGroupsTagsScreen";
 import BackupScreen from "../screens/Settings/BackupScreen";
 import LocalFirstScreen from "../screens/Settings/LocalFirstScreen";
 import PlanAccessScreen from "../screens/Settings/PlanAccessScreen";
+import DefaultRemindersScreen from "../screens/Settings/DefaultRemindersScreen";
+import ImportContactsScreen from "../screens/Contacts/ImportContactsScreen";
 export type SettingsStackParamsList ={
     SettingsHome: undefined;
     Profile:undefined;
@@ -25,6 +27,8 @@ export type SettingsStackParamsList ={
     Backup: undefined;
     LocalFirst: undefined;
       PlanAccess: undefined;
+    DefaultReminders: undefined;
+    ImportContacts: undefined;
 }
 
 const Stack = createNativeStackNavigator<SettingsStackParamsList>()
@@ -55,6 +59,8 @@ export default function SettingsStack(){
             <Stack.Screen name="PlanAccess" component={PlanAccessScreen} 
 />
             <Stack.Screen name="ManageGroupsTags" component={ManageGroupsTagsScreen}/> 
+            <Stack.Screen name="DefaultReminders" component={DefaultRemindersScreen} options={{ title: "Birthday reminders" }}/>
+            <Stack.Screen name="ImportContacts" component={ImportContactsScreen} options={{ title: "Import from phone" }}/>
         </Stack.Navigator>
     )
 }

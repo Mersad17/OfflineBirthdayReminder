@@ -94,14 +94,20 @@ export async function fetchCalendarItems({
 
   const items: CalendarItem[] = [];
 
+  // A contact's birthday also exists as a yearly "birthday" event (created
+  // automatically, or by a smart reminder): show it once, as the event.
+  const contactsWithBirthdayEvent = new Set(
+    events
+      .filter((row) => Number(row.event.type) === 1 && Boolean(row.event.isRecurring))
+      .map((row) => row.person.id)
+  );
+
   for (const person of contacts) {
     const contactName = getContactName(person);
 
-    const birthdayDate = getNextRecurringDateInRange(
-      person.birthday,
-      startDate,
-      endDate
-    );
+    const birthdayDate = contactsWithBirthdayEvent.has(person.id)
+      ? null
+      : getNextRecurringDateInRange(person.birthday, startDate, endDate);
 
     if (birthdayDate) {
       items.push({

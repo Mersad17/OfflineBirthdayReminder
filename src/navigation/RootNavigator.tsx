@@ -15,6 +15,7 @@ import { AccessProvider } from "../access/AccessContext";
 
 
 import { useNotificationTapNavigation } from "../notifications/notificationNavigation";
+import { useReminderSync } from "../reminders/useReminderSync";
 import { flushPendingNotificationNavigation, navigationRef } from "../notifications/navigationRef";
 
 export type RootStackParamList = {
@@ -58,6 +59,7 @@ function NavigationWithAppearance() {
   const { navTheme } = useNavigationAppearance();
 
   useNotificationTapNavigation();
+  useReminderSync();
 
   return (
     <NavigationContainer

@@ -14,9 +14,11 @@ import { AppId } from "../contacts/types";
 import AddSmartReminderScreen from "../screens/Reminders/AddSmartReminderScreen";
 import QuickNoteScreen from "../screens/Contacts/QuickNotesScreen";
 import AlbumDetailsScreen from "../screens/Albums/AlbumDetailsScreen";
+import ImportContactsScreen from "../screens/Contacts/ImportContactsScreen";
 export type ContactsStackParamList = {
   ContactsList: undefined;
   AddContact: undefined;
+  ImportContacts: undefined;
 
   EditContact: { contactId: AppId };
 
@@ -92,6 +94,7 @@ export default function ContactsStack() {
   >      
   <Stack.Screen name="ContactsList" component={ContactsScreen} options={{headerShown:false}} />
       <Stack.Screen name="AddContact" component={AddContactScreen} options={{ title: "Add Contact" }} />
+      <Stack.Screen name="ImportContacts" component={ImportContactsScreen} options={{ title: "Import from phone" }} />
       <Stack.Screen name="AddEvent" component={AddEventScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ContactDetail" component={ContactDetailScreen} options={{ title: "Contact" }} />
       <Stack.Screen name="EditContact" component={EditContactScreen} options={{title:"Edit Contact"}}/>

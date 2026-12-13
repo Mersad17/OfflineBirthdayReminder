@@ -20,11 +20,20 @@ const config: ExpoConfig = {
         backgroundColor: "#ffffff",
         imageWidth: 200
       }
+    ],
+    [
+      "expo-contacts",
+      {
+        contactsPermission:
+          "Birthdayly reads your contacts so you can choose people to import with their birthdays. They stay on this phone."
+      }
     ]
   ],
 
   android: {
     package: "com.mersadura.birthdayly",
+    // Contacts are only read, never written
+    blockedPermissions: ["android.permission.WRITE_CONTACTS"],
     adaptiveIcon: {
       foregroundImage: "./assets/icon.png",
       backgroundColor: "#FFFFFF"

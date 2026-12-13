@@ -25,6 +25,12 @@ export type ReminderNotificationArgs = {
   reminderId?: string | null;
   eventId?: string | null;
   contactId?: string | null;
+
+  /** Days between the notification and the event (0 = on the day). */
+  daysUntilEvent?: number | null;
+  eventType?: number | null;
+  /** Action buttons (Call / Text / Wished), see notifications/actions.ts */
+  categoryIdentifier?: string | null;
 };
 
 export type ScheduleReminderNotificationArgs = ReminderNotificationArgs & {
@@ -122,6 +128,32 @@ export async function scheduleReminderNotification(
   }
 }
 
+/**
+ * Schedules ready-made content at `sendAt`. Never asks for permission: the
+ * caller checks it first. Returns null if the date is past or scheduling fails.
+ */
+export async function scheduleNotificationContent(args: {
+  identifier: string;
+  content: Notifications.NotificationContentInput;
+  sendAt: Date;
+}): Promise<string | null> {
+  if (Number.isNaN(args.sendAt.getTime()) || args.sendAt.getTime() <= Date.now()) {
+    return null;
+  }
+
+  try {
+    await configureAndroidChannel();
+    return await Notifications.scheduleNotificationAsync({
+      identifier: args.identifier,
+      content: args.content,
+      trigger: buildDateTrigger(args.sendAt),
+    });
+  } catch (error) {
+    console.log("Schedule notification failed:", error);
+    return null;
+  }
+}
+
 export async function scheduleTestNotification(
   kind: ReminderNotificationKind = "test"
 ): Promise<string | null> {
@@ -210,12 +242,16 @@ export function buildReminderNotificationContent(
     contactName,
     eventTitle,
     message,
+    daysUntilEvent: args.daysUntilEvent ?? null,
   });
 
   return {
     title: limitText(copy.title, 70),
     body: limitText(copy.body, 140),
     sound: true,
+    ...(args.categoryIdentifier
+      ? { categoryIdentifier: args.categoryIdentifier }
+      : {}),
     data: {
       type: kind === "test" ? "test_notification" : "relationship_reminder",
       kind,
@@ -223,6 +259,7 @@ export function buildReminderNotificationContent(
       eventId: args.eventId ?? null,
       contactId: args.contactId ?? null,
       contactName,
+      eventType: args.eventType ?? null,
     },
   };
 }
@@ -362,15 +399,28 @@ function getNotificationCopy(args: {
   contactName: string;
   eventTitle: string;
   message: string;
+  daysUntilEvent?: number | null;
 }) {
   const name = args.contactName || "Someone";
+  const days = args.daysUntilEvent;
+  // "today" only when the reminder fires on the day itself
+  const when =
+    days === null || days === undefined || days <= 0
+      ? "today"
+      : days === 1
+      ? "tomorrow"
+      : `in ${days} days`;
   const title = args.eventTitle;
   const message = args.message;
 
   if (args.kind === "birthday") {
     return {
-      title: `🎂 ${name}’s birthday today`,
-      body: message || "Send a thoughtful message or open the app to prepare.",
+      title: `🎂 ${name}’s birthday ${when}`,
+      body:
+        message ||
+        (when === "today"
+          ? "Send a thoughtful message or open the app to prepare."
+          : "Plan a message or a gift so you're ready."),
     };
   }
 

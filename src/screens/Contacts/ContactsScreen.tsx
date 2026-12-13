@@ -339,6 +339,10 @@ export default function ContactsScreen({ navigation }: Props) {
     }
   }
 
+  function openImportContacts() {
+    navigation.navigate("ImportContacts");
+  }
+
   function openAddContact() {
     navigation.navigate("AddContact");
   }
@@ -405,6 +409,7 @@ export default function ContactsScreen({ navigation }: Props) {
                 count={contacts.length}
                 colors={colors}
                 onAdd={openAddContact}
+                onImport={openImportContacts}
               />
 
               <SearchBox
@@ -427,6 +432,7 @@ export default function ContactsScreen({ navigation }: Props) {
                 hasSearch={Boolean(debouncedSearch || selectedGroupId)}
                 colors={colors}
                 onAdd={openAddContact}
+                onImport={openImportContacts}
               />
             ) : null
           }
@@ -536,10 +542,12 @@ function ContactsHeader({
   count,
   colors,
   onAdd,
+  onImport,
 }: {
   count: number;
   colors: ContactListColors;
   onAdd: () => void;
+  onImport: () => void;
 }) {
   return (
     <LinearGradient
@@ -564,14 +572,26 @@ function ContactsHeader({
           </Text>
         </View>
 
-        <TouchableOpacity
-          style={styles.headerAddButton}
-          onPress={onAdd}
-          activeOpacity={0.88}
-        >
-          <Ionicons name="person-add-outline" size={17} color="#FFFFFF" />
-          <Text style={styles.headerAddText}>Add</Text>
-        </TouchableOpacity>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity
+            style={styles.headerAddButton}
+            onPress={onImport}
+            activeOpacity={0.88}
+            accessibilityLabel="Import contacts from your phone"
+          >
+            <Ionicons name="download-outline" size={17} color="#FFFFFF" />
+            <Text style={styles.headerAddText}>Import</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.headerAddButton}
+            onPress={onAdd}
+            activeOpacity={0.88}
+          >
+            <Ionicons name="person-add-outline" size={17} color="#FFFFFF" />
+            <Text style={styles.headerAddText}>Add</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </LinearGradient>
   );
@@ -713,10 +733,12 @@ function EmptyContactsState({
   hasSearch,
   colors,
   onAdd,
+  onImport,
 }: {
   hasSearch: boolean;
   colors: ContactListColors;
   onAdd: () => void;
+  onImport: () => void;
 }) {
   return (
     <View
@@ -760,6 +782,20 @@ function EmptyContactsState({
 
           <Text style={[styles.emptyButtonText, { color: colors.buttonText }]}>
             Add first contact
+          </Text>
+        </TouchableOpacity>
+      ) : null}
+
+      {!hasSearch ? (
+        <TouchableOpacity
+          style={[styles.emptyButton, styles.emptyImportButton, { borderColor: colors.button }]}
+          onPress={onImport}
+          activeOpacity={0.88}
+        >
+          <Ionicons name="download-outline" size={17} color={colors.button} />
+
+          <Text style={[styles.emptyButtonText, { color: colors.button }]}>
+            Import from phone
           </Text>
         </TouchableOpacity>
       ) : null}
@@ -872,6 +908,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+
+  headerButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
 
   headerAddButton: {
@@ -1126,6 +1168,11 @@ const styles = StyleSheet.create({
   emptyButtonText: {
     fontSize: 13,
     fontWeight: "900",
+  },
+
+  emptyImportButton: {
+    marginTop: 10,
+    borderWidth: 1,
   },
 
   skeletonBlock: {

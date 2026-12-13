@@ -1,4 +1,5 @@
 // src/screens/Settings/NotificationScreen.tsx
+import { syncReminderNotifications } from "../../reminders/notificationSync";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -135,9 +136,16 @@ export default function NotificationScreen({ navigation }: Props) {
 
         setEnabled(true);
 
+        // Turning off cancelled every scheduled notification: put them back
+        const synced = await syncReminderNotifications();
+
         Alert.alert(
           "Notifications",
-          "Local reminders are enabled on this device."
+          synced.scheduled + synced.kept > 0
+            ? `Local reminders are enabled on this device. ${
+                synced.scheduled + synced.kept
+              } upcoming reminder(s) scheduled.`
+            : "Local reminders are enabled on this device."
         );
 
         return;

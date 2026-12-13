@@ -3,12 +3,10 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { AppId } from "../contacts/types";
 import { db } from "../db/client";
 import { contact, contactEvent, reminder } from "../db/schema";
-import {
-  cancelLocalReminder,
-  scheduleLocalReminder,
-} from "../notifications/localReminder";
+import { cancelLocalReminder } from "../notifications/localReminder";
 import { REMINDER_STATUS, ReminderDTO } from "../events/types";
 import { createId } from "../lib/id";
+import { syncReminderNotifications } from "./notificationSync";
 
 export type ReminderWithContextDTO = ReminderDTO & {
   event_title: string;
@@ -253,26 +251,6 @@ async function safeCancelLocalReminder(notificationId?: string | null) {
   }
 }
 
-async function safeScheduleLocalReminder(args: {
-  reminderId: string;
-  eventId: string;
-  contactId: string;
-  contactName: string;
-  eventTitle: string;
-  eventType?: number | null;
-  message: string;
-  sendAt: Date | null;
-}) {
-  if (!args.sendAt) return null;
-
-  try {
-    return await scheduleLocalReminder(args);
-  } catch (error) {
-    console.log("Schedule local reminder failed, reminder still saved:", error);
-    return null;
-  }
-}
-
 export async function fetchReminders(): Promise<ReminderWithContextDTO[]> {
   const rows = await db
     .select({
@@ -302,7 +280,7 @@ export async function createReminder(
   const date = now();
   const reminderId = await createId();
 
-  const { event, contactRow } = await fetchEventWithContact(eventId);
+  const { event } = await fetchEventWithContact(eventId);
 
   const calculatedSendAt = calculateSendAt({
     eventRow: event,
@@ -335,32 +313,8 @@ export async function createReminder(
     deletedAt: null,
   });
 
-  const contactName = getContactName(contactRow);
-
-  const notificationId = isActive
-    ? await safeScheduleLocalReminder({
-        reminderId,
-        eventId: event.id,
-        contactId: event.contactId,
-        contactName,
-        eventTitle: event.title || "Reminder",
-        eventType: event.type,
-        message: contactName
-          ? `Remember this for ${contactName}`
-          : "You have a reminder.",
-        sendAt: calculatedSendAt,
-      })
-    : null;
-
-  if (notificationId) {
-    await db
-      .update(reminder)
-      .set({
-        notificationId,
-        updatedAt: now(),
-      })
-      .where(and(eq(reminder.id, reminderId), isNull(reminder.deletedAt)));
-  }
+  // Schedules the phone notification (and the next one of yearly events)
+  await syncReminderNotifications({ askPermission: isActive });
 
   return fetchReminderById(reminderId);
 }
@@ -384,7 +338,7 @@ export async function updateReminder(
   }
 
   const eventId = payload.event ?? oldReminder.eventId;
-  const { event, contactRow } = await fetchEventWithContact(eventId);
+  const { event } = await fetchEventWithContact(eventId);
 
   const mergedDaysBefore =
     payload.days_before !== undefined
@@ -464,32 +418,7 @@ const mergedTimeOfDay =
 
   await safeCancelLocalReminder(oldReminder.notificationId);
 
-  const contactName = getContactName(contactRow);
-
-  const newNotificationId = mergedIsActive
-    ? await safeScheduleLocalReminder({
-        reminderId,
-        eventId: event.id,
-        contactId: event.contactId,
-        contactName,
-        eventTitle: event.title || "Reminder",
-        eventType: event.type,
-        message: contactName
-          ? `Remember this for ${contactName}`
-          : "You have a reminder.",
-        sendAt: calculatedSendAt,
-      })
-    : null;
-
-  if (newNotificationId) {
-    await db
-      .update(reminder)
-      .set({
-        notificationId: newNotificationId,
-        updatedAt: now(),
-      })
-      .where(and(eq(reminder.id, reminderId), isNull(reminder.deletedAt)));
-  }
+  await syncReminderNotifications({ askPermission: mergedIsActive });
 
   return fetchReminderById(reminderId);
 }

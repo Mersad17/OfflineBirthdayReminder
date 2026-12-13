@@ -168,6 +168,13 @@ export default function SettingsScreen({ navigation }: Props) {
               onPress={() => navigation.navigate("ManageGroupsTags")}
               colors={colors}
             />
+            <SettingsRow
+              icon="download-outline"
+              title="Import from phone"
+              subtitle="Add people and birthdays from your contacts"
+              onPress={() => navigation.navigate("ImportContacts")}
+              colors={colors}
+            />
           </SettingsSection>
 
           <SettingsSection
@@ -180,6 +187,13 @@ export default function SettingsScreen({ navigation }: Props) {
               title="Notification settings"
               subtitle="Permissions and test notifications"
               onPress={() => navigation.navigate("Notifications")}
+              colors={colors}
+            />
+            <SettingsRow
+              icon="gift-outline"
+              title="Birthday reminders"
+              subtitle="When birthdays remind you by default"
+              onPress={() => navigation.navigate("DefaultReminders")}
               colors={colors}
             />
           </SettingsSection>
