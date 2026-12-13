@@ -62,7 +62,9 @@
     "advancedHide": "Touche pour masquer albums, cercle de vie, infos personnalisées et mises en page",
     "advancedShow": "Touche pour afficher albums, cercle de vie, infos personnalisées et mises en page",
     "on": "Activé",
-    "off": "Désactivé"
+    "off": "Désactivé",
+    "welcome": "Visite de bienvenue",
+    "welcomeSub": "Revoir les premières étapes"
   },
   "notifications": {
     "kinds": {

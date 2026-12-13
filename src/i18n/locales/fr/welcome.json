@@ -1,0 +1,44 @@
+{
+  "back": "Retour",
+  "skipAll": "Passer",
+  "start": "Commencer",
+  "next": "Suivant",
+  "skip": "Pas maintenant",
+  "finish": "Terminer",
+  "hello": {
+    "title": "Reste proche de tes proches",
+    "text": "Birthdayly t’aide à te souvenir des anniversaires et à garder le contact avec ceux qui comptent.",
+    "point1": "Ne rate plus aucun anniversaire",
+    "point2": "Un petit rappel quand ça fait longtemps",
+    "point3": "Tout reste sur ton téléphone",
+    "language": "Langue"
+  },
+  "people": {
+    "title": "Ajoute tes proches",
+    "text": "Commence par les personnes qui comptent. Tu pourras en ajouter à tout moment.",
+    "import": "Importer du téléphone",
+    "importText": "Choisis dans tes contacts, anniversaires compris",
+    "add": "Ajouter quelqu’un à la main",
+    "addText": "Saisis un nom et un anniversaire",
+    "count_one": "1 personne ajoutée",
+    "count_other": "{{count}} personnes ajoutées"
+  },
+  "reminders": {
+    "title": "Ne rate aucun anniversaire",
+    "text": "Active les rappels et l’app te préviendra des anniversaires et du moment de donner des nouvelles.",
+    "turnOn": "Activer les rappels",
+    "on": "Les rappels sont activés",
+    "denied": "Les notifications ne sont pas autorisées. Tu pourras les activer plus tard dans les Réglages."
+  },
+  "close": {
+    "title": "De qui veux-tu rester proche ?",
+    "text": "Touche les personnes avec qui tu veux garder le contact. L’app te rappellera quand donner des nouvelles.",
+    "empty": "Une fois tes proches ajoutés, tu pourras choisir depuis leur page.",
+    "how": "À quelle fréquence ?",
+    "every7": "Chaque semaine",
+    "every14": "Toutes les 2 semaines",
+    "every30": "Chaque mois",
+    "finishCount_one": "Terminer · 1 personne",
+    "finishCount_other": "Terminer · {{count}} personnes"
+  }
+}

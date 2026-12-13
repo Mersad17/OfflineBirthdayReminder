@@ -1,0 +1,44 @@
+{
+  "back": "Mbrapa",
+  "skipAll": "Kalo",
+  "start": "Fillo",
+  "next": "Vazhdo",
+  "skip": "Jo tani",
+  "finish": "Mbaro",
+  "hello": {
+    "title": "Qëndro afër njerëzve të tu",
+    "text": "Birthdayly të ndihmon të kujtosh ditëlindjet dhe të mbash lidhje me njerëzit që kanë rëndësi.",
+    "point1": "Mos humb më asnjë ditëlindje",
+    "point2": "Merr një kujtesë kur ka kaluar kohë",
+    "point3": "Gjithçka mbetet në telefonin tënd",
+    "language": "Gjuha"
+  },
+  "people": {
+    "title": "Shto njerëzit e tu",
+    "text": "Fillo me njerëzit që do. Mund të shtosh të tjerë kur të duash.",
+    "import": "Importo nga telefoni",
+    "importText": "Zgjidh nga kontaktet, bashkë me ditëlindjet",
+    "add": "Shto dikë me dorë",
+    "addText": "Shkruaj një emër dhe një ditëlindje",
+    "count_one": "1 person i shtuar",
+    "count_other": "{{count}} njerëz të shtuar"
+  },
+  "reminders": {
+    "title": "Mos humb asnjë ditëlindje",
+    "text": "Aktivizo kujtesat dhe aplikacioni do të të njoftojë për ditëlindjet dhe kur është koha të lidhesh.",
+    "turnOn": "Aktivizo kujtesat",
+    "on": "Kujtesat janë aktive",
+    "denied": "Njoftimet nuk lejohen. Mund t’i aktivizosh më vonë te Cilësimet."
+  },
+  "close": {
+    "title": "Me kë do të qëndrosh afër?",
+    "text": "Prek njerëzit me të cilët do të mbash lidhje. Aplikacioni do të të kujtojë kur të lidhesh.",
+    "empty": "Pasi të shtosh njerëz, mund ta zgjedhësh nga faqja e tyre.",
+    "how": "Sa shpesh?",
+    "every7": "Çdo javë",
+    "every14": "Çdo 2 javë",
+    "every30": "Çdo muaj",
+    "finishCount_one": "Mbaro · 1 person",
+    "finishCount_other": "Mbaro · {{count}} njerëz"
+  }
+}

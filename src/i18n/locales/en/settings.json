@@ -62,7 +62,9 @@
     "advancedHide": "Tap to hide albums, life circle, custom info and layouts",
     "advancedShow": "Tap to show albums, life circle, custom info and layouts",
     "on": "On",
-    "off": "Off"
+    "off": "Off",
+    "welcome": "Welcome tour",
+    "welcomeSub": "See the first steps again"
   },
   "notifications": {
     "kinds": {

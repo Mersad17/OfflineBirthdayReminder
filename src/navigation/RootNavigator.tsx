@@ -1,6 +1,6 @@
 // src/navigation/RootNavigator.tsx
 import { useTranslation } from "react-i18next";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
@@ -8,6 +8,9 @@ import AppTabs from "./AppTabs";
 import AddContactScreen from "../screens/Contacts/AddContactScreen";
 import AddEventScreen from "../screens/Events/AddEventScreen";
 import AddSmartReminderScreen from "../screens/Reminders/AddSmartReminderScreen";
+import ImportContactsScreen from "../screens/Contacts/ImportContactsScreen";
+import WelcomeScreen from "../screens/Welcome/WelcomeScreen";
+import { needsOnboarding } from "../settings/onboarding";
 
 import { AppearanceProvider } from "../appearance/AppearanceContext";
 import { useNavigationAppearance } from "../appearance/useNavigationAppearance";
@@ -21,6 +24,10 @@ import { flushPendingNotificationNavigation, navigationRef } from "../notificati
 
 export type RootStackParamList = {
   MainTabs: undefined;
+
+  /** First-run welcome flow (also reachable from Settings) */
+  Welcome: undefined;
+  WelcomeImport: undefined;
 
   GlobalAddContact: undefined;
 
@@ -63,17 +70,44 @@ function NavigationWithAppearance() {
   useNotificationTapNavigation();
   useReminderSync();
 
+  // Decide once on start: first-time users begin with the welcome flow
+  const [startRoute, setStartRoute] = useState<"MainTabs" | "Welcome" | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void needsOnboarding().then((needed) => {
+      if (!cancelled) setStartRoute(needed ? "Welcome" : "MainTabs");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!startRoute) return null;
+
   return (
     <NavigationContainer
       ref={navigationRef}
       theme={navTheme}
       onReady={flushPendingNotificationNavigation}
     >
-      <Stack.Navigator>
+      <Stack.Navigator initialRouteName={startRoute}>
         <Stack.Screen
           name="MainTabs"
           component={AppTabs}
           options={{ headerShown: false }}
+        />
+
+        <Stack.Screen
+          name="Welcome"
+          component={WelcomeScreen}
+          options={{ headerShown: false, gestureEnabled: false }}
+        />
+
+        <Stack.Screen
+          name="WelcomeImport"
+          component={ImportContactsScreen as any}
+          options={{ title: t("titles.importPhone") }}
         />
 
         <Stack.Screen
