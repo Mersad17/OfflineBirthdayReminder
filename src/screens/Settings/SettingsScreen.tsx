@@ -10,7 +10,6 @@ import {
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 
 import { SettingsStackParamsList } from "../../navigation/SettingsStack";
 import { useAppearance } from "../../appearance/AppearanceContext";
@@ -134,42 +133,11 @@ export default function SettingsScreen({ navigation }: Props) {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
         >
-          <SettingsHeader colors={colors} />
+          <Text style={[styles.plainTitle, { color: colors.title }]}>
+            Settings
+          </Text>
 
-          <SettingsSection
-            title="Appearance"
-            icon="color-palette-outline"
-            colors={colors}
-          >
-            <SettingsRow
-              icon="color-palette-outline"
-              title="Theme, colors & background"
-              subtitle="Customize how your app feels"
-              onPress={() => navigation.navigate("Appearance")}
-              colors={colors}
-            />
-
-            <SettingsRow
-              icon="language-outline"
-              title="Language"
-              subtitle="Choose your preferred language"
-              onPress={() => navigation.navigate("Language")}
-              colors={colors}
-            />
-          </SettingsSection>
-
-          <SettingsSection
-            title="Organization"
-            icon="pricetags-outline"
-            colors={colors}
-          >
-            <SettingsRow
-              icon="pricetags-outline"
-              title="Groups & Tags"
-              subtitle="Manage custom groups, colors, and tags"
-              onPress={() => navigation.navigate("ManageGroupsTags")}
-              colors={colors}
-            />
+          <SettingsSection title="Your people" icon="people-outline" colors={colors}>
             <SettingsRow
               icon="download-outline"
               title="Import from phone"
@@ -177,66 +145,106 @@ export default function SettingsScreen({ navigation }: Props) {
               onPress={() => navigation.navigate("ImportContacts")}
               colors={colors}
             />
+            <SettingsRow
+              icon="pricetags-outline"
+              title="Groups & tags"
+              subtitle="Sort people into family, friends, work…"
+              onPress={() => navigation.navigate("ManageGroupsTags")}
+              colors={colors}
+            />
           </SettingsSection>
 
-          <SettingsSection
-            title="Notifications"
-            icon="notifications-outline"
-            colors={colors}
-          >
+          <SettingsSection title="Reminders" icon="notifications-outline" colors={colors}>
             <SettingsRow
               icon="notifications-outline"
-              title="Notification settings"
-              subtitle="Permissions and test notifications"
+              title="Notifications"
+              subtitle="Turn them on and send a test"
               onPress={() => navigation.navigate("Notifications")}
               colors={colors}
             />
             <SettingsRow
               icon="gift-outline"
               title="Birthday reminders"
-              subtitle="When birthdays remind you by default"
+              subtitle="How early you get reminded"
               onPress={() => navigation.navigate("DefaultReminders")}
               colors={colors}
             />
           </SettingsSection>
 
-          <SettingsSection
-            title="Privacy & data"
-            icon="shield-checkmark-outline"
-            colors={colors}
-          >
-            
+          <SettingsSection title="Look & language" icon="color-palette-outline" colors={colors}>
+            <SettingsRow
+              icon="color-palette-outline"
+              title="Theme & colors"
+              subtitle="Change how the app looks"
+              onPress={() => navigation.navigate("Appearance")}
+              colors={colors}
+            />
+            <SettingsRow
+              icon="language-outline"
+              title="Language"
+              subtitle="English, Français, Shqip"
+              onPress={() => navigation.navigate("Language")}
+              colors={colors}
+            />
+          </SettingsSection>
+
+          <SettingsSection title="Your data" icon="shield-checkmark-outline" colors={colors}>
             <SettingsRow
               icon="cloud-upload-outline"
               title="Backup & restore"
-              subtitle="Export or import your local data"
+              subtitle="Save a copy of your data, or bring one back"
               onPress={() => navigation.navigate("Backup")}
               colors={colors}
             />
-
             <SettingsRow
               icon="phone-portrait-outline"
-              title="Local-first mode"
-              subtitle="Your data is stored on this device"
+              title="Privacy"
+              subtitle="Everything stays on this phone"
               badge="Private"
               onPress={() => navigation.navigate("LocalFirst")}
               colors={colors}
             />
-            <SettingsRow
-        icon="diamond-outline"
-        title="Plan & Access"
-        subtitle="Beta access, future plans, and limits"
-        badge="Beta"
-        onPress={() => navigation.navigate("PlanAccess")}
-        colors={colors}
-      />
           </SettingsSection>
 
-          <SettingsSection
-            title="Advanced"
-            icon="options-outline"
-            colors={colors}
-          >
+          <SettingsSection title="Help & about" icon="help-buoy-outline" colors={colors}>
+            <SettingsRow
+              customIcon={
+                <MaterialCommunityIcons
+                  name="bug-outline"
+                  size={20}
+                  color={colors.primary}
+                />
+              }
+              title="Report a problem"
+              subtitle="Tell us what went wrong"
+              onPress={() => navigation.navigate("ReportBug")}
+              colors={colors}
+            />
+            <SettingsRow
+              icon="chatbubble-ellipses-outline"
+              title="Send feedback"
+              subtitle="Ideas to make the app better"
+              onPress={() => navigation.navigate("Feedback")}
+              colors={colors}
+            />
+            <SettingsRow
+              icon="diamond-outline"
+              title="Your plan"
+              subtitle="What's included and contact limits"
+              badge="Beta"
+              onPress={() => navigation.navigate("PlanAccess")}
+              colors={colors}
+            />
+            <SettingsRow
+              icon="information-circle-outline"
+              title="About this app"
+              subtitle="Version and app info"
+              onPress={() => navigation.navigate("AppInfo")}
+              colors={colors}
+            />
+          </SettingsSection>
+
+          <SettingsSection title="Advanced" icon="options-outline" colors={colors}>
             <SettingsRow
               icon="options-outline"
               title="Advanced features"
@@ -249,107 +257,31 @@ export default function SettingsScreen({ navigation }: Props) {
               onPress={() => void setAdvancedMode(!advancedMode)}
               colors={colors}
             />
-          </SettingsSection>
-{process.env.NODE_ENV !== "production" ? (
-  <SettingsSection
-    title="Developer"
-    icon="construct-outline"
-    colors={colors}
-  >
-    <SettingsRow
-      icon="flask-outline"
-      title="Fill with dummy data"
-      subtitle="Create 120 contacts, reminders, memories, albums, and relationships"
-      badge="Dev"
-      onPress={handleSeedDummyData}
-      colors={colors}
-    />
 
-    <SettingsRow
-      icon="trash-outline"
-      title="Clear dummy data"
-      subtitle="Remove only generated test data"
-      onPress={handleClearDummyData}
-      colors={colors}
-    />
-  </SettingsSection>
-) : null}
-          <SettingsSection
-            title="Support"
-            icon="help-buoy-outline"
-            colors={colors}
-          >
-            <SettingsRow
-              customIcon={
-                <MaterialCommunityIcons
-                  name="bug-outline"
-                  size={20}
-                  color={colors.primary}
+            {/* Test data tools: only in development builds with Advanced on */}
+            {process.env.NODE_ENV !== "production" && advancedMode ? (
+              <>
+                <SettingsRow
+                  icon="flask-outline"
+                  title="Fill with dummy data"
+                  subtitle="Create 120 test contacts"
+                  badge="Dev"
+                  onPress={handleSeedDummyData}
+                  colors={colors}
                 />
-              }
-              title="Report a bug"
-              subtitle="Tell us what went wrong"
-              onPress={() => navigation.navigate("ReportBug")}
-              colors={colors}
-            />
-
-            <SettingsRow
-              icon="chatbubble-ellipses-outline"
-              title="Send feedback"
-              subtitle="Share ideas to improve the app"
-              onPress={() => navigation.navigate("Feedback")}
-              colors={colors}
-            />
-          </SettingsSection>
-
-          <SettingsSection
-            title="App"
-            icon="information-circle-outline"
-            colors={colors}
-          >
-            <SettingsRow
-              icon="information-circle-outline"
-              title="About / Version"
-              subtitle="App info and local-first details"
-              onPress={() => navigation.navigate("AppInfo")}
-              colors={colors}
-            />
+                <SettingsRow
+                  icon="trash-outline"
+                  title="Clear dummy data"
+                  subtitle="Remove only generated test data"
+                  onPress={handleClearDummyData}
+                  colors={colors}
+                />
+              </>
+            ) : null}
           </SettingsSection>
         </ScrollView>
       </View>
     </Screen>
-  );
-}
-
-function SettingsHeader({ colors }: { colors: SettingsColors }) {
-  return (
-    <LinearGradient
-      colors={[colors.primary, colors.button] as [string, string]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.compactHeader}
-    >
-      <View style={styles.headerGlowOne} />
-      <View style={styles.headerGlowTwo} />
-
-      <View style={styles.headerRow}>
-        <View style={styles.headerIconBubble}>
-          <Ionicons name="settings-outline" size={23} color="#FFFFFF" />
-        </View>
-
-        <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>SETTINGS</Text>
-
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            Settings
-          </Text>
-
-          <Text style={styles.headerSubtitle} numberOfLines={2}>
-            Customize your app, privacy, reminders, and local data.
-          </Text>
-        </View>
-      </View>
-    </LinearGradient>
   );
 }
 
@@ -520,13 +452,21 @@ function withOpacity(hexColor?: string | null, opacityHex = "22") {
 /* styles */
 
 const styles = StyleSheet.create({
+  plainTitle: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: "900",
+    letterSpacing: -0.4,
+    marginBottom: 18,
+  },
+
   root: {
     flex: 1,
   },
 
   content: {
     paddingHorizontal: 14,
-    paddingTop: 18,
+    paddingTop: 38,
     paddingBottom: 34,
   },
 
