@@ -45,7 +45,7 @@ Builds for testers and the stores go through EAS (`eas.json`): `development`, `p
 ```
 index.ts            Entry point (also turns off console.log in release builds)
 App.tsx             Providers: safe area → toast → language → DB migrations → navigation
-app.config.ts       Expo config (this file wins over app.json)
+app.config.ts       Expo config (the only one: there is no app.json)
 
 src/
   db/               SQLite connection, Drizzle schema, generated migrations
