@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
@@ -64,7 +65,7 @@ export async function configureAndroidChannel() {
   if (Platform.OS !== "android") return;
 
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
-    name: "Relationship reminders",
+    name: String(i18n.t("notify:channel")),
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: "#FFFFFF",
@@ -293,63 +294,63 @@ export function getTestNotificationArgs(
       return {
         kind,
         contactName: "Sarah",
-        eventTitle: "Birthday",
+        eventTitle: String(i18n.t("notify:samples.birthday")),
       };
 
     case "anniversary":
       return {
         kind,
         contactName: "Emma",
-        eventTitle: "Work anniversary",
+        eventTitle: String(i18n.t("notify:samples.anniversary")),
       };
 
     case "important_date":
       return {
         kind,
         contactName: "Arben",
-        eventTitle: "Important appointment",
+        eventTitle: String(i18n.t("notify:samples.important")),
       };
 
     case "meeting":
       return {
         kind,
         contactName: "Maria",
-        eventTitle: "Coffee tomorrow at 10:00",
+        eventTitle: String(i18n.t("notify:samples.meeting")),
       };
 
     case "holiday":
       return {
         kind,
         contactName: "Luan",
-        eventTitle: "Wish a happy holiday",
+        eventTitle: String(i18n.t("notify:samples.holiday")),
       };
 
     case "event":
       return {
         kind,
         contactName: "Alex",
-        eventTitle: "Dinner at 20:00",
+        eventTitle: String(i18n.t("notify:samples.event")),
       };
 
     case "check_in":
       return {
         kind,
         contactName: "John",
-        message: "You planned to check in this week.",
+        message: String(i18n.t("notify:samples.checkIn")),
       };
 
     case "ask_next_time":
       return {
         kind,
         contactName: "Sarah",
-        message: "Ask about her new job.",
+        message: String(i18n.t("notify:samples.ask")),
       };
 
     case "generic":
       return {
         kind,
         contactName: "Daniel",
-        eventTitle: "Follow up reminder",
+        eventTitle: String(i18n.t("notify:samples.generic")),
       };
 
     case "test":
@@ -401,88 +402,84 @@ function getNotificationCopy(args: {
   message: string;
   daysUntilEvent?: number | null;
 }) {
-  const name = args.contactName || "Someone";
+  const name = args.contactName || String(i18n.t("notify:someone"));
   const days = args.daysUntilEvent;
   // "today" only when the reminder fires on the day itself
-  const when =
-    days === null || days === undefined || days <= 0
-      ? "today"
-      : days === 1
-      ? "tomorrow"
-      : `in ${days} days`;
+  const isToday = days === null || days === undefined || days <= 0;
+  const when = isToday
+    ? String(i18n.t("notify:when.today"))
+    : days === 1
+    ? String(i18n.t("notify:when.tomorrow"))
+    : String(i18n.t("notify:when.inDays", { count: days }));
   const title = args.eventTitle;
   const message = args.message;
 
   if (args.kind === "birthday") {
     return {
-      title: `🎂 ${name}’s birthday ${when}`,
-      body:
-        message ||
-        (when === "today"
-          ? "Send a thoughtful message or open the app to prepare."
-          : "Plan a message or a gift so you're ready."),
+      title: String(i18n.t("notify:birthday.title", { name, when })),
+      body: message || (isToday ? String(i18n.t("notify:birthday.bodyToday")) : String(i18n.t("notify:birthday.bodySoon"))),
     };
   }
 
   if (args.kind === "anniversary") {
     return {
-      title: `💍 Important anniversary for ${name}`,
-      body: message || title || "Open the app and remember this moment.",
+      title: String(i18n.t("notify:anniversary.title", { name })),
+      body: message || title || String(i18n.t("notify:anniversary.body")),
     };
   }
 
   if (args.kind === "important_date") {
     return {
-      title: `⭐ Important date for ${name}`,
-      body: message || title || "Open the app and prepare a thoughtful action.",
+      title: String(i18n.t("notify:important.title", { name })),
+      body: message || title || String(i18n.t("notify:important.body")),
     };
   }
 
   if (args.kind === "meeting") {
     return {
-      title: `🤝 Prepare for ${name}`,
-      body: message || title || "Review your notes before the meeting.",
+      title: String(i18n.t("notify:meeting.title", { name })),
+      body: message || title || String(i18n.t("notify:meeting.body")),
     };
   }
 
   if (args.kind === "holiday") {
     return {
-      title: `🏝 Reminder for ${name}`,
-      body: message || title || "You saved this moment as important.",
+      title: String(i18n.t("notify:holiday.title", { name })),
+      body: message || title || String(i18n.t("notify:holiday.body")),
     };
   }
 
   if (args.kind === "check_in") {
     return {
-      title: `💬 Time to check in with ${name}`,
-      body: message || "Send a message, call, or log a quick interaction.",
+      title: String(i18n.t("notify:checkIn.title", { name })),
+      body: message || String(i18n.t("notify:checkIn.body")),
     };
   }
 
   if (args.kind === "ask_next_time") {
     return {
-      title: `❓ Ask ${name} next time`,
-      body: message || "You saved something to ask in your next conversation.",
+      title: String(i18n.t("notify:ask.title", { name })),
+      body: message || String(i18n.t("notify:ask.body")),
     };
   }
 
   if (args.kind === "test") {
     return {
-      title: "Birthdayly test reminder",
-      body: "Your local reminders are working.",
+      title: String(i18n.t("notify:test.title")),
+      body: String(i18n.t("notify:test.body")),
     };
   }
 
   return {
-    title: `Reminder for ${name}`,
-    body: message || title || "Open the app and take action.",
+    title: String(i18n.t("notify:generic.title", { name })),
+    body: message || title || String(i18n.t("notify:generic.body")),
   };
 }
 
 function cleanName(value?: string | null) {
   const clean = cleanText(value);
 
-  return clean || "Someone";
+  return clean || String(i18n.t("notify:someone"));
 }
 
 function cleanText(value?: string | null) {

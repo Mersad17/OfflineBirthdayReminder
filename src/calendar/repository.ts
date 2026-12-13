@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { and, asc, eq, gte, isNull, lte, or } from "drizzle-orm";
 
 import { db } from "../db/client";
@@ -118,8 +119,8 @@ export async function fetchCalendarItems({
         contactId: person.id,
         contactName,
         contactPhotoUri: person.photoUri,
-        title: `${contactName}'s Birthday`,
-        subtitle: "Celebrate their special day",
+        title: String(i18n.t("calendar:items.birthdayTitle", { name: contactName })),
+        subtitle: String(i18n.t("calendar:items.birthdaySub")),
         date: birthdayDate,
         time: null,
       });
@@ -134,7 +135,7 @@ export async function fetchCalendarItems({
         contactId: person.id,
         contactName,
         contactPhotoUri: person.photoUri,
-        title: `Reach out to ${contactName}`,
+        title: String(i18n.t("calendar:items.reachOut", { name: contactName })),
         subtitle: buildCheckInSubtitle(person.talkEveryDays),
         date: person.talkNextAt,
         time: null,
@@ -194,7 +195,7 @@ export async function fetchCalendarItems({
       contactName: getContactName(row.person),
       contactPhotoUri: row.person.photoUri,
       title: row.event.title,
-      subtitle: `Reminder for ${getContactName(row.person)}`,
+      subtitle: String(i18n.t("calendar:items.reminderFor", { name: getContactName(row.person) })),
       date: reminderDate,
       time: toHHMM(sendDate),
       reminderId: row.reminder.id,
@@ -217,8 +218,8 @@ export async function fetchCalendarItems({
       contactName,
       contactPhotoUri: row.person.photoUri,
       title: isAskNext
-        ? `Ask ${contactName} next time`
-        : `Memory with ${contactName}`,
+        ? String(i18n.t("calendar:items.askNext", { name: contactName }))
+        : String(i18n.t("calendar:items.memoryWith", { name: contactName })),
       subtitle: row.memory.text,
       date: row.memory.date,
       time: null,
@@ -399,17 +400,17 @@ function getContactName(person: {
   firstName: string;
   lastName?: string | null;
 }) {
-  return `${person.firstName ?? ""} ${person.lastName ?? ""}`.trim() || "Unknown";
+  return `${person.firstName ?? ""} ${person.lastName ?? ""}`.trim() || String(i18n.t("calendar:items.unknown"));
 }
 
 function buildCheckInSubtitle(talkEveryDays?: number | null) {
-  if (!talkEveryDays) return "Relationship rhythm reminder";
+  if (!talkEveryDays) return String(i18n.t("calendar:items.rhythm"));
 
-  return `You wanted to stay in touch every ${talkEveryDays} days`;
+  return String(i18n.t("calendar:items.every", { count: talkEveryDays }));
 }
 
 function buildEventSubtitle(type: number, contactName: string) {
-  return `${getEventTypeLabel(type)} with ${contactName}`;
+  return String(i18n.t("calendar:items.typeWith", { type: getEventTypeLabel(type), name: contactName }));
 }
 
 function getCalendarTypeFromEvent(type: number): CalendarItemType {
@@ -420,22 +421,9 @@ function getCalendarTypeFromEvent(type: number): CalendarItemType {
 }
 
 function getEventTypeLabel(type: number) {
-  switch (type) {
-    case 1:
-      return "Birthday";
-    case 2:
-      return "Call";
-    case 3:
-      return "Gift";
-    case 4:
-      return "Meeting";
-    case 5:
-      return "Interaction";
-    case 6:
-      return "Event";
-    default:
-      return "Moment";
-  }
+  return String(
+    i18n.t(`shared:eventTypes.${type}`, { defaultValue: i18n.t("shared:eventTypes.fallback") })
+  );
 }
 
 function shouldCreateBeforeMeet(item: CalendarItem) {
@@ -458,10 +446,10 @@ function createBeforeMeetItem(item: CalendarItem): CalendarItem {
     contactId: item.contactId,
     contactName: item.contactName,
     contactPhotoUri: item.contactPhotoUri,
-    title: `Prepare for ${item.contactName}`,
+    title: String(i18n.t("calendar:items.prepare", { name: item.contactName })),
     subtitle: item.time
-      ? `Meeting at ${formatSimpleTime(item.time)}`
-      : `Review what to remember before ${item.title}`,
+      ? String(i18n.t("calendar:items.meetingAt", { time: formatSimpleTime(item.time) }))
+      : String(i18n.t("calendar:items.reviewBefore", { title: item.title })),
     date: item.date,
     time: subtractOneHour(item.time),
     eventId: item.eventId,
@@ -609,7 +597,7 @@ function formatSimpleTime(time: string) {
   const date = new Date();
   date.setHours(hour, minute, 0, 0);
 
-  return date.toLocaleTimeString(undefined, {
+  return date.toLocaleTimeString(i18n.language, {
     hour: "2-digit",
     minute: "2-digit",
   });

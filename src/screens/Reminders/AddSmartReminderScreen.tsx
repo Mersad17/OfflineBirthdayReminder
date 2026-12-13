@@ -1,4 +1,6 @@
 // src/screens/Reminders/AddSmartReminderScreen.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useMemo } from "react";
 import {
   ActivityIndicator,
@@ -64,14 +66,21 @@ type SmartReminderColors = {
 };
 
 const QUICK_DAY_OPTIONS = [
-  { label: "Tomorrow", days: 1 },
-  { label: "3 days", days: 3 },
-  { label: "1 week", days: 7 },
-  { label: "2 weeks", days: 14 },
-  { label: "1 month", days: 30 },
+  { get label() { return tr("tomorrow"); }, days: 1 },
+  { get label() { return tr("days", { count: 3 }); }, days: 3 },
+  { get label() { return tr("weeks", { count: 1 }); }, days: 7 },
+  { get label() { return tr("weeks", { count: 2 }); }, days: 14 },
+  { get label() { return tr("month"); }, days: 30 },
 ];
 
+/** Translate a key from reminders → smart. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`reminders:smart.${key}`, options));
+}
+
 export default function AddSmartReminderScreen({ route, navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeSmartReminderColors(settings), [settings]);
 
@@ -83,7 +92,7 @@ export default function AddSmartReminderScreen({ route, navigation }: Props) {
 
   const screenTitle =
     route.params?.title ||
-    (initialMode === "ask_next_time" ? "Ask next time" : "Smart reminder");
+    (initialMode === "ask_next_time" ? tr("askTitle") : tr("title"));
 
   const isAskNextMode = initialMode === "ask_next_time";
 
@@ -191,7 +200,7 @@ const [notificationScheduled, setNotificationScheduled] =
       setContacts(loadedContacts);
     } catch (error) {
       console.log("Load smart reminder data failed", error);
-      Alert.alert("Smart reminder", "Could not load contacts.");
+      Alert.alert(tr("title"), tr("loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -202,7 +211,7 @@ const [notificationScheduled, setNotificationScheduled] =
       fullName(selectedContact) ||
       selectedContactNameText ||
       initialContactName ||
-      "Choose contact"
+      tr("choosePerson")
     );
   }
 
@@ -222,17 +231,17 @@ const [notificationScheduled, setNotificationScheduled] =
     const person = selectedContactName();
     const time = formatTimeForUser(timeDate);
     if (isAskNextMode) {
-      return `${person} · Saved in Things to remember`;
+      return tr("previewAsk", { person });
     }
     if (timingMode === "custom_date") {
-      return `${person} · ${formatDateForUser(customDate)} at ${time}`;
+      return tr("previewDate", { person, date: formatDateForUser(customDate), time });
     }
 
     if (selectedDays === 1) {
-      return `${person} · Tomorrow at ${time}`;
+      return tr("previewTomorrow", { person, time });
     }
 
-    return `${person} · In ${selectedDays} days at ${time}`;
+    return tr("previewDays", { person, count: selectedDays, time });
   }
 
   function handleDateValueChange(_event: any, selectedDate?: Date) {
@@ -259,14 +268,14 @@ async function onSave() {
   if (saving) return;
 
   if (!selectedContactId) {
-    Alert.alert("Smart reminder", "Please choose a person.");
+    Alert.alert(tr("title"), tr("pickPerson"));
     return;
   }
 
   const text = message.trim();
 
   if (!text) {
-    Alert.alert("Smart reminder", "Write what you want to remember.");
+    Alert.alert(tr("title"), tr("writeWhat"));
     return;
   }
 
@@ -287,7 +296,7 @@ async function onSave() {
     }
 
     if (timingMode === "custom_date" && customDate < todayStart()) {
-      Alert.alert("Smart reminder", "Please choose today or a future date.");
+      Alert.alert(tr("title"), tr("futureDate"));
       return;
     }
 
@@ -311,8 +320,8 @@ async function onSave() {
   } catch (error: any) {
     console.log("Create smart reminder failed", error);
     Alert.alert(
-      "Smart reminder",
-      error?.message || "Could not create reminder."
+      tr("title"),
+      error?.message || tr("createFailed")
     );
   } finally {
     setSaving(false);
@@ -326,7 +335,7 @@ async function onSave() {
           <ActivityIndicator color={colors.primary} />
 
           <Text style={[styles.loadingText, { color: colors.text }]}>
-            Loading smart reminder…
+            {tr("loading")}
           </Text>
         </View>
       </Screen>
@@ -349,7 +358,7 @@ async function onSave() {
             <CompactHeader
               colors={colors}
               title={screenTitle}
-              badge={isAskNextMode ? "Ask next" : "Smart"}
+              badge={isAskNextMode ? tr("badgeAsk") : tr("badge")}
               icon={
                 isAskNextMode
                   ? "chatbubble-ellipses-outline"
@@ -372,7 +381,7 @@ async function onSave() {
             >
               <SectionTitle
                 icon="person-outline"
-                title="Person"
+                title={tr("person")}
                 colors={colors}
               />
 
@@ -439,7 +448,7 @@ async function onSave() {
                     : "chatbubble-ellipses-outline"
                 }
                 title={
-                  isAskNextMode ? "Question to remember" : "Remind me to"
+                  isAskNextMode ? tr("questionLabel") : tr("remindLabel")
                 }
                 colors={colors}
               />
@@ -449,8 +458,8 @@ async function onSave() {
                 onChangeText={setMessage}
                 placeholder={
                   isAskNextMode
-                    ? "Ask how the interview went"
-                    : "Call, message, follow up, or remember something"
+                    ? tr("phAsk")
+                    : tr("phRemind")
                 }
                 multiline
                 textAlignVertical="top"
@@ -462,7 +471,7 @@ async function onSave() {
 
               <SectionTitle
                 icon="calendar-outline"
-                title="Reminder date"
+                title={tr("dateTitle")}
                 colors={colors}
               />
 
@@ -470,14 +479,14 @@ async function onSave() {
                 style={[styles.segment, { backgroundColor: colors.softCard }]}
               >
                 <SegmentButton
-                  label="In a few days"
+                  label={tr("fewDays")}
                   selected={timingMode === "relative"}
                   colors={colors}
                   onPress={() => setTimingMode("relative")}
                 />
 
                 <SegmentButton
-                  label="Custom date"
+                  label={tr("customDate")}
                   selected={timingMode === "custom_date"}
                   colors={colors}
                   onPress={() => setTimingMode("custom_date")}
@@ -498,11 +507,11 @@ async function onSave() {
                 </View>
               ) : (
                 <View style={styles.customDateBox}>
-                  <FieldLabel label="Date" colors={colors} />
+                  <FieldLabel label={tr("date")} colors={colors} />
 
                   <PickerButton
                     icon="calendar-outline"
-                    label="Selected date"
+                    label={tr("selectedDate")}
                     value={formatDateForUser(customDate)}
                     colors={colors}
                     onPress={() => {
@@ -535,11 +544,11 @@ async function onSave() {
               )}
 
               <View style={styles.timeSection}>
-                <FieldLabel label="Time" colors={colors} />
+                <FieldLabel label={tr("time")} colors={colors} />
 
                 <PickerButton
                   icon="time-outline"
-                  label="Reminder time"
+                  label={tr("reminderTime")}
                   value={formatTimeForUser(timeDate)}
                   colors={colors}
                   onPress={() => {
@@ -591,7 +600,7 @@ async function onSave() {
 
               <View style={styles.previewTextWrap}>
                 <Text style={[styles.previewLabel, { color: colors.text }]}>
-                  Preview
+                  {tr("preview")}
                 </Text>
 
                 <Text
@@ -619,7 +628,7 @@ async function onSave() {
                 <Text
                   style={[styles.secondaryButtonText, { color: colors.text }]}
                 >
-                  Cancel
+                  {tr("cancel")}
                 </Text>
               </TouchableOpacity>
 
@@ -650,8 +659,8 @@ async function onSave() {
                       ]}
                     >
                       {isAskNextMode
-                        ? "Save question reminder"
-                        : "Create reminder"}
+                        ? tr("saveQuestion")
+                        : tr("create")}
                     </Text>
                   </>
                 )}
@@ -664,17 +673,17 @@ async function onSave() {
               colors={colors}
               title={
                 isAskNextMode
-                  ? "Question reminder saved"
+                  ? tr("questionSaved")
                   : notificationScheduled
-                  ? "Reminder created"
-                  : "Reminder saved in app"
+                  ? tr("created")
+                  : tr("savedInApp")
               }
               message={
                 isAskNextMode
                   ? message.trim()
                   : notificationScheduled
                   ? message.trim()
-                  : "Phone notification was not scheduled. Check notification permission or choose a future time."
+                  : tr("noNotif")
               }
               preview={previewText()}
             onDone={() => {
@@ -714,6 +723,8 @@ function SuccessSheet({
   onDone: () => void;
   onAddAnother: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   return (
     <Modal
       visible={visible}
@@ -789,7 +800,7 @@ function SuccessSheet({
               <Text
                 style={[styles.successSecondaryText, { color: colors.text }]}
               >
-                Add another
+                {tr("addAnother")}
               </Text>
             </TouchableOpacity>
 
@@ -807,7 +818,7 @@ function SuccessSheet({
                   { color: colors.buttonText },
                 ]}
               >
-                Done
+                {tr("done")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -834,6 +845,8 @@ function CompactHeader({
   preview: string;
   onBack: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -916,6 +929,8 @@ function SearchBox({
   colors: SmartReminderColors;
   onChangeText: (value: string) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   return (
     <View
       style={[
@@ -931,7 +946,7 @@ function SearchBox({
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        placeholder="Search by name, phone, email, group..."
+        placeholder={tr("search")}
         placeholderTextColor={colors.muted}
         style={[styles.contactSearchInput, { color: colors.title }]}
         autoCapitalize="none"
@@ -960,7 +975,9 @@ function SelectedContactBox({
   locked?: boolean;
   showPicker?: boolean;
 }) {
-  const name = fallbackName || fullName(contact) || "Selected person";
+  // Re-render when the language changes.
+  useTranslation("reminders");
+  const name = fallbackName || fullName(contact) || tr("selected");
 
   return (
     <View
@@ -999,7 +1016,7 @@ function SelectedContactBox({
           style={[styles.contactResultMeta, { color: colors.text }]}
           numberOfLines={1}
         >
-          {locked ? "Selected person" : "Tap to change person"}
+          {locked ? tr("selectedPerson") : tr("tapToChange")}
         </Text>
       </View>
 
@@ -1011,7 +1028,7 @@ function SelectedContactBox({
           ]}
         >
           <Text style={[styles.changeContactText, { color: colors.primary }]}>
-            {showPicker ? "Close" : "Change"}
+            {showPicker ? tr("close") : tr("change")}
           </Text>
         </View>
       ) : null}
@@ -1030,7 +1047,9 @@ function ContactRow({
   colors: SmartReminderColors;
   onPress: () => void;
 }) {
-  const name = fullName(contact) || "Unnamed";
+  // Re-render when the language changes.
+  useTranslation("reminders");
+  const name = fullName(contact) || i18n.t("common:common.unnamed");
   const groupName = contact.group_detail?.name;
 
   return (
@@ -1081,7 +1100,7 @@ function ContactRow({
           style={[styles.contactResultMeta, { color: colors.text }]}
           numberOfLines={1}
         >
-          {groupName || contact.phone || contact.email || "No details yet"}
+          {groupName || contact.phone || contact.email || tr("noDetails")}
         </Text>
       </View>
 
@@ -1099,6 +1118,8 @@ function ContactRow({
 }
 
 function EmptyContactResult({ colors }: { colors: SmartReminderColors }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   return (
     <View
       style={[
@@ -1112,7 +1133,7 @@ function EmptyContactResult({ colors }: { colors: SmartReminderColors }) {
       <Ionicons name="people-outline" size={20} color={colors.muted} />
 
       <Text style={[styles.emptyContactText, { color: colors.text }]}>
-        No contacts found.
+        {tr("noContacts")}
       </Text>
     </View>
   );
@@ -1251,6 +1272,8 @@ function PickerDoneButton({
   colors: SmartReminderColors;
   onPress: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   return (
     <TouchableOpacity
       style={[styles.donePickerButton, { backgroundColor: colors.button }]}
@@ -1258,7 +1281,7 @@ function PickerDoneButton({
       activeOpacity={0.85}
     >
       <Text style={[styles.donePickerButtonText, { color: colors.buttonText }]}>
-        Done
+        {tr("done")}
       </Text>
     </TouchableOpacity>
   );
@@ -1369,7 +1392,7 @@ function toTimeOfDay(date: Date) {
 }
 
 function formatDateForUser(date: Date) {
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -1378,7 +1401,7 @@ function formatDateForUser(date: Date) {
 }
 
 function formatTimeForUser(date: Date) {
-  return date.toLocaleTimeString([], {
+  return date.toLocaleTimeString(i18n.language, {
     hour: "2-digit",
     minute: "2-digit",
   });

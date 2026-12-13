@@ -1,4 +1,6 @@
 // src/screens/settings/ReportBugScreen.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -45,7 +47,14 @@ type ReportBugColors = {
   shadow: string;
 };
 
+/** Translate a key from settings → bug. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`settings:bug.${key}`, options));
+}
+
 export default function ReportBugScreen({ navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeReportBugColors(settings), [settings]);
 
@@ -75,7 +84,7 @@ export default function ReportBugScreen({ navigation }: Props) {
     const cleanDescription = description.trim();
 
     if (!cleanTitle || !cleanDescription) {
-      Alert.alert("Report a bug", "Please fill in both fields.");
+      Alert.alert(tr("title"), tr("fillBoth"));
       return;
     }
 
@@ -93,8 +102,8 @@ export default function ReportBugScreen({ navigation }: Props) {
       await Linking.openURL(url);
 
       Alert.alert(
-        "Report a bug",
-        "Your bug report page has been opened. Thank you for helping improve the app.",
+        tr("title"),
+        tr("opened"),
         [
           {
             text: "OK",
@@ -109,8 +118,8 @@ export default function ReportBugScreen({ navigation }: Props) {
       console.log("Bug report link error", error);
 
       Alert.alert(
-        "Report a bug",
-        "Could not open the bug report page. Please try again later."
+        tr("title"),
+        tr("openFailed")
       );
     } finally {
       setSubmitting(false);
@@ -146,31 +155,30 @@ export default function ReportBugScreen({ navigation }: Props) {
             >
               <SectionTitle
                 icon="bug-outline"
-                title="Bug details"
+                title={tr("details")}
                 colors={colors}
               />
 
               <Text style={[styles.sectionText, { color: colors.text }]}>
-                Tell us what broke, what screen you were on, and what you
-                expected to happen instead.
+                {tr("detailsText")}
               </Text>
 
-              <FieldLabel title="Short title" colors={colors} />
+              <FieldLabel title={tr("short")} colors={colors} />
 
               <ThemedInput
                 value={title}
                 onChangeText={setTitle}
-                placeholder="Example: Crash when adding a birthday"
+                placeholder={tr("shortPh")}
                 colors={colors}
                 editable={!submitting}
               />
 
-              <FieldLabel title="What happened?" colors={colors} />
+              <FieldLabel title={tr("what")} colors={colors} />
 
               <ThemedInput
                 value={description}
                 onChangeText={setDescription}
-                placeholder="Steps to reproduce, what you expected, what actually happened..."
+                placeholder={tr("whatPh")}
                 colors={colors}
                 editable={!submitting}
                 multiline
@@ -179,12 +187,11 @@ export default function ReportBugScreen({ navigation }: Props) {
               />
 
               <Text style={[styles.helperText, { color: colors.text }]}>
-                Add clear steps if possible. Example: 1. Open contact. 2. Add
-                reminder. 3. App closes.
+                {tr("steps")}
               </Text>
 
               <PrimaryButton
-                title={submitting ? "Opening..." : "Open bug report page"}
+                title={submitting ? i18n.t("settings:feedback.opening") : tr("open")}
                 icon="open-outline"
                 loading={submitting}
                 disabled={submitting}
@@ -205,30 +212,30 @@ export default function ReportBugScreen({ navigation }: Props) {
             >
               <SectionTitle
                 icon="clipboard-outline"
-                title="Helpful information"
+                title={tr("helpful")}
                 colors={colors}
               />
 
               <InfoRow
                 icon="list-outline"
-                title="Steps help the most"
-                text="The best bug reports explain exactly how to reproduce the problem."
+                title={tr("stepsMost")}
+                text={tr("stepsMostText")}
                 color={colors.primary}
                 colors={colors}
               />
 
               <InfoRow
                 icon="phone-portrait-outline"
-                title="App context is included"
-                text="The bug report link includes your app version and platform so debugging is easier."
+                title={tr("ctx")}
+                text={tr("ctxText")}
                 color={colors.blue}
                 colors={colors}
               />
 
               <InfoRow
                 icon="shield-checkmark-outline"
-                title="You control the report"
-                text="Only the title, description, app version, and platform are prepared for the report page."
+                title={tr("control")}
+                text={tr("controlText")}
                 color={colors.success}
                 colors={colors}
                 isLast
@@ -255,12 +262,11 @@ export default function ReportBugScreen({ navigation }: Props) {
 
               <View style={styles.warningTextWrap}>
                 <Text style={[styles.warningTitle, { color: colors.warning }]}>
-                  Avoid private details
+                  {tr("avoid")}
                 </Text>
 
                 <Text style={[styles.warningText, { color: colors.warning }]}>
-                  Do not include personal notes, private contact details, or
-                  sensitive information unless it is necessary for the bug report.
+                  {tr("avoidText")}
                 </Text>
               </View>
             </View>
@@ -280,11 +286,11 @@ export default function ReportBugScreen({ navigation }: Props) {
 
               <View style={styles.metaTextWrap}>
                 <Text style={[styles.metaTitle, { color: colors.title }]}>
-                  Debug context
+                  {tr("debug")}
                 </Text>
 
                 <Text style={[styles.metaText, { color: colors.text }]}>
-                  Version {appVersion} · {platform}
+                  {i18n.t("settings:feedback.version", { version: appVersion, platform })}
                 </Text>
               </View>
             </View>
@@ -302,6 +308,8 @@ function CompactHeader({
   colors: ReportBugColors;
   onBack: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -323,7 +331,7 @@ function CompactHeader({
 
         <View style={styles.headerPill}>
           <Ionicons name="bug-outline" size={14} color="#FFFFFF" />
-          <Text style={styles.headerPillText}>Bug report</Text>
+          <Text style={styles.headerPillText}>{tr("pill")}</Text>
         </View>
       </View>
 
@@ -333,15 +341,14 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>HELP US FIX IT</Text>
+          <Text style={styles.headerEyebrow}>{tr("eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            Report a bug
+            {tr("title")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={2}>
-            Found something broken? Send clear details so the problem can be
-            understood and fixed faster.
+            {tr("headerText")}
           </Text>
         </View>
       </View>
@@ -350,6 +357,8 @@ function CompactHeader({
 }
 
 function PromiseCard({ colors }: { colors: ReportBugColors }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <LinearGradient
       colors={[
@@ -374,12 +383,11 @@ function PromiseCard({ colors }: { colors: ReportBugColors }) {
 
       <View style={styles.promiseTextWrap}>
         <Text style={[styles.promiseTitle, { color: colors.title }]}>
-          Small reports make the app better
+          {tr("small")}
         </Text>
 
         <Text style={[styles.promiseText, { color: colors.text }]}>
-          A good bug report helps find crashes, confusing behavior, broken
-          buttons, and design problems faster.
+          {tr("smallText")}
         </Text>
       </View>
     </LinearGradient>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import EventsScreen from "../screens/Events/EventsScreen";
@@ -53,6 +54,7 @@ export type EventsStackParamList = {
 const Stack = createNativeStackNavigator<EventsStackParamList>();
 
 export default function EventsStack() {
+  const { t } = useTranslation("nav");
   const { settings } = useAppearance();
 
   return (
@@ -108,7 +110,7 @@ export default function EventsStack() {
       <Stack.Screen
         name="EditEvent"
         component={EditEventScreen}
-        options={{ title: "Edit event" }}
+        options={{ title: t("titles.editEvent") }}
       />
     </Stack.Navigator>
   );

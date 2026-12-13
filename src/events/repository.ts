@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import {
   and,
   asc,
@@ -110,7 +111,7 @@ function daysBetweenToday(dateString: string) {
 function getMonthLabel(dateString: string) {
   const date = parseDateOnly(dateString);
 
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     month: "long",
   });
 }
@@ -198,7 +199,7 @@ function mapEventToApi(row: {
     contact_id: row.event.contactId,
     contact_detail: mapContactMini(row.contactRow ?? null) as Contact | null,
 
-    contact_name: contactName || "Unknown contact",
+    contact_name: contactName || String(i18n.t("shared:errors.unknownPerson")),
     contact_first_name: row.contactRow?.firstName ?? "",
     contact_last_name: row.contactRow?.lastName ?? "",
     contact_photo: row.contactRow?.photoUri ?? null,
@@ -247,7 +248,7 @@ function mapHomeEventToApi(
   return {
     id: row.event.id,
     contact_id: row.event.contactId,
-    contact_name: contactName || "Unknown contact",
+    contact_name: contactName || String(i18n.t("shared:errors.unknownPerson")),
     type: row.event.type as EventTypeValue,
     next_occurrence: occurrence,
     days_until: daysBetweenToday(occurrence),
@@ -392,13 +393,13 @@ export async function createEvent(
   const contactId = toId(payload.contact);
 
   if (!contactId) {
-    throw new Error("Contact is required.");
+    throw new Error(String(i18n.t("shared:errors.contactRequired")));
   }
 
   const startDate = toDateOnly(payload.start_date);
 
   if (!startDate) {
-    throw new Error("Start date is required.");
+    throw new Error(String(i18n.t("shared:errors.dateRequired")));
   }
 
   await db.insert(contactEvent).values({
@@ -407,7 +408,7 @@ export async function createEvent(
 
     contactId,
 
-    title: payload.title?.trim() || "Event",
+    title: payload.title?.trim() || String(i18n.t("shared:eventTypes.fallback")),
 
     type: payload.type ?? 6,
 
@@ -436,7 +437,7 @@ export async function fetchEventById(
   const row = await fetchEventRowById(eventId);
 
   if (!row) {
-    throw new Error("Event not found");
+    throw new Error(String(i18n.t("shared:errors.eventNotFound")));
   }
 
   const reminderRows = await db
@@ -560,14 +561,14 @@ export async function updateEvent(
     const contactId = toId(payload.contact);
 
     if (!contactId) {
-      throw new Error("Contact is required.");
+      throw new Error(String(i18n.t("shared:errors.contactRequired")));
     }
 
     updateData.contactId = contactId;
   }
 
   if (payload.title !== undefined) {
-    updateData.title = payload.title?.trim() || "Event";
+    updateData.title = payload.title?.trim() || String(i18n.t("shared:eventTypes.fallback"));
   }
 
   if (payload.type !== undefined) {
@@ -578,7 +579,7 @@ export async function updateEvent(
     const startDate = toDateOnly(payload.start_date);
 
     if (!startDate) {
-      throw new Error("Start date is required.");
+      throw new Error(String(i18n.t("shared:errors.dateRequired")));
     }
 
     updateData.startDate = startDate;

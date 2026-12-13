@@ -15,6 +15,7 @@ import {
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 
 import ContactsStack from "./ContactsStack";
 import EventsStack from "./EventsStack";
@@ -68,6 +69,7 @@ export default function AppTabs() {
   const { settings } = useAppearance();
   const { checkCanCreateContact } = useAccess();
   const advancedMode = useAdvancedMode();
+  const { t } = useTranslation("nav");
 
   const [addMenuVisible, setAddMenuVisible] = React.useState(false);
   const addTabNavigationRef = React.useRef<any>(null);
@@ -103,11 +105,14 @@ function getRootNavigation() {
 
     if (!result.allowed) {
       Alert.alert(
-        "Your memory circle is full",
+        t("limit.title"),
         result.maxContacts === "unlimited"
-          ? "You can add unlimited people."
-          : `You have ${result.activeContactCount}/${result.maxContacts} people. Upgrade later to keep adding more people.`,
-        [{ text: "OK", style: "default" }]
+          ? t("limit.unlimited")
+          : t("limit.full", {
+              count: result.activeContactCount,
+              max: result.maxContacts,
+            }),
+        [{ text: t("common:common.ok"), style: "default" }]
       );
 
       return;
@@ -137,7 +142,7 @@ function goToAskNextTime() {
 
     rootNavigation?.navigate?.("GlobalAddReminder", {
       mode: "ask_next_time",
-      title: "Ask next time",
+      title: t("addMenu.askNext"),
     });
   });
 }
@@ -218,7 +223,7 @@ function goToLogTalk(contactId: string) {
         <Tab.Screen
           name="Home"
           component={HomeStackNavigator}
-          options={{ tabBarLabel: "Home" }}
+          options={{ tabBarLabel: t("tabs.home") }}
         />
 
         <Tab.Screen
@@ -226,7 +231,7 @@ function goToLogTalk(contactId: string) {
           component={ContactsStack}
           options={{
             headerShown: false,
-            tabBarLabel: "People",
+            tabBarLabel: t("tabs.people"),
           }}
         />
 
@@ -249,7 +254,7 @@ function goToLogTalk(contactId: string) {
           component={EventsStack}
           options={{
             headerShown: false,
-            tabBarLabel: "Calendar",
+            tabBarLabel: t("tabs.calendar"),
           }}
         />
 
@@ -268,6 +273,7 @@ function goToLogTalk(contactId: string) {
 
             return {
               headerShown: false,
+              tabBarLabel: t("tabs.settings"),
               tabBarStyle: hideOnScreens.includes(routeName)
                 ? { display: "none" }
                 : {
@@ -315,6 +321,7 @@ function CreateMenuModal({
   onAskNextTime: () => void;
   colors: AddMenuColors;
 }) {
+  const { t } = useTranslation("nav");
   // "menu" shows the choices; "pickPerson" asks who you talked to.
   const [step, setStep] = React.useState<"menu" | "pickPerson">("menu");
 
@@ -339,30 +346,30 @@ function CreateMenuModal({
           {step === "menu" ? (
             <>
               <Text style={[styles.sheetTitle, { color: colors.title }]}>
-                What do you want to add?
+                {t("addMenu.title")}
               </Text>
 
               <View style={styles.actionList}>
                 <CreateAction
                   icon="person-add-outline"
-                  title="New person"
-                  subtitle="Someone you want to stay close to"
+                  title={t("addMenu.newPerson")}
+                  subtitle={t("addMenu.newPersonSub")}
                   onPress={onAddContact}
                   colors={colors}
                 />
 
                 <CreateAction
                   icon="chatbubbles-outline"
-                  title="I talked to someone"
-                  subtitle="Save a call, message or meeting"
+                  title={t("addMenu.talked")}
+                  subtitle={t("addMenu.talkedSub")}
                   onPress={() => setStep("pickPerson")}
                   colors={colors}
                 />
 
                 <CreateAction
                   icon="gift-outline"
-                  title="Birthday or date"
-                  subtitle="A birthday, anniversary or other day"
+                  title={t("addMenu.date")}
+                  subtitle={t("addMenu.dateSub")}
                   onPress={onAddEvent}
                   colors={colors}
                 />
@@ -371,16 +378,16 @@ function CreateMenuModal({
                   <View style={styles.twoColumnRow}>
                     <SmallCreateAction
                       icon="notifications-outline"
-                      title="Smart reminder"
-                      subtitle="Follow up later"
+                      title={t("addMenu.smartReminder")}
+                      subtitle={t("addMenu.smartReminderSub")}
                       onPress={onSmartReminder}
                       colors={colors}
                     />
 
                     <SmallCreateAction
                       icon="chatbubble-ellipses-outline"
-                      title="Ask next time"
-                      subtitle="Save a question"
+                      title={t("addMenu.askNext")}
+                      subtitle={t("addMenu.askNextSub")}
                       onPress={onAskNextTime}
                       colors={colors}
                     />
@@ -402,7 +409,7 @@ function CreateMenuModal({
             activeOpacity={0.85}
           >
             <Text style={[styles.cancelText, { color: colors.text }]}>
-              Cancel
+              {t("common:common.cancel")}
             </Text>
           </TouchableOpacity>
         </Pressable>
@@ -420,6 +427,7 @@ function PersonPicker({
   onBack: () => void;
   onPick: (contact: Contact) => void;
 }) {
+  const { t } = useTranslation("nav");
   const [search, setSearch] = React.useState("");
   const [people, setPeople] = React.useState<Contact[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -456,19 +464,19 @@ function PersonPicker({
           onPress={onBack}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t("common:common.back")}
         >
           <Ionicons name="chevron-back" size={24} color={colors.title} />
         </TouchableOpacity>
         <Text style={[styles.sheetTitle, styles.pickerTitle, { color: colors.title }]}>
-          Who did you talk to?
+          {t("addMenu.whoTalked")}
         </Text>
       </View>
 
       <TextInput
         value={search}
         onChangeText={setSearch}
-        placeholder="Search a name"
+        placeholder={t("addMenu.searchName")}
         placeholderTextColor={withAlpha(colors.text, "88")}
         autoFocus
         style={[
@@ -482,7 +490,7 @@ function PersonPicker({
           <ActivityIndicator color={colors.primary} style={styles.pickerLoading} />
         ) : people.length === 0 ? (
           <Text style={[styles.pickerEmpty, { color: colors.text }]}>
-            No one found.
+            {t("addMenu.noOneFound")}
           </Text>
         ) : (
           <FlatList
@@ -507,7 +515,7 @@ function PersonPicker({
                     style={[styles.personName, { color: colors.title }]}
                     numberOfLines={1}
                   >
-                    {name || "Unnamed"}
+                    {name || t("common:common.unnamed")}
                   </Text>
                   <Ionicons name="chevron-forward" size={18} color={colors.text} />
                 </TouchableOpacity>

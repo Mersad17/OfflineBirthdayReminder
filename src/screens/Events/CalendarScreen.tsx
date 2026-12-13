@@ -1,4 +1,6 @@
 // src/screens/Events/CalendarScreen.tsx
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 import React, { memo, useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -87,16 +89,65 @@ const FILTERS: Array<{
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
 }> = [
-  { key: "all", label: "All", icon: "checkmark-circle" },
-  { key: "birthday", label: "Birthdays", icon: "gift-outline" },
-  { key: "reminder", label: "Reminders", icon: "notifications-outline" },
-  { key: "meeting", label: "Meetings", icon: "people-outline" },
-  { key: "check_in", label: "Follow-ups", icon: "call-outline" },
-  { key: "event", label: "Events", icon: "calendar-outline" },
-  { key: "before_meet", label: "Before Meet", icon: "people-outline" },
+  {
+    key: "all",
+    get label() {
+      return tr("filters.all");
+    },
+    icon: "checkmark-circle",
+  },
+  {
+    key: "birthday",
+    get label() {
+      return tr("filters.birthday");
+    },
+    icon: "gift-outline",
+  },
+  {
+    key: "reminder",
+    get label() {
+      return tr("filters.reminder");
+    },
+    icon: "notifications-outline",
+  },
+  {
+    key: "meeting",
+    get label() {
+      return tr("filters.meeting");
+    },
+    icon: "people-outline",
+  },
+  {
+    key: "check_in",
+    get label() {
+      return tr("filters.check_in");
+    },
+    icon: "call-outline",
+  },
+  {
+    key: "event",
+    get label() {
+      return tr("filters.event");
+    },
+    icon: "calendar-outline",
+  },
+  {
+    key: "before_meet",
+    get label() {
+      return tr("filters.before_meet");
+    },
+    icon: "people-outline",
+  },
 ];
 
+/** Translate a key from the "calendar" namespace. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`calendar:${key}`, options));
+}
+
 export default function CalendarScreen({ navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("calendar");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeCalendarColors(settings), [settings]);
 
@@ -161,7 +212,7 @@ export default function CalendarScreen({ navigation }: Props) {
         lastLoadedAtRef.current = Date.now();
       } catch (error) {
         console.log("Calendar load failed:", error);
-        Alert.alert("Calendar", "Could not load your calendar items.");
+        Alert.alert(tr("title"), tr("loadFailed"));
       } finally {
         loadingRequestRef.current = false;
         setLoading(false);
@@ -322,16 +373,16 @@ export default function CalendarScreen({ navigation }: Props) {
   }
 
   function openAddMenu() {
-    Alert.alert("Add to Calendar", "Choose what you want to add.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(tr("addTitle"), tr("addBody"), [
+      { text: i18n.t("common:common.cancel"), style: "cancel" },
       {
-        text: "Smart reminder",
+        text: tr("smartReminder"),
         onPress: () => {
           navigation.navigate("AddReminder");
         },
       },
       {
-        text: "Event",
+        text: tr("date"),
         onPress: () => {
           navigation.navigate("AddEvent");
         },
@@ -352,7 +403,7 @@ export default function CalendarScreen({ navigation }: Props) {
     if (item.type === "before_meet") {
       Alert.alert(
         item.title,
-        item.subtitle || "Review this person before meeting."
+        item.subtitle || tr("beforeMeetFallback")
       );
       return;
     }
@@ -369,12 +420,12 @@ export default function CalendarScreen({ navigation }: Props) {
     if (item.memoryId) {
       Alert.alert(
         item.title,
-        item.subtitle || "Open this memory from the contact profile."
+        item.subtitle || tr("memoryFallback")
       );
       return;
     }
 
-    Alert.alert(item.title, item.subtitle || "Calendar item");
+    Alert.alert(item.title, item.subtitle || tr("itemFallback"));
   }
 
   async function markDone(item: CalendarItem) {
@@ -388,7 +439,7 @@ export default function CalendarScreen({ navigation }: Props) {
       await loadCalendar({ reset: false, forceRefresh: true });
     } catch (error) {
       console.log("Complete reminder failed:", error);
-      Alert.alert("Reminder", "Could not mark this reminder as done.");
+      Alert.alert(tr("reminderTitle"), tr("doneFailed"));
     }
   }
 
@@ -467,15 +518,13 @@ export default function CalendarScreen({ navigation }: Props) {
             <TodayCard
               title={
                 isSameDay(selectedDate, today)
-                  ? "Today"
+                  ? tr("today")
                   : formatLongDate(selectedDate)
               }
               subtitle={
                 isSameDay(selectedDate, today)
                   ? formatLongDate(today)
-                  : `${selectedDayItems.length} moment${
-                      selectedDayItems.length === 1 ? "" : "s"
-                    }`
+                  : tr("moments", { count: selectedDayItems.length })
               }
               items={
                 isSameDay(selectedDate, today) ? todayItems : selectedDayItems
@@ -720,7 +769,7 @@ function Header({
   return (
     <View style={styles.header}>
       <Text style={[styles.headerTitle, { color: colors.title }]}>
-        Calendar
+        {tr("title")}
       </Text>
 
       <View style={styles.headerActions}>
@@ -766,8 +815,8 @@ function SegmentedControl({
   colors: CalendarColors;
 }) {
   const modes: Array<{ key: CalendarMode; label: string }> = [
-    { key: "month", label: "Month" },
-    { key: "agenda", label: "Agenda" },
+    { key: "month", label: tr("modes.month") },
+    { key: "agenda", label: tr("modes.agenda") },
   ];
 
   return (
@@ -937,6 +986,7 @@ const TodayCard = memo(function TodayCard({
   colors: CalendarColors;
   onOpen: (item: CalendarItem) => void;
 }) {
+  useTranslation("calendar");
   return (
     <View
       style={[
@@ -960,7 +1010,7 @@ const TodayCard = memo(function TodayCard({
 
       {items.length === 0 ? (
         <Text style={[styles.emptyInlineText, { color: colors.text }]}>
-          Nothing planned for this day.
+          {tr("nothingToday")}
         </Text>
       ) : (
         items.map((item) => (
@@ -987,6 +1037,7 @@ const UpcomingCard = memo(function UpcomingCard({
   onOpen: (item: CalendarItem) => void;
   onSeeAll: () => void;
 }) {
+  useTranslation("calendar");
   if (items.length === 0) return null;
 
   return (
@@ -1002,7 +1053,7 @@ const UpcomingCard = memo(function UpcomingCard({
     >
       <View style={styles.upcomingHeader}>
         <Text style={[styles.upcomingTitle, { color: colors.text }]}>
-          Upcoming
+          {tr("upcoming")}
         </Text>
 
         <TouchableOpacity
@@ -1011,7 +1062,7 @@ const UpcomingCard = memo(function UpcomingCard({
           activeOpacity={0.75}
         >
           <Text style={[styles.seeAllText, { color: colors.primary }]}>
-            See all
+            {tr("seeAll")}
           </Text>
         </TouchableOpacity>
       </View>
@@ -1107,11 +1158,11 @@ function UpcomingAgendaBanner({
     >
       <View style={styles.upcomingAgendaTextWrap}>
         <Text style={[styles.upcomingAgendaTitle, { color: colors.title }]}>
-          All upcoming
+          {tr("allUpcoming")}
         </Text>
 
         <Text style={[styles.upcomingAgendaSubtitle, { color: colors.text }]}>
-          Showing all future reminders, events, birthdays, meetings, and memories.
+          {tr("allUpcomingText")}
         </Text>
       </View>
 
@@ -1124,7 +1175,7 @@ function UpcomingAgendaBanner({
         activeOpacity={0.85}
       >
         <Text style={[styles.upcomingAgendaButtonText, { color: colors.primary }]}>
-          Today
+          {tr("today")}
         </Text>
       </TouchableOpacity>
     </View>
@@ -1168,7 +1219,7 @@ function WeekStrip({
               ]}
             >
               {date
-                .toLocaleDateString(undefined, { weekday: "short" })
+                .toLocaleDateString(i18n.language, { weekday: "short" })
                 .toUpperCase()}
             </Text>
 
@@ -1276,7 +1327,7 @@ function CalendarCard({
           activeOpacity={0.85}
         >
           <Text style={[styles.primaryActionText, { color: colors.buttonText }]}>
-            {item.type === "before_meet" ? "Open prep" : "Open"}
+            {item.type === "before_meet" ? tr("openPrep") : tr("open")}
           </Text>
         </TouchableOpacity>
 
@@ -1293,7 +1344,7 @@ function CalendarCard({
             activeOpacity={0.85}
           >
             <Text style={[styles.secondaryActionText, { color: colors.text }]}>
-              Done
+              {tr("done")}
             </Text>
           </TouchableOpacity>
         ) : null}
@@ -1335,7 +1386,7 @@ function FilterSheet({
 
           <View style={styles.sheetHeader}>
             <Text style={[styles.sheetTitle, { color: colors.title }]}>
-              Filters
+              {tr("filters.title")}
             </Text>
 
             <TouchableOpacity
@@ -1476,13 +1527,13 @@ function AgendaEmptyState({
       </View>
 
       <Text style={[styles.emptyTitle, { color: colors.title }]}>
-        {isUpcoming ? "No upcoming moments" : `Nothing on ${formatShortDate(date)}`}
+        {isUpcoming ? tr("noUpcoming") : tr("nothingOn", { date: formatShortDate(date) })}
       </Text>
 
       <Text style={[styles.emptyText, { color: colors.text }]}>
         {isUpcoming
-          ? "No future reminders, meetings, birthdays, follow-ups, or memories found."
-          : "No reminders, meetings, birthdays, follow-ups, or memories for this day."}
+          ? tr("noUpcomingText")
+          : tr("nothingOnText")}
       </Text>
 
       <TouchableOpacity
@@ -1491,7 +1542,7 @@ function AgendaEmptyState({
         activeOpacity={0.85}
       >
         <Text style={[styles.emptyButtonText, { color: colors.buttonText }]}>
-          Add something
+          {tr("addSomething")}
         </Text>
       </TouchableOpacity>
     </View>
@@ -1557,34 +1608,34 @@ function getItemMeta(
 } {
   switch (item.type) {
     case "birthday":
-      return { label: "Birthday", icon: "gift-outline", color: "#FF4F8B" };
+      return { label: tr("types.birthday"), icon: "gift-outline", color: "#FF4F8B" };
     case "check_in":
-      return { label: "Follow-up", icon: "call-outline", color: colors.success };
+      return { label: tr("types.check_in"), icon: "call-outline", color: colors.success };
     case "reminder":
       return {
-        label: "Reminder",
+        label: tr("types.reminder"),
         icon: "notifications-outline",
         color: colors.primary,
       };
     case "ask_next_time":
       return {
-        label: "Ask next",
+        label: tr("types.ask_next_time"),
         icon: "chatbubble-ellipses-outline",
         color: colors.success,
       };
     case "before_meet":
       return {
-        label: "Before Meet",
+        label: tr("types.before_meet"),
         icon: "document-text-outline",
         color: colors.purple,
       };
     case "meeting":
-      return { label: "Meeting", icon: "people-outline", color: colors.blue };
+      return { label: tr("types.meeting"), icon: "people-outline", color: colors.blue };
     case "memory_date":
-      return { label: "Memory", icon: "journal-outline", color: colors.purple };
+      return { label: tr("types.memory_date"), icon: "journal-outline", color: colors.purple };
     case "event":
     default:
-      return { label: "Event", icon: "calendar-outline", color: colors.warning };
+      return { label: tr("types.event"), icon: "calendar-outline", color: colors.warning };
   }
 }
 
@@ -1593,7 +1644,7 @@ function safeNavigate(navigation: any, routeName: string, params?: any) {
     navigation.navigate?.(routeName, params);
   } catch (error) {
     console.log(`Navigation failed to ${routeName}`, error);
-    Alert.alert("Coming soon", "This screen is not connected yet.");
+    Alert.alert(tr("comingSoon"), tr("notConnected"));
   }
 }
 
@@ -1716,21 +1767,21 @@ function formatTime(time?: string | null) {
   const date = new Date();
   date.setHours(hour, minute, 0, 0);
 
-  return date.toLocaleTimeString(undefined, {
+  return date.toLocaleTimeString(i18n.language, {
     hour: "2-digit",
     minute: "2-digit",
   });
 }
 
 function formatShortDate(date: Date) {
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     month: "short",
     day: "numeric",
   });
 }
 
 function formatLongDate(date: Date) {
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -1738,7 +1789,7 @@ function formatLongDate(date: Date) {
 }
 
 function formatMonthTitle(date: Date) {
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     month: "long",
     year: "numeric",
   });
@@ -1750,9 +1801,9 @@ function getSectionLabel(dateValue: string, today: Date) {
 
   const diff = daysBetween(today, date);
 
-  if (diff === -1) return "Yesterday";
-  if (diff === 0) return `Today • ${formatLongDate(today)}`;
-  if (diff === 1) return `Tomorrow • ${formatLongDate(date)}`;
+  if (diff === -1) return tr("yesterday");
+  if (diff === 0) return tr("todayDate", { date: formatLongDate(today) });
+  if (diff === 1) return tr("tomorrowDate", { date: formatLongDate(date) });
 
   return formatLongDate(date);
 }
@@ -1763,11 +1814,11 @@ function buildShortDateLabel(dateValue: string) {
 
   const diff = daysBetween(startOfToday(), date);
 
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Tomorrow";
-  if (diff === -1) return "Yesterday";
-  if (diff > 1 && diff < 7) return `In ${diff} days`;
-  if (diff < -1) return "Overdue";
+  if (diff === 0) return tr("today");
+  if (diff === 1) return tr("tomorrow");
+  if (diff === -1) return tr("yesterday");
+  if (diff > 1 && diff < 7) return tr("inDays", { count: diff });
+  if (diff < -1) return tr("overdue");
 
   return formatShortDate(date);
 }

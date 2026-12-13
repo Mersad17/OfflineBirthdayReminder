@@ -1,4 +1,6 @@
 // src/screens/Settings/AppInfoScreen.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo } from "react";
 import {
   Alert,
@@ -41,7 +43,14 @@ type AppInfoColors = {
   shadow: string;
 };
 
+/** Translate a key from settings → about. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`settings:about.${key}`, options));
+}
+
 export default function AppInfoScreen({ navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeAppInfoColors(settings), [settings]);
 
@@ -52,7 +61,7 @@ export default function AppInfoScreen({ navigation }: Props) {
     Constants.nativeBuildVersion ??
     String(Constants.expoConfig?.runtimeVersion ?? "–");
 
-  const environment = __DEV__ ? "Development" : "Production";
+  const environment = __DEV__ ? tr("dev") : tr("prod");
   const platformLabel = Platform.OS === "ios" ? "iOS" : "Android";
 
   const privacyUrl =
@@ -74,14 +83,14 @@ export default function AppInfoScreen({ navigation }: Props) {
       const canOpen = await Linking.canOpenURL(url);
 
       if (!canOpen) {
-        Alert.alert("Cannot open link", "This link could not be opened.");
+        Alert.alert(tr("linkTitle"), tr("linkText"));
         return;
       }
 
       await Linking.openURL(url);
     } catch (error) {
       console.log("Failed to open URL", error);
-      Alert.alert("Cannot open link", "Something went wrong opening this link.");
+      Alert.alert(tr("linkTitle"), tr("linkText"));
     }
   }
 
@@ -110,41 +119,41 @@ export default function AppInfoScreen({ navigation }: Props) {
           >
             <SectionTitle
               icon="phone-portrait-outline"
-              title="App details"
+              title={tr("details")}
               colors={colors}
             />
 
             <InfoRow
               icon="apps-outline"
-              label="App name"
+              label={tr("name")}
               value={appName}
               colors={colors}
             />
 
             <InfoRow
               icon="pricetag-outline"
-              label="Version"
+              label={tr("version")}
               value={version}
               colors={colors}
             />
 
             <InfoRow
               icon="construct-outline"
-              label="Build"
+              label={tr("build")}
               value={buildNumber}
               colors={colors}
             />
 
             <InfoRow
               icon="server-outline"
-              label="Environment"
+              label={tr("env")}
               value={environment}
               colors={colors}
             />
 
             <InfoRow
               icon="phone-portrait-outline"
-              label="Platform"
+              label={tr("platform")}
               value={platformLabel}
               colors={colors}
               isLast
@@ -165,38 +174,38 @@ export default function AppInfoScreen({ navigation }: Props) {
           >
             <SectionTitle
               icon="sparkles-outline"
-              title="What this app helps with"
+              title={tr("helps")}
               colors={colors}
             />
 
             <FeatureRow
               icon="people-outline"
-              title="Remember people better"
-              text="Keep birthdays, notes, interests, tags, groups, memories, and personal details in one private profile."
+              title={tr("f1")}
+              text={tr("f1Text")}
               color={colors.primary}
               colors={colors}
             />
 
             <FeatureRow
               icon="notifications-outline"
-              title="Never forget follow-ups"
-              text="Create reminders for birthdays, interviews, promises, check-ins, important dates, and small thoughtful moments."
+              title={tr("f2")}
+              text={tr("f2Text")}
               color={colors.warning}
               colors={colors}
             />
 
             <FeatureRow
               icon="heart-outline"
-              title="Build stronger relationships"
-              text="Track your interaction history, what to ask next time, and the little details that make conversations feel personal."
+              title={tr("f3")}
+              text={tr("f3Text")}
               color={colors.danger}
               colors={colors}
             />
 
             <FeatureRow
               icon="images-outline"
-              title="Keep memories alive"
-              text="Save meaningful memories and photo albums connected to the people you care about."
+              title={tr("f4")}
+              text={tr("f4Text")}
               color={colors.blue}
               colors={colors}
               isLast
@@ -215,28 +224,28 @@ export default function AppInfoScreen({ navigation }: Props) {
           >
             <SectionTitle
               icon="shield-checkmark-outline"
-              title="Privacy & local-first"
+              title={tr("privacy")}
               colors={colors}
             />
 
             <PrivacyPoint
               icon="phone-portrait-outline"
-              title="Stored on your device"
-              text="Your relationship notes and reminders are designed to work locally on your phone."
+              title={tr("p1")}
+              text={tr("p1Text")}
               colors={colors}
             />
 
             <PrivacyPoint
               icon="archive-outline"
-              title="Export your data"
-              text="Use Backup & restore to create a backup file and keep control of your information."
+              title={tr("p2")}
+              text={tr("p2Text")}
               colors={colors}
             />
 
             <PrivacyPoint
               icon="lock-closed-outline"
-              title="Password-protected backups"
-              text="When exporting, password protection is recommended because your backup can contain personal notes and memories."
+              title={tr("p3")}
+              text={tr("p3Text")}
               colors={colors}
               isLast
             />
@@ -254,22 +263,22 @@ export default function AppInfoScreen({ navigation }: Props) {
           >
             <SectionTitle
               icon="help-buoy-outline"
-              title="Support"
+              title={tr("support")}
               colors={colors}
             />
 
             <ActionRow
               icon="chatbubble-ellipses-outline"
-              title="Send feedback"
-              subtitle="Share ideas, improvements, or things that feel confusing."
+              title={tr("feedback")}
+              subtitle={tr("feedbackText")}
               colors={colors}
               onPress={() => navigation.navigate("Feedback")}
             />
 
             <ActionRow
               icon="bug-outline"
-              title="Report a bug"
-              subtitle="Tell us what broke, what screen you were on, and what you expected."
+              title={tr("bug")}
+              subtitle={tr("bugText")}
               colors={colors}
               onPress={() => navigation.navigate("ReportBug")}
               isLast
@@ -288,22 +297,22 @@ export default function AppInfoScreen({ navigation }: Props) {
           >
             <SectionTitle
               icon="document-text-outline"
-              title="Legal"
+              title={tr("legal")}
               colors={colors}
             />
 
             <ActionRow
               icon="shield-outline"
-              title="Privacy Policy"
-              subtitle="Read how personal data and local backups should be handled."
+              title={tr("policy")}
+              subtitle={tr("policyText")}
               colors={colors}
               onPress={() => openLink(privacyUrl)}
             />
 
             <ActionRow
               icon="reader-outline"
-              title="Terms of Service"
-              subtitle="Read the basic terms for using this app."
+              title={tr("terms")}
+              subtitle={tr("termsText")}
               colors={colors}
               onPress={() => openLink(termsUrl)}
               isLast
@@ -312,7 +321,7 @@ export default function AppInfoScreen({ navigation }: Props) {
 
           <View style={styles.footer}>
             <Text style={[styles.footerTitle, { color: colors.title }]}>
-              Built to help you care better.
+              {tr("footer")}
             </Text>
 
             <Text style={[styles.footerText, { color: colors.text }]}>
@@ -334,6 +343,8 @@ function CompactHeader({
   appName: string;
   onBack: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -355,7 +366,7 @@ function CompactHeader({
 
         <View style={styles.headerPill}>
           <Ionicons name="information-circle-outline" size={14} color="#FFFFFF" />
-          <Text style={styles.headerPillText}>About</Text>
+          <Text style={styles.headerPillText}>{tr("pill")}</Text>
         </View>
       </View>
 
@@ -365,14 +376,14 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>APP INFO</Text>
+          <Text style={styles.headerEyebrow}>{tr("eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
             {appName}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={2}>
-            A private relationship memory app for reminders, notes, moments, and people you care about.
+            {tr("headerText")}
           </Text>
         </View>
       </View>
@@ -440,6 +451,8 @@ function InfoRow({
 }
 
 function PromiseCard({ colors }: { colors: AppInfoColors }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <LinearGradient
       colors={[
@@ -459,12 +472,11 @@ function PromiseCard({ colors }: { colors: AppInfoColors }) {
 
       <View style={styles.promiseTextWrap}>
         <Text style={[styles.promiseTitle, { color: colors.title }]}>
-          Private by design
+          {tr("promise")}
         </Text>
 
         <Text style={[styles.promiseText, { color: colors.text }]}>
-          This app is built around a simple idea: personal relationship details
-          should feel safe, human, and under your control.
+          {tr("promiseText")}
         </Text>
       </View>
     </LinearGradient>

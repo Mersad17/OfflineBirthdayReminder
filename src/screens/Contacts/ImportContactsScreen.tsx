@@ -1,4 +1,6 @@
 // src/screens/Contacts/ImportContactsScreen.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -59,35 +61,44 @@ function resolveBirthday(c: ImportCandidate, yearText: string | undefined) {
 
 function listNames(names: string[], max = 8) {
   if (names.length <= max) return names.join(", ");
-  return `${names.slice(0, max).join(", ")} and ${names.length - max} more`;
+  return i18n.t("people:import.andMore", {
+    names: names.slice(0, max).join(", "),
+    count: names.length - max,
+  });
 }
 
 function buildSummary(r: ImportResult) {
   const lines: string[] = [];
-  lines.push(`${r.imported.length} contact${r.imported.length === 1 ? "" : "s"} imported.`);
+  lines.push(i18n.t("people:import.imported", { count: r.imported.length }));
   if (r.birthdayNotSaved.length) {
     lines.push(
-      `\nBirthday not saved (no year) for: ${listNames(r.birthdayNotSaved)}. ` +
-        `You can add it later from Edit Contact.`
+      "\n" + i18n.t("people:import.noYear", { names: listNames(r.birthdayNotSaved) })
     );
   }
   if (r.failed.length) {
     lines.push(
-      `\nCould not import: ${r.failed
-        .slice(0, 5)
-        .map((f) => `${f.name} (${f.reason})`)
-        .join("; ")}${r.failed.length > 5 ? ` and ${r.failed.length - 5} more` : ""}.`
+      "\n" +
+        i18n.t("people:import.failed", {
+          list:
+            r.failed.length > 5
+              ? i18n.t("people:import.andMore", {
+                  names: r.failed.slice(0, 5).map((f) => `${f.name} (${f.reason})`).join("; "),
+                  count: r.failed.length - 5,
+                })
+              : r.failed.map((f) => `${f.name} (${f.reason})`).join("; "),
+        })
     );
   }
   if (r.limitReached) {
     lines.push(
-      `\nYour plan's contact limit was reached.\nNot imported: ${listNames(r.limitReached.notImported)}.`
+      "\n" + i18n.t("people:import.limit", { names: listNames(r.limitReached.notImported) })
     );
   }
   return lines.join("\n");
 }
 
 export default function ImportContactsScreen({ navigation }: Props) {
+  const { t } = useTranslation("people");
   const { settings } = useAppearance();
   const { access, refreshContactCount } = useAccess();
 
@@ -113,7 +124,7 @@ export default function ImportContactsScreen({ navigation }: Props) {
       if (!list.some((c) => c.birthday)) setFilter("all");
       setPhase({ kind: "ready" });
     } catch (e: any) {
-      setPhase({ kind: "error", message: e?.message ?? "Please try again." });
+      setPhase({ kind: "error", message: e?.message ?? i18n.t("people:import.tryAgainText") });
     }
   }, []);
 
@@ -194,32 +205,31 @@ export default function ImportContactsScreen({ navigation }: Props) {
       );
     } catch (e: any) {
       setPhase({ kind: "ready" });
-      Alert.alert("Import failed", e?.message ?? "Please try again.");
+      Alert.alert(t("import.failedTitle"), e?.message ?? t("import.tryAgainText"));
       return;
     } finally {
       // Keep the plan's contact counter right, whatever happened
       refreshContactCount().catch(() => {});
     }
 
-    const title =
-      result.imported.length === items.length && !result.birthdayNotSaved.length
-        ? "Import complete"
-        : result.imported.length === 0
-        ? "Nothing imported"
-        : "Import finished";
+    const allGood =
+      result.imported.length === items.length && !result.birthdayNotSaved.length;
+    const title = allGood
+      ? t("import.complete")
+      : result.imported.length === 0
+      ? t("import.nothing")
+      : t("import.finished");
 
     // Everything went fine: a quick toast is enough. Otherwise explain what happened.
-    if (title === "Import complete") {
-      showToast(
-        `${result.imported.length} contact${result.imported.length === 1 ? "" : "s"} imported 🎉`
-      );
+    if (allGood) {
+      showToast(t("import.importedToast", { count: result.imported.length }));
       navigation.goBack();
       return;
     }
 
     Alert.alert(title, buildSummary(result), [
       {
-        text: "OK",
+        text: t("common:common.ok"),
         onPress: () => (result.imported.length > 0 ? navigation.goBack() : load()),
       },
     ]);
@@ -240,28 +250,27 @@ export default function ImportContactsScreen({ navigation }: Props) {
         <Screen>
           <View style={styles.center}>
             <ActivityIndicator color={settings.primaryColor} />
-            <Text style={[styles.centerBody, { color: muted }]}>Reading your contacts…</Text>
+            <Text style={[styles.centerBody, { color: muted }]}>{t("import.reading")}</Text>
           </View>
         </Screen>
       );
     }
     if (phase.kind === "denied") {
       icon = "lock-closed-outline";
-      title = "Contacts access needed";
-      body =
-        "Allow access to your contacts to import birthdays. Only the people you select are saved, and only on this phone.";
+      title = t("import.accessTitle");
+      body = t("import.accessBody");
       action = phase.canAskAgain
-        ? { label: "Allow access", onPress: load }
-        : { label: "Open Settings", onPress: () => Linking.openSettings() };
+        ? { label: t("import.allow"), onPress: load }
+        : { label: t("import.openSettings"), onPress: () => Linking.openSettings() };
     } else if (phase.kind === "unavailable") {
       icon = "phone-portrait-outline";
-      title = "Not available here";
-      body = "Importing contacts is only available on the iOS and Android apps.";
+      title = t("import.unavailableTitle");
+      body = t("import.unavailableBody");
     } else if (phase.kind === "error") {
       icon = "alert-circle-outline";
-      title = "Could not load contacts";
+      title = t("import.loadErrorTitle");
       body = phase.message;
-      action = { label: "Try again", onPress: load };
+      action = { label: t("common:common.tryAgain"), onPress: load };
     }
 
     return (
@@ -300,12 +309,12 @@ export default function ImportContactsScreen({ navigation }: Props) {
       <Screen>
         <View style={styles.container}>
           <Text style={[styles.intro, { color: muted }]}>
-            Pick the people to add. Birthdays become events automatically, so you'll be reminded.
+            {t("import.intro")}
           </Text>
 
           <TextInput
             style={[styles.search, { backgroundColor: settings.cardColor, color: settings.textColor }]}
-            placeholder="Search…"
+            placeholder={t("import.search")}
             placeholderTextColor={muted}
             value={search}
             onChangeText={setSearch}
@@ -333,7 +342,9 @@ export default function ImportContactsScreen({ navigation }: Props) {
                         { color: active ? settings.buttonTextColor : settings.primaryColor },
                       ]}
                     >
-                      {f === "birthday" ? `With birthday (${counts.birthday})` : `All (${counts.all})`}
+                      {f === "birthday"
+                        ? t("import.withBirthday", { count: counts.birthday })
+                        : t("import.all", { count: counts.all })}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -343,7 +354,7 @@ export default function ImportContactsScreen({ navigation }: Props) {
             {selectableVisible.length > 0 && (
               <TouchableOpacity onPress={toggleAllVisible} disabled={importing}>
                 <Text style={[styles.selectAll, { color: settings.primaryColor }]}>
-                  {allVisibleSelected ? "Clear" : "Select all"}
+                  {allVisibleSelected ? t("import.clear") : t("import.selectAll")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -358,10 +369,10 @@ export default function ImportContactsScreen({ navigation }: Props) {
             ListEmptyComponent={
               <Text style={[styles.centerBody, { color: muted }]}>
                 {search
-                  ? "No contacts match your search."
+                  ? t("import.noMatch")
                   : filter === "birthday"
-                  ? "None of your phone contacts have a birthday saved. Switch to “All” to import them anyway."
-                  : "No contacts found on this phone."}
+                  ? t("import.noBirthdays")
+                  : t("import.noContacts")}
               </Text>
             }
             renderItem={({ item }) => (
@@ -401,14 +412,14 @@ export default function ImportContactsScreen({ navigation }: Props) {
                 <View style={styles.row}>
                   <ActivityIndicator color={settings.buttonTextColor} />
                   <Text style={[styles.primaryButtonText, { color: settings.buttonTextColor, marginLeft: 8 }]}>
-                    Importing {progress?.done ?? 0}/{progress?.total ?? 0}…
+                    {t("import.importing", { done: progress?.done ?? 0, total: progress?.total ?? 0 })}
                   </Text>
                 </View>
               ) : (
                 <Text style={[styles.primaryButtonText, { color: settings.buttonTextColor }]}>
                   {selectedCount === 0
-                    ? "Select contacts to import"
-                    : `Import ${selectedCount} contact${selectedCount === 1 ? "" : "s"}`}
+                    ? t("import.selectToImport")
+                    : t("import.importN", { count: selectedCount })}
                 </Text>
               )}
             </TouchableOpacity>
@@ -438,11 +449,12 @@ const CandidateRow = React.memo(function CandidateRow({
   onYearChange,
   colors,
 }: RowProps) {
+  const { t } = useTranslation("people");
   const muted = colors.text + "99";
   const needsYear = !!item.birthday && item.birthday.year == null;
   const { invalidYear } = resolveBirthday(item, yearText);
 
-  const sub = item.birthday ? `🎂 ${formatBirthdayParts(item.birthday)}` : "No birthday saved";
+  const sub = item.birthday ? `🎂 ${formatBirthdayParts(item.birthday)}` : t("import.noBirthdaySaved");
 
   return (
     <View style={[styles.rowCard, { backgroundColor: colors.card }]}>
@@ -463,9 +475,7 @@ const CandidateRow = React.memo(function CandidateRow({
           </Text>
           {item.alreadyExists && (
             <Text style={styles.existsText} numberOfLines={2}>
-              {checked
-                ? "A contact with this name already exists — a second one will be added."
-                : "Already in your contacts"}
+              {checked ? t("import.duplicateChecked") : t("import.duplicate")}
             </Text>
           )}
         </View>
@@ -473,11 +483,11 @@ const CandidateRow = React.memo(function CandidateRow({
 
       {checked && needsYear && (
         <View style={styles.yearRow}>
-          <Text style={[styles.yearLabel, { color: muted }]}>Birth year (optional)</Text>
+          <Text style={[styles.yearLabel, { color: muted }]}>{t("import.birthYear")}</Text>
           <TextInput
             value={yearText}
-            onChangeText={(t) => onYearChange(item.deviceId, t)}
-            placeholder="YYYY"
+            onChangeText={(text) => onYearChange(item.deviceId, text)}
+            placeholder={t("import.yearPlaceholder")}
             placeholderTextColor={muted}
             keyboardType="number-pad"
             maxLength={4}
@@ -491,10 +501,10 @@ const CandidateRow = React.memo(function CandidateRow({
       )}
       {checked && needsYear && !yearText && (
         <Text style={[styles.yearHint, { color: muted }]}>
-          Without a year the birthday isn't saved — you can add it later.
+          {t("import.noYearHint")}
         </Text>
       )}
-      {checked && invalidYear && <Text style={styles.errorText}>Enter a valid past year (1900 or later).</Text>}
+      {checked && invalidYear && <Text style={styles.errorText}>{t("import.badYear")}</Text>}
     </View>
   );
 });

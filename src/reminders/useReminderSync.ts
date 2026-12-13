@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
+import i18n from "../i18n";
 import { registerNotificationCategories } from "../notifications/categories";
 import { syncReminderNotifications } from "./notificationSync";
 
@@ -28,6 +29,17 @@ export function useReminderSync() {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") run();
     });
-    return () => subscription.remove();
+
+    // New language: rewrite the buttons and the scheduled reminder texts
+    const onLanguageChanged = () => {
+      void registerNotificationCategories();
+      void syncReminderNotifications();
+    };
+    i18n.on("languageChanged", onLanguageChanged);
+
+    return () => {
+      subscription.remove();
+      i18n.off("languageChanged", onLanguageChanged);
+    };
   }, []);
 }

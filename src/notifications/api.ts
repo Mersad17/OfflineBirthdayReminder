@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import * as Notifications from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -43,10 +44,10 @@ export async function fetchPushStatus(): Promise<PushStatusResponse> {
     app_enabled: appEnabled,
     can_ask_again: permissions.canAskAgain,
     detail: pushEnabled
-      ? "Local reminders are enabled on this device."
+      ? String(i18n.t("notify:status.on"))
       : !appEnabled
-      ? "Local reminders are turned off inside the app."
-      : "Notification permission is not granted on this device.",
+      ? String(i18n.t("notify:status.offInApp"))
+      : String(i18n.t("notify:status.noPermission")),
   };
 }
 
@@ -65,8 +66,7 @@ export async function enableLocalNotifications(): Promise<PushStatusResponse> {
       push_enabled: false,
       permission_granted: false,
       app_enabled: true,
-      detail:
-        "Notification permission was not granted. Please allow notifications in your phone settings.",
+      detail: String(i18n.t("notify:status.denied")),
     };
   }
 
@@ -74,7 +74,7 @@ export async function enableLocalNotifications(): Promise<PushStatusResponse> {
     push_enabled: true,
     permission_granted: true,
     app_enabled: true,
-    detail: "Local reminders are enabled.",
+    detail: String(i18n.t("notify:status.enabled")),
   };
 }
 

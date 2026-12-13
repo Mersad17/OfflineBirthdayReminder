@@ -1,4 +1,6 @@
 // src/screens/Events/EventDetails.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -93,7 +95,14 @@ function makeEventDetailsColors(settings: any): EventDetailsColors {
   };
 }
 
+/** Translate a key from the "events" namespace. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`events:${key}`, options));
+}
+
 export default function EventDetails({ route, navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("events");
   const { eventId, eventTitle, from, contactId } = route.params;
 
   const { settings } = useAppearance();
@@ -131,7 +140,7 @@ async function load(options?: { showFullLoading?: boolean }) {
     if (requestId !== requestIdRef.current) return;
 
     console.log("Failed to load event:", error);
-    Alert.alert("Error", "Failed to load event.");
+    Alert.alert(i18n.t("common:common.error"), tr("loadFailed"));
   } finally {
     if (requestId !== requestIdRef.current) return;
 
@@ -169,15 +178,15 @@ async function onRefresh() {
     if (!event) return;
 
     Alert.alert(
-      "Delete event?",
-      "This event and its reminders will be removed.",
+      tr("details.deleteTitle"),
+      tr("details.deleteBody"),
       [
         {
-          text: "Cancel",
+          text: i18n.t("common:common.cancel"),
           style: "cancel",
         },
         {
-          text: "Delete",
+          text: i18n.t("common:common.delete"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -190,7 +199,7 @@ async function onRefresh() {
               }
             } catch (error) {
               console.log("Delete event failed:", error);
-              Alert.alert("Error", "Could not delete event.");
+              Alert.alert(i18n.t("common:common.error"), tr("details.deleteFailed"));
             }
           },
         },
@@ -199,13 +208,13 @@ async function onRefresh() {
   }
 
   async function confirmDeleteReminder(id: AppId) {
-    Alert.alert("Delete reminder?", "This reminder will be removed.", [
+    Alert.alert(tr("details.deleteReminderTitle"), tr("details.deleteReminderBody"), [
       {
-        text: "Cancel",
+        text: i18n.t("common:common.cancel"),
         style: "cancel",
       },
       {
-        text: "Delete",
+        text: i18n.t("common:common.delete"),
         style: "destructive",
         onPress: async () => {
           try {
@@ -215,7 +224,7 @@ async function onRefresh() {
             setEvent(updated);
           } catch (error) {
             console.log("Delete reminder failed:", error);
-            Alert.alert("Error", "Could not delete reminder.");
+            Alert.alert(i18n.t("common:common.error"), tr("details.deleteReminderFailed"));
           }
         },
       },
@@ -227,7 +236,7 @@ function openContactProfile() {
   const targetContactId = contactId || (event as any).contact;
 
   if (!targetContactId) {
-    Alert.alert("Contact", "No contact is connected to this event.");
+    Alert.alert(tr("person"), tr("details.noPersonText"));
     return;
   }
 
@@ -251,8 +260,8 @@ function openBeforeMeetPrep() {
   if (!event) return;
 
   Alert.alert(
-    "Before Meet",
-    `Before meeting ${event.contact_name || "this person"}, review their memories, ask-next-time notes, reminders, and recent interactions.`
+    tr("details.beforeMeet"),
+    tr("details.beforeMeetText", { name: event.contact_name || tr("details.thisPerson") })
   );
 }
 async function saveReminder(data: ReminderFormData) {
@@ -281,8 +290,8 @@ async function saveReminder(data: ReminderFormData) {
     console.log("Save reminder failed:", error);
 
     Alert.alert(
-      "Reminder",
-      error?.message || "Could not save reminder. Check the event date and reminder time."
+      tr("reminder"),
+      error?.message || tr("details.reminderSaveFailed")
     );
   }
 }
@@ -296,12 +305,12 @@ async function saveReminder(data: ReminderFormData) {
               <ActivityIndicator color={colors.primary} />
 
               <Text style={[styles.loadingText, { color: colors.text }]}>
-                Loading event…
+                {tr("loading")}
               </Text>
             </>
           ) : (
             <Text style={[styles.loadingText, { color: colors.text }]}>
-              Event not found.
+              {tr("notFound")}
             </Text>
           )}
         </View>
@@ -349,7 +358,7 @@ async function saveReminder(data: ReminderFormData) {
           >
           <ContactShortcutCard
               colors={colors}
-              contactName={event.contact_name || "Contact"}
+              contactName={event.contact_name || tr("person")}
               contactPhoto={
                 (event as any).contact_photo ||
                 (event as any).contact_detail?.photo ||
@@ -369,21 +378,21 @@ async function saveReminder(data: ReminderFormData) {
             ) : null}
             <SectionTitle
               icon="information-circle-outline"
-              title="Event details"
+              title={tr("details.title")}
               colors={colors}
             />
 
             <DetailRow
               icon="sparkles-outline"
-              label="Type"
+              label={tr("details.type")}
               value={meta.label}
               colors={colors}
             />
 
             <DetailRow
               icon="power-outline"
-              label="Status"
-              value={event.is_active ? "Active" : "Paused"}
+              label={tr("details.status")}
+              value={event.is_active ? tr("active") : tr("paused")}
               colors={colors}
               valueColor={event.is_active ? colors.success : colors.warning}
             />
@@ -413,7 +422,7 @@ async function saveReminder(data: ReminderFormData) {
 
                 <View style={styles.scheduleTitleWrap}>
                   <Text style={[styles.scheduleTitle, { color: colors.title }]}>
-                    Schedule
+                    {tr("details.schedule")}
                   </Text>
 
                   <Text style={[styles.scheduleMain, { color: colors.text }]}>
@@ -441,7 +450,7 @@ async function saveReminder(data: ReminderFormData) {
                 </Text>
               ) : (
                 <Text style={[styles.scheduleNext, { color: colors.muted }]}>
-                  No upcoming date
+                  {tr("details.noUpcoming")}
                 </Text>
               )}
             </View>
@@ -460,7 +469,7 @@ async function saveReminder(data: ReminderFormData) {
             <View style={styles.cardHeaderRow}>
               <SectionTitle
                 icon="notifications-outline"
-                title="Reminders"
+                title={tr("details.reminders")}
                 colors={colors}
                 noMargin
               />
@@ -486,7 +495,7 @@ async function saveReminder(data: ReminderFormData) {
                     { color: colors.primary },
                   ]}
                 >
-                  Add
+                  {tr("details.add")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -521,7 +530,7 @@ async function saveReminder(data: ReminderFormData) {
                       { color: colors.title },
                     ]}
                   >
-                    No reminders yet
+                    {tr("details.noReminders")}
                   </Text>
 
                   <Text
@@ -530,7 +539,7 @@ async function saveReminder(data: ReminderFormData) {
                       { color: colors.text },
                     ]}
                   >
-                    Add a reminder so you are notified before this moment.
+                    {tr("details.noRemindersText")}
                   </Text>
                 </View>
               </View>
@@ -569,7 +578,7 @@ async function saveReminder(data: ReminderFormData) {
               color={colors.danger}
             />
             <Text style={[styles.deleteButtonText, { color: colors.danger }]}>
-              Delete event
+              {tr("details.delete")}
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -601,7 +610,7 @@ function ContactShortcutCard({
   from?: string;
   onPress: () => void;
 }) {
-  const actionLabel = from === "contact" ? "Back to profile" : "Open profile";
+  const actionLabel = from === "contact" ? tr("details.backToProfile") : tr("details.openProfile");
 
   return (
     <TouchableOpacity
@@ -641,7 +650,7 @@ function ContactShortcutCard({
 
       <View style={styles.contactShortcutTextWrap}>
         <Text style={[styles.contactShortcutLabel, { color: colors.text }]}>
-          Connected person
+          {tr("details.connectedPerson")}
         </Text>
 
         <Text
@@ -706,7 +715,7 @@ function BeforeMeetCard({
 
       <View style={styles.beforeMeetTextWrap}>
         <Text style={[styles.beforeMeetTitle, { color: colors.title }]}>
-          Before Meet prep
+          {tr("details.beforeMeetPrep")}
         </Text>
 
         <Text style={[styles.beforeMeetText, { color: colors.text }]}>
@@ -764,7 +773,7 @@ function ReminderModal({
 function handleSave() {
   if (mode === "relative") {
     if (daysBefore === null || Number.isNaN(daysBefore) || daysBefore < 0) {
-      Alert.alert("Validation", "Enter how many days before.");
+      Alert.alert(tr("details.checkTitle"), tr("details.enterDays"));
       return;
     }
 
@@ -866,11 +875,11 @@ function handleRelativeTimeValueChange(_event: any, selected?: Date) {
 
             <View style={modalStyles.modalTitleWrap}>
               <Text style={[modalStyles.eyebrow, { color: colors.primary }]}>
-                REMINDER
+                {tr("details.reminderEyebrow")}
               </Text>
 
               <Text style={[modalStyles.title, { color: colors.title }]}>
-                {initial ? "Edit reminder" : "Add reminder"}
+                {initial ? tr("details.editReminder") : tr("details.addReminder")}
               </Text>
             </View>
           </View>
@@ -882,14 +891,14 @@ function handleRelativeTimeValueChange(_event: any, selected?: Date) {
             ]}
           >
             <ModeButton
-              label="Days before"
+              label={tr("details.daysBefore")}
               selected={mode === "relative"}
               colors={colors}
               onPress={() => setMode("relative")}
             />
 
             <ModeButton
-              label="Exact date"
+              label={tr("details.exactDate")}
               selected={mode === "absolute"}
               colors={colors}
               onPress={() => setMode("absolute")}
@@ -898,19 +907,19 @@ function handleRelativeTimeValueChange(_event: any, selected?: Date) {
 
           {mode === "relative" ? (
             <>
-              <FieldLabel label="Days before" colors={colors} />
+              <FieldLabel label={tr("details.daysBefore")} colors={colors} />
 
               <ThemedInput
                 value={daysBefore !== null ? String(daysBefore) : ""}
                 onChangeText={(value) =>
                   setDaysBefore(value.trim() ? Number(value) : null)
                 }
-                placeholder="Example: 3"
+                placeholder={tr("details.daysPh")}
                 keyboardType="numeric"
                 colors={colors}
               />
 
-              <FieldLabel label="Time of day" colors={colors} />
+              <FieldLabel label={tr("details.timeOfDay")} colors={colors} />
 
               <TouchableOpacity
                 style={[
@@ -952,7 +961,7 @@ function handleRelativeTimeValueChange(_event: any, selected?: Date) {
             </>
           ) : (
             <>
-              <FieldLabel label="Exact date" colors={colors} />
+              <FieldLabel label={tr("details.exactDate")} colors={colors} />
 
               <TouchableOpacity
                 style={[
@@ -992,7 +1001,7 @@ function handleRelativeTimeValueChange(_event: any, selected?: Date) {
               />
               ) : null}
 
-              <FieldLabel label="Exact time" colors={colors} />
+              <FieldLabel label={tr("details.exactTime")} colors={colors} />
 
               <TouchableOpacity
                 style={[
@@ -1047,7 +1056,7 @@ function handleRelativeTimeValueChange(_event: any, selected?: Date) {
               activeOpacity={0.85}
             >
               <Text style={[modalStyles.cancelText, { color: colors.text }]}>
-                Cancel
+                {i18n.t("common:common.cancel")}
               </Text>
             </TouchableOpacity>
 
@@ -1065,7 +1074,7 @@ function handleRelativeTimeValueChange(_event: any, selected?: Date) {
                   { color: colors.buttonText },
                 ]}
               >
-                Save
+                {i18n.t("common:common.save")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -1115,7 +1124,7 @@ function CompactEventHeader({
           activeOpacity={0.85}
         >
           <Ionicons name="pencil-outline" size={15} color="#FFFFFF" />
-          <Text style={styles.headerEditText}>Edit</Text>
+          <Text style={styles.headerEditText}>{tr("details.edit")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -1125,14 +1134,14 @@ function CompactEventHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>EVENT DETAILS</Text>
+          <Text style={styles.headerEyebrow}>{tr("details.eyebrow")}</Text>
 
          <Text style={styles.headerTitle} numberOfLines={3}>
-            {event.title || "Untitled event"}
+            {event.title || tr("details.untitled")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={2}>
-            For {event.contact_name || "Contact"}
+            {tr("forName", { name: event.contact_name || tr("person") })}
           </Text>
         </View>
       </View>
@@ -1260,10 +1269,8 @@ function ReminderRow({
       <View style={styles.reminderContent}>
         <Text style={[styles.reminderText, { color: colors.title }]}>
           {isRelative
-            ? `Remind ${reminder.days_before} ${
-                reminder.days_before === 1 ? "day" : "days"
-              } before`
-            : "Exact reminder"}
+            ? tr("details.remindBefore", { count: reminder.days_before ?? 0 })
+            : tr("details.exactReminder")}
         </Text>
 
         {reminder.time_of_day && isRelative ? (
@@ -1375,33 +1382,33 @@ function getBeforeMeetStatus(event: EventDTO) {
   const days = event.days_until;
 
   if (days === null || days === undefined) {
-    return "Review memories, notes, and questions before this event.";
+    return tr("details.prepAnytime");
   }
 
   if (days < 0) {
-    return "This event has passed, but you can still review the prep.";
+    return tr("details.prepPassed");
   }
 
   if (days === 0) {
-    return "Today — review what to remember before meeting.";
+    return tr("details.prepToday");
   }
 
   if (days === 1) {
-    return "Tomorrow — prepare with memories and ask-next-time notes.";
+    return tr("details.prepTomorrow");
   }
 
   if (days <= 7) {
-    return `In ${days} days — prep card is ready.`;
+    return tr("details.prepSoon", { count: days });
   }
 
-  return "Prep will be useful closer to the event.";
+  return tr("details.prepLater");
 }
 function getEventMeta(type: number) {
   const meta = EVENT_TYPE_META[type as EventTypeValue];
 
   return {
     icon: meta?.icon ?? "🎉",
-    label: meta?.label ?? "Event",
+    label: meta?.label ?? i18n.t("shared:eventTypes.fallback"),
   };
 }
 function getInitials(name?: string | null) {
@@ -1418,11 +1425,11 @@ function getInitials(name?: string | null) {
 function getCountdownText(daysUntil?: number | null) {
   if (daysUntil === null || daysUntil === undefined) return null;
   if (daysUntil < 0 || daysUntil >= 30) return null;
-  if (daysUntil === 0) return "Today";
-  if (daysUntil === 1) return "Tomorrow";
-  if (daysUntil < 7) return `In ${daysUntil} days`;
+  if (daysUntil === 0) return tr("details.today");
+  if (daysUntil === 1) return tr("details.tomorrow");
+  if (daysUntil < 7) return tr("details.inDays", { count: daysUntil });
 
-  return `In ${Math.ceil(daysUntil / 7)} weeks`;
+  return tr("details.inWeeks", { count: Math.ceil(daysUntil / 7) });
 }
 
 function createDefaultTime() {

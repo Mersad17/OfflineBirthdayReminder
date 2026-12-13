@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { AppId } from "../contacts/types";
 import {
   cancelLocalReminder,
@@ -31,10 +32,12 @@ export async function scheduleCheckInReminderForContact(args: {
     eventId: `checkin-${String(args.contactId)}`,
     contactId: String(args.contactId),
     kind: "check_in",
-    contactName: args.contactName || "Someone",
-    message: `Keep it up — check in with ${
-      args.contactName || "this person"
-    }.`,
+    contactName: args.contactName || String(i18n.t("notify:someone")),
+    message: String(
+      i18n.t("shared:auto.keepItUp", {
+        name: args.contactName || i18n.t("shared:auto.thisPerson"),
+      })
+    ),
     sendAt,
   });
 }

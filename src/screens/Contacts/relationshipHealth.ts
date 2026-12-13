@@ -1,5 +1,6 @@
+import i18n from "../../i18n";
 import { Contact } from "../../contacts/types";
-import { Interaction, interactionTypeLabel } from "../../interactions/types";
+import { Interaction, InteractionType } from "../../interactions/types";
 
 const BASE_CONNECTION_RHYTHM_DAYS = 30;
 const ACTIVE_WEEK_WINDOW_DAYS = 7;
@@ -71,14 +72,13 @@ function getAny<T = any>(item: unknown, key: string): T | undefined {
 }
 
 function lastContactLabel(date: Date | null) {
-  if (!date) return "No interaction yet";
+  if (!date) return i18n.t("person:health.noneYetShort");
 
   const since = daysBetween(date, todayStart());
 
-  if (since === 0) return "Today";
-  if (since === 1) return "1 day ago";
+  if (since === 0) return i18n.t("person:relative.today");
 
-  return `${since} days ago`;
+  return i18n.t("person:relative.daysAgo", { count: since });
 }
 
 function getLatestRealInteractionDate(
@@ -155,12 +155,19 @@ function getInteractionTypeText(interaction?: Interaction | null) {
     getAny<string | number>(interaction, "interaction_type") ??
     getAny<string | number>(interaction, "kind");
 
-  try {
-    if (rawType !== undefined && rawType !== null) {
-      return String(interactionTypeLabel(rawType as any)).toLowerCase();
-    }
-  } catch {
-    // Safe fallback below.
+  // Fixed English words, whatever the app language, so the score never
+  // depends on the language.
+  switch (Number(rawType)) {
+    case InteractionType.CALL:
+      return "call";
+    case InteractionType.MESSAGE:
+      return "text";
+    case InteractionType.IN_PERSON:
+      return "in person";
+    case InteractionType.VIDEO:
+      return "video";
+    case InteractionType.OTHER:
+      return "other";
   }
 
   return String(rawType ?? "").toLowerCase();
@@ -234,22 +241,18 @@ function getSubtitle(
   fillPercent: number
 ) {
   if (activeDaysThisWeek >= PERFECT_WEEK_ACTIVE_DAYS && fillPercent >= 95) {
-    return `Beautiful rhythm — ${activeDaysThisWeek} active days this week`;
+    return i18n.t("person:health.beautiful", { count: activeDaysThisWeek });
   }
 
   if (activeDaysThisWeek >= 2) {
-    return `${activeDaysThisWeek} active days this week`;
+    return i18n.t("person:health.activeDays", { count: activeDaysThisWeek });
   }
 
   if (since === 0) {
-    return "You logged a real moment today";
+    return i18n.t("person:health.today");
   }
 
-  if (since === 1) {
-    return "You logged a real moment 1 day ago";
-  }
-
-  return `You logged a real moment ${since} days ago`;
+  return i18n.t("person:health.daysAgo", { count: since });
 }
 
 export function relationshipHealth(
@@ -263,11 +266,11 @@ export function relationshipHealth(
 
   if (!latestInteractionDate) {
     return {
-      title: "Connection freshness",
-      subtitle: "No real interaction logged yet",
+      title: i18n.t("person:health.title"),
+      subtitle: i18n.t("person:health.noneYet"),
       color: PURPLE,
       fillPercent: NO_INTERACTION_FILL,
-      lastInteractionLabel: "No interaction yet",
+      lastInteractionLabel: i18n.t("person:health.noneYetShort"),
       daysSinceLastInteraction: null,
       activeDaysThisWeek: 0,
     };
@@ -290,7 +293,7 @@ export function relationshipHealth(
   const fillPercent = clamp(rawFillPercent, 8, earnedCap);
 
   return {
-    title: "Connection freshness",
+    title: i18n.t("person:health.title"),
     subtitle: getSubtitle(since, activeDaysThisWeek, fillPercent),
     color: fillPercent >= 65 ? RED : fillPercent >= 35 ? ORANGE : RED_DARK,
     fillPercent,

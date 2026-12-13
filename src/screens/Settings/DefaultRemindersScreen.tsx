@@ -1,5 +1,7 @@
 // src/screens/Settings/DefaultRemindersScreen.tsx
 // Settings → Birthday reminders: when birthdays remind you by default.
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -27,13 +29,18 @@ import {
 
 const MAX_DEFAULTS = 5; // same limit as normalizeDefaultReminderSettings
 
+/** Translate a key from settings → defaults. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`settings:defaults.${key}`, options));
+}
+
 function labelFor(days: number) {
-  if (days === 0) return "On the day";
-  if (days === 1) return "1 day before";
-  if (days === 7) return "1 week before";
-  if (days === 14) return "2 weeks before";
-  if (days === 30) return "1 month before";
-  return `${days} days before`;
+  if (days === 0) return tr("onTheDay");
+  if (days === 1) return tr("dayBefore");
+  if (days === 7) return tr("weekBefore");
+  if (days === 14) return tr("twoWeeksBefore");
+  if (days === 30) return tr("monthBefore");
+  return tr("daysBefore", { count: days });
 }
 
 function parseHHMM(value: string): Date {
@@ -48,10 +55,12 @@ function toHHMM(date: Date) {
 }
 
 function formatTime(date: Date) {
-  return date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" });
 }
 
 export default function DefaultRemindersScreen() {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const { settings } = useAppearance();
 
   const [loading, setLoading] = useState(true);
@@ -108,11 +117,11 @@ export default function DefaultRemindersScreen() {
       setShowPicker(false);
       showToast(
         sortedDays.length
-          ? "Saved. New birthdays will get these reminders"
-          : "Automatic birthday reminders turned off"
+          ? tr("saved")
+          : tr("turnedOff")
       );
     } catch (error: any) {
-      Alert.alert("Could not save", error?.message ?? "Please try again.");
+      Alert.alert(tr("saveFailed"), error?.message ?? tr("tryAgain"));
     } finally {
       setSaving(false);
     }
@@ -120,12 +129,11 @@ export default function DefaultRemindersScreen() {
 
   function onApplyExisting() {
     Alert.alert(
-      "Apply to existing contacts?",
-      "Contacts with a birthday get a birthday event, and birthday events without any reminder get your defaults. " +
-        "Birthdays where you already set reminders won't be changed.",
+      tr("applyTitle"),
+      tr("applyBody"),
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Apply", onPress: () => void applyExisting() },
+        { text: i18n.t("common:common.cancel"), style: "cancel" },
+        { text: tr("apply"), onPress: () => void applyExisting() },
       ]
     );
   }
@@ -137,12 +145,12 @@ export default function DefaultRemindersScreen() {
       const total = eventsCreated + eventsUpdated;
       showToast(
         total === 0
-          ? "All birthdays already have reminders"
-          : `Reminders added to ${total} birthday${total === 1 ? "" : "s"}`,
+          ? tr("allHave")
+          : tr("added", { count: total }),
         total === 0 ? "info" : "success"
       );
     } catch (error: any) {
-      Alert.alert("Could not apply", error?.message ?? "Please try again.");
+      Alert.alert(tr("applyFailed"), error?.message ?? tr("tryAgain"));
     } finally {
       setApplying(false);
     }
@@ -164,12 +172,11 @@ export default function DefaultRemindersScreen() {
     <Screen>
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={[styles.intro, { color: muted }]}>
-          When you add a birthday to a contact (or import contacts from your phone), it gets these
-          reminders automatically. You can still change the reminders of any birthday.
+          {tr("intro")}
         </Text>
 
         <View style={[styles.card, { backgroundColor: settings.cardColor }]}>
-          <Text style={[styles.cardTitle, { color: settings.titleColor }]}>Remind me</Text>
+          <Text style={[styles.cardTitle, { color: settings.titleColor }]}>{tr("remindMe")}</Text>
           {options.map((value) => {
             const checked = days.has(value);
             const blocked = !checked && days.size >= MAX_DEFAULTS;
@@ -194,17 +201,17 @@ export default function DefaultRemindersScreen() {
             );
           })}
           {days.size >= MAX_DEFAULTS && (
-            <Text style={[styles.note, { color: muted }]}>You can pick up to {MAX_DEFAULTS}.</Text>
+            <Text style={[styles.note, { color: muted }]}>{tr("upTo", { count: MAX_DEFAULTS })}</Text>
           )}
           {sortedDays.length === 0 && (
             <Text style={[styles.note, { color: muted }]}>
-              Nothing selected: new birthdays won't get reminders automatically.
+              {tr("nothing")}
             </Text>
           )}
         </View>
 
         <View style={[styles.card, { backgroundColor: settings.cardColor }]}>
-          <Text style={[styles.cardTitle, { color: settings.titleColor }]}>At</Text>
+          <Text style={[styles.cardTitle, { color: settings.titleColor }]}>{tr("at")}</Text>
           <TouchableOpacity
             style={styles.timeRow}
             onPress={() => setShowPicker((visible) => !visible)}
@@ -238,15 +245,15 @@ export default function DefaultRemindersScreen() {
             <ActivityIndicator color={settings.buttonTextColor} />
           ) : (
             <Text style={[styles.buttonText, { color: settings.buttonTextColor }]}>
-              {dirty ? "Save" : "Saved"}
+              {dirty ? tr("save") : tr("savedLabel")}
             </Text>
           )}
         </TouchableOpacity>
 
         <View style={[styles.card, { backgroundColor: settings.cardColor, marginTop: 24 }]}>
-          <Text style={[styles.cardTitle, { color: settings.titleColor }]}>Existing contacts</Text>
+          <Text style={[styles.cardTitle, { color: settings.titleColor }]}>{tr("existing")}</Text>
           <Text style={[styles.note, { color: muted, marginTop: 0 }]}>
-            Add your saved defaults to the birthdays you already have.
+            {tr("existingText")}
           </Text>
           <TouchableOpacity
             style={[
@@ -261,11 +268,11 @@ export default function DefaultRemindersScreen() {
               <ActivityIndicator color={settings.buttonColor} />
             ) : (
               <Text style={[styles.buttonText, { color: settings.buttonColor }]}>
-                Apply to existing contacts
+                {tr("applyExisting")}
               </Text>
             )}
           </TouchableOpacity>
-          {dirty && <Text style={[styles.note, { color: muted }]}>Save your changes first.</Text>}
+          {dirty && <Text style={[styles.note, { color: muted }]}>{tr("saveFirst")}</Text>}
         </View>
       </ScrollView>
     </Screen>

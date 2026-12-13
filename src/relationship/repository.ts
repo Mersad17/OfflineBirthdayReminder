@@ -1,4 +1,5 @@
 // src/relationships/repository.ts
+import i18n from "../i18n";
 import { and, desc, eq, isNull, or } from "drizzle-orm";
 
 import { db } from "../db/client";
@@ -40,7 +41,7 @@ export async function createContactRelationship(
   const relatedContactId = String(input.relatedContactId);
 
   if (contactId === relatedContactId) {
-    throw new Error("A contact cannot be connected to themselves.");
+    throw new Error(String(i18n.t("shared:errors.selfLink")));
   }
 
   const now = new Date();
@@ -53,7 +54,7 @@ export async function createContactRelationship(
     .limit(1);
 
   if (existing[0] && !existing[0].deletedAt) {
-    throw new Error("These contacts are already connected.");
+    throw new Error(String(i18n.t("shared:errors.alreadyLinked")));
   }
 
   if (existing[0]?.deletedAt) {

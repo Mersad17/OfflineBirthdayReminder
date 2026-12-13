@@ -1,22 +1,31 @@
+import i18n from "../i18n";
 export const MEMORY_TYPES = [
   {
     value: "note",
-    label: "Note",
+    get label() {
+      return i18n.t("shared:memoryTypes.note");
+    },
     icon: "📝",
   },
   {
     value: "important",
-    label: "Important",
+    get label() {
+      return i18n.t("shared:memoryTypes.important");
+    },
     icon: "⭐",
   },
   {
     value: "ask_next_time",
-    label: "Ask next time",
+    get label() {
+      return i18n.t("shared:memoryTypes.ask_next_time");
+    },
     icon: "💬",
   },
   {
     value: "date",
-    label: "Date",
+    get label() {
+      return i18n.t("shared:memoryTypes.date");
+    },
     icon: "📅",
   },
 ] as const;

@@ -12,6 +12,7 @@
 //
 // It runs when the app starts or comes back to the foreground, and after any
 // reminder change.
+import i18n from "../i18n";
 import * as Notifications from "expo-notifications";
 import { and, eq, isNull } from "drizzle-orm";
 
@@ -133,9 +134,13 @@ export function buildReminderContent(row: Row, sendAt: Date, eventDate: string) 
     eventId: eventRow.id,
     contactId: eventRow.contactId,
     contactName: name,
-    eventTitle: eventRow.title || "Reminder",
+    eventTitle: eventRow.title || String(i18n.t("notify:reminder")),
     // Birthdays and anniversaries get their own wording (see getNotificationCopy)
-    message: wishable ? null : name ? `Remember this for ${name}` : "You have a reminder.",
+    message: wishable
+      ? null
+      : name
+      ? String(i18n.t("notify:rememberFor", { name }))
+      : String(i18n.t("notify:youHaveReminder")),
     daysUntilEvent,
     eventType: eventRow.type,
     categoryIdentifier,

@@ -1,0 +1,55 @@
+{
+  "tabs": {
+    "home": "Home",
+    "people": "People",
+    "calendar": "Calendar",
+    "settings": "Settings"
+  },
+  "limit": {
+    "title": "You've reached your limit",
+    "unlimited": "You can add unlimited people.",
+    "full": "You have {{count}}/{{max}} people. Upgrade later to add more."
+  },
+  "addMenu": {
+    "title": "What do you want to add?",
+    "newPerson": "New person",
+    "newPersonSub": "Someone you want to stay close to",
+    "talked": "I talked to someone",
+    "talkedSub": "Save a call, message or meeting",
+    "date": "Birthday or date",
+    "dateSub": "A birthday, anniversary or other day",
+    "smartReminder": "Smart reminder",
+    "smartReminderSub": "Follow up later",
+    "askNext": "Ask next time",
+    "askNextSub": "Save a question",
+    "whoTalked": "Who did you talk to?",
+    "searchName": "Search a name",
+    "noOneFound": "No one found."
+  },
+  "titles": {
+    "reminders": "Reminders",
+    "smartReminder": "Smart reminder",
+    "editEvent": "Edit date",
+    "addEvent": "New date",
+    "eventDetails": "Date",
+    "backup": "Backup",
+    "privacy": "Privacy",
+    "birthdayReminders": "Birthday reminders",
+    "importPhone": "Import from phone",
+    "addPerson": "New person",
+    "person": "Person",
+    "editPerson": "Edit person",
+    "quickNote": "Quick note",
+    "album": "Photo album",
+    "logTalk": "Save a talk",
+    "talks": "Talks",
+    "plan": "Plan",
+    "appearance": "Look",
+    "notifications": "Notifications",
+    "reportBug": "Report a problem",
+    "feedback": "Feedback",
+    "about": "About",
+    "language": "Language",
+    "groupsTags": "Groups & tags"
+  }
+}

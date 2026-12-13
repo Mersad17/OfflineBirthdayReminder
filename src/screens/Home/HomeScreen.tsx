@@ -3,6 +3,7 @@
 // 1. Reach out  — people you haven't talked to in a while
 // 2. Today      — birthdays and dates happening today
 // 3. Coming up  — dates in the next 30 days
+import i18n from "../../i18n";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -21,7 +22,7 @@ import { Screen } from "../../components/Screen";
 import { haptics, showToast } from "../../components/ui";
 import { useAppearance } from "../../appearance/AppearanceContext";
 import { useAccess } from "../../access/AccessContext";
-import { getRemainingContacts } from "../../access/plans";
+import { getPlanLabel, getRemainingContacts } from "../../access/plans";
 import { AppId } from "../../contacts/types";
 import { EventTypeValue, EVENT_TYPE_META, HomeEventDTO } from "../../events/types";
 import { fetchHomeSummary } from "../../events/repository";
@@ -406,7 +407,7 @@ function DateRow({
   t: any;
   onPress: () => void;
 }) {
-  const meta = EVENT_TYPE_META[item.type] ?? { icon: "✨", label: "Date" };
+  const meta = EVENT_TYPE_META[item.type] ?? { icon: "✨", label: String(i18n.t("shared:eventTypes.fallback")) };
   const isToday = item.daysUntil === 0;
   const accent = isToday ? colors.warning : colors.primary;
 
@@ -508,7 +509,7 @@ function PlanCard({
     >
       <Ionicons name="shield-checkmark-outline" size={20} color={colors.primary} />
       <View style={styles.rowText}>
-        <Text style={[styles.rowName, { color: colors.title }]}>{access.label}</Text>
+        <Text style={[styles.rowName, { color: colors.title }]}>{getPlanLabel(access.plan)}</Text>
         <Text style={[styles.rowSub, { color: colors.text }]}>
           {totalContacts}/{access.maxContacts} people · {String(remaining)} left
         </Text>
@@ -577,7 +578,7 @@ function shouldShowPlanCard(access: any, totalContacts: number) {
 }
 
 function formatToday() {
-  return new Date().toLocaleDateString(undefined, {
+  return new Date().toLocaleDateString(i18n.language, {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -593,7 +594,7 @@ function formatDateLabel(ymd?: string | null) {
 
   if (Number.isNaN(date.getTime())) return "";
 
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return date.toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
 }
 
 function withOpacity(hexColor?: string | null, opacityHex = "22") {

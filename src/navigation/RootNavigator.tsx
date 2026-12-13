@@ -1,4 +1,5 @@
 // src/navigation/RootNavigator.tsx
+import { useTranslation } from "react-i18next";
 import React from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -56,6 +57,7 @@ export default function RootNavigator() {
 }
 
 function NavigationWithAppearance() {
+  const { t } = useTranslation("nav");
   const { navTheme } = useNavigationAppearance();
 
   useNotificationTapNavigation();
@@ -78,7 +80,7 @@ function NavigationWithAppearance() {
           name="GlobalAddContact"
           component={AddContactScreen}
           options={{
-            title: "Add Contact",
+            title: t("titles.addPerson"),
             presentation: "modal",
           }}
         />

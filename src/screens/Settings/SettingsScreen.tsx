@@ -1,4 +1,5 @@
 // src/screens/Settings/SettingsScreen.tsx
+import { useTranslation } from "react-i18next";
 import React, { useMemo } from "react";
 import {
   Alert,
@@ -50,6 +51,7 @@ type SettingsRowProps = {
 };
 
 export default function SettingsScreen({ navigation }: Props) {
+  const { t } = useTranslation("settings");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeSettingsColors(settings), [settings]);
   const advancedMode = useAdvancedMode();
@@ -134,79 +136,79 @@ export default function SettingsScreen({ navigation }: Props) {
           contentContainerStyle={styles.content}
         >
           <Text style={[styles.plainTitle, { color: colors.title }]}>
-            Settings
+            {t("main.title")}
           </Text>
 
-          <SettingsSection title="Your people" icon="people-outline" colors={colors}>
+          <SettingsSection title={t("main.people")} icon="people-outline" colors={colors}>
             <SettingsRow
               icon="download-outline"
-              title="Import from phone"
-              subtitle="Add people and birthdays from your contacts"
+              title={t("main.import")}
+              subtitle={t("main.importSub")}
               onPress={() => navigation.navigate("ImportContacts")}
               colors={colors}
             />
             <SettingsRow
               icon="pricetags-outline"
-              title="Groups & tags"
-              subtitle="Sort people into family, friends, work…"
+              title={t("main.groups")}
+              subtitle={t("main.groupsSub")}
               onPress={() => navigation.navigate("ManageGroupsTags")}
               colors={colors}
             />
           </SettingsSection>
 
-          <SettingsSection title="Reminders" icon="notifications-outline" colors={colors}>
+          <SettingsSection title={t("main.reminders")} icon="notifications-outline" colors={colors}>
             <SettingsRow
               icon="notifications-outline"
-              title="Notifications"
-              subtitle="Turn them on and send a test"
+              title={t("main.notifications")}
+              subtitle={t("main.notificationsSub")}
               onPress={() => navigation.navigate("Notifications")}
               colors={colors}
             />
             <SettingsRow
               icon="gift-outline"
-              title="Birthday reminders"
-              subtitle="How early you get reminded"
+              title={t("main.birthdayReminders")}
+              subtitle={t("main.birthdayRemindersSub")}
               onPress={() => navigation.navigate("DefaultReminders")}
               colors={colors}
             />
           </SettingsSection>
 
-          <SettingsSection title="Look & language" icon="color-palette-outline" colors={colors}>
+          <SettingsSection title={t("main.look")} icon="color-palette-outline" colors={colors}>
             <SettingsRow
               icon="color-palette-outline"
-              title="Theme & colors"
-              subtitle="Change how the app looks"
+              title={t("main.theme")}
+              subtitle={t("main.themeSub")}
               onPress={() => navigation.navigate("Appearance")}
               colors={colors}
             />
             <SettingsRow
               icon="language-outline"
-              title="Language"
-              subtitle="English, Français, Shqip"
+              title={t("main.language")}
+              subtitle={t("main.languageSub")}
               onPress={() => navigation.navigate("Language")}
               colors={colors}
             />
           </SettingsSection>
 
-          <SettingsSection title="Your data" icon="shield-checkmark-outline" colors={colors}>
+          <SettingsSection title={t("main.data")} icon="shield-checkmark-outline" colors={colors}>
             <SettingsRow
               icon="cloud-upload-outline"
-              title="Backup & restore"
-              subtitle="Save a copy of your data, or bring one back"
+              title={t("main.backup")}
+              subtitle={t("main.backupSub")}
               onPress={() => navigation.navigate("Backup")}
               colors={colors}
             />
             <SettingsRow
               icon="phone-portrait-outline"
-              title="Privacy"
-              subtitle="Everything stays on this phone"
-              badge="Private"
+              title={t("main.privacy")}
+              subtitle={t("main.privacySub")}
+              badge={t("main.privateBadge")}
               onPress={() => navigation.navigate("LocalFirst")}
               colors={colors}
             />
           </SettingsSection>
 
-          <SettingsSection title="Help & about" icon="help-buoy-outline" colors={colors}>
+          <SettingsSection title={t("main.help")} icon="help-buoy-outline" colors={colors}>
             <SettingsRow
               customIcon={
                 <MaterialCommunityIcons
@@ -215,45 +217,45 @@ export default function SettingsScreen({ navigation }: Props) {
                   color={colors.primary}
                 />
               }
-              title="Report a problem"
-              subtitle="Tell us what went wrong"
+              title={t("main.report")}
+              subtitle={t("main.reportSub")}
               onPress={() => navigation.navigate("ReportBug")}
               colors={colors}
             />
             <SettingsRow
               icon="chatbubble-ellipses-outline"
-              title="Send feedback"
-              subtitle="Ideas to make the app better"
+              title={t("main.feedback")}
+              subtitle={t("main.feedbackSub")}
               onPress={() => navigation.navigate("Feedback")}
               colors={colors}
             />
             <SettingsRow
               icon="diamond-outline"
-              title="Your plan"
-              subtitle="What's included and contact limits"
-              badge="Beta"
+              title={t("main.plan")}
+              subtitle={t("main.planSub")}
+              badge={t("main.betaBadge")}
               onPress={() => navigation.navigate("PlanAccess")}
               colors={colors}
             />
             <SettingsRow
               icon="information-circle-outline"
-              title="About this app"
-              subtitle="Version and app info"
+              title={t("main.about")}
+              subtitle={t("main.aboutSub")}
               onPress={() => navigation.navigate("AppInfo")}
               colors={colors}
             />
           </SettingsSection>
 
-          <SettingsSection title="Advanced" icon="options-outline" colors={colors}>
+          <SettingsSection title={t("main.advanced")} icon="options-outline" colors={colors}>
             <SettingsRow
               icon="options-outline"
-              title="Advanced features"
+              title={t("main.advancedFeatures")}
               subtitle={
                 advancedMode
-                  ? "Tap to hide albums, life circle, custom info and layouts"
-                  : "Tap to show albums, life circle, custom info and layouts"
+                  ? t("main.advancedHide")
+                  : t("main.advancedShow")
               }
-              badge={advancedMode ? "On" : "Off"}
+              badge={advancedMode ? t("main.on") : t("main.off")}
               onPress={() => void setAdvancedMode(!advancedMode)}
               colors={colors}
             />

@@ -1,4 +1,5 @@
 // src/navigation/navigationRef.ts
+import i18n from "../i18n";
 import { createNavigationContainerRef } from "@react-navigation/native";
 
 export const navigationRef = createNavigationContainerRef<any>();
@@ -57,7 +58,7 @@ function navigateToContactProfile(params: {
       screen: "ContactDetail",
       params: {
         contactId: params.contactId,
-        contactName: params.contactName || "Contact",
+        contactName: params.contactName || String(i18n.t("shared:auto.person")),
       },
     },
   });

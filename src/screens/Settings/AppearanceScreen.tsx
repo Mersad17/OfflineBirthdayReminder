@@ -1,4 +1,6 @@
 // src/screens/Settings/AppearanceScreen.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -116,7 +118,14 @@ const FIT_OPTIONS: {
   { mode: "repeat", label: "Repeat" },
 ];
 
+/** Translate a key from settings → appearance. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`settings:appearance.${key}`, options));
+}
+
 export default function AppearanceScreen({ navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const {
     settings,
     setThemeMode,
@@ -180,21 +189,21 @@ export default function AppearanceScreen({ navigation }: Props) {
   function getActiveLabel() {
     switch (activePicker) {
       case "primary":
-        return "Primary color";
+        return tr("c.primary");
       case "background":
-        return "Background color";
+        return tr("c.background");
       case "card":
-        return "Card color";
+        return tr("c.card");
       case "title":
-        return "Title color";
+        return tr("c.title");
       case "text":
-        return "Text color";
+        return tr("c.text");
       case "buttonBg":
-        return "Button background";
+        return tr("c.button");
       case "buttonText":
-        return "Button text";
+        return tr("c.buttonText");
       default:
-        return "Color";
+        return tr("c.color");
     }
   }
 
@@ -224,8 +233,8 @@ export default function AppearanceScreen({ navigation }: Props) {
 
     if (!/^#[0-9A-F]{6}$/i.test(value)) {
       Alert.alert(
-        "Invalid color",
-        "Please enter a valid HEX color like #4F46E5."
+        tr("invalid"),
+        tr("invalidText")
       );
       return;
     }
@@ -238,8 +247,8 @@ export default function AppearanceScreen({ navigation }: Props) {
 
     if (!permission.granted) {
       Alert.alert(
-        "Permission required",
-        "Please allow photo access to pick a background image."
+        tr("perm"),
+        tr("permText")
       );
       return;
     }
@@ -264,8 +273,8 @@ export default function AppearanceScreen({ navigation }: Props) {
       console.log("Background image copy failed:", error);
 
       Alert.alert(
-        "Background image",
-        "Could not save this image as your app background."
+        tr("bgImage"),
+        tr("bgFailed")
       );
     }
   }
@@ -282,15 +291,15 @@ export default function AppearanceScreen({ navigation }: Props) {
 
   function onResetAppearance() {
     Alert.alert(
-      "Reset appearance?",
-      "This will restore the default theme, default colors, background fit, and remove your background image.",
+      tr("resetQ"),
+      tr("resetQText"),
       [
         {
-          text: "Cancel",
+          text: tr("cancel"),
           style: "cancel",
         },
         {
-          text: "Reset to default",
+          text: tr("resetBtn"),
           style: "destructive",
           onPress: async () => {
             const currentUri = settings.backgroundImageUri;
@@ -337,13 +346,13 @@ export default function AppearanceScreen({ navigation }: Props) {
               },
             ]}
           >
-            <SectionTitle icon="contrast-outline" title="Theme" colors={colors} />
+            <SectionTitle icon="contrast-outline" title={tr("theme")} colors={colors} />
 
             <View style={styles.themeGrid}>
               {THEME_OPTIONS.map((option) => (
                 <ThemeOption
                   key={String(option.mode)}
-                  label={option.label}
+                  label={tr(`themes.${option.mode}`)}
                   icon={option.icon}
                   selected={settings.themeMode === option.mode}
                   colors={colors}
@@ -365,12 +374,12 @@ export default function AppearanceScreen({ navigation }: Props) {
           >
             <SectionTitle
               icon="color-palette-outline"
-              title="Colors"
+              title={tr("colors")}
               colors={colors}
             />
 
             <ColorSettingRow
-              label="Primary color"
+              label={tr("c.primary")}
               current={settings.primaryColor}
               kind="primary"
               colors={colors}
@@ -379,7 +388,7 @@ export default function AppearanceScreen({ navigation }: Props) {
             />
 
             <ColorSettingRow
-              label="Background color"
+              label={tr("c.background")}
               current={settings.backgroundColor}
               kind="background"
               colors={colors}
@@ -388,7 +397,7 @@ export default function AppearanceScreen({ navigation }: Props) {
             />
 
             <ColorSettingRow
-              label="Card color"
+              label={tr("c.card")}
               current={settings.cardColor}
               kind="card"
               colors={colors}
@@ -397,7 +406,7 @@ export default function AppearanceScreen({ navigation }: Props) {
             />
 
             <ColorSettingRow
-              label="Title color"
+              label={tr("c.title")}
               current={settings.titleColor}
               kind="title"
               colors={colors}
@@ -406,7 +415,7 @@ export default function AppearanceScreen({ navigation }: Props) {
             />
 
             <ColorSettingRow
-              label="Text color"
+              label={tr("c.text")}
               current={settings.textColor}
               kind="text"
               colors={colors}
@@ -415,7 +424,7 @@ export default function AppearanceScreen({ navigation }: Props) {
             />
 
             <ColorSettingRow
-              label="Button background"
+              label={tr("c.button")}
               current={settings.buttonColor}
               kind="buttonBg"
               colors={colors}
@@ -424,7 +433,7 @@ export default function AppearanceScreen({ navigation }: Props) {
             />
 
             <ColorSettingRow
-              label="Button text"
+              label={tr("c.buttonText")}
               current={settings.buttonTextColor}
               kind="buttonText"
               colors={colors}
@@ -446,7 +455,7 @@ export default function AppearanceScreen({ navigation }: Props) {
           >
             <SectionTitle
               icon="image-outline"
-              title="Background image"
+              title={tr("bgImage")}
               colors={colors}
             />
 
@@ -467,14 +476,14 @@ export default function AppearanceScreen({ navigation }: Props) {
                   { color: colors.buttonText },
                 ]}
               >
-                Upload background image
+                {tr("upload")}
               </Text>
             </TouchableOpacity>
 
             {settings.backgroundImageUri ? (
               <View style={styles.backgroundPreviewWrap}>
                 <Text style={[styles.smallLabel, { color: colors.text }]}>
-                  Current background
+                  {tr("current")}
                 </Text>
 
                 <Image
@@ -506,7 +515,7 @@ export default function AppearanceScreen({ navigation }: Props) {
                       { color: colors.danger },
                     ]}
                   >
-                    Remove background image
+                    {tr("remove")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -523,7 +532,7 @@ export default function AppearanceScreen({ navigation }: Props) {
                 <Ionicons name="images-outline" size={21} color={colors.muted} />
 
                 <Text style={[styles.emptyImageText, { color: colors.text }]}>
-                  No background image selected.
+                  {tr("none")}
                 </Text>
               </View>
             )}
@@ -541,7 +550,7 @@ export default function AppearanceScreen({ navigation }: Props) {
           >
             <SectionTitle
               icon="resize-outline"
-              title="Background fit"
+              title={tr("fit")}
               colors={colors}
             />
 
@@ -549,7 +558,7 @@ export default function AppearanceScreen({ navigation }: Props) {
               {FIT_OPTIONS.map((option) => (
                 <FitOption
                   key={option.mode}
-                  label={option.label}
+                  label={tr(`fits.${option.mode}`)}
                   selected={
                     (settings.backgroundResizeMode || "cover") === option.mode
                   }
@@ -586,6 +595,8 @@ function CompactHeader({
   colors: AppearanceColors;
   onBack: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -607,7 +618,7 @@ function CompactHeader({
 
         <View style={styles.headerPill}>
           <Ionicons name="color-palette-outline" size={14} color="#FFFFFF" />
-          <Text style={styles.headerPillText}>Appearance</Text>
+          <Text style={styles.headerPillText}>{tr("pill")}</Text>
         </View>
       </View>
 
@@ -617,14 +628,14 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>CUSTOMIZE</Text>
+          <Text style={styles.headerEyebrow}>{tr("eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            Appearance
+            {tr("pill")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={2}>
-            Tune colors, theme, background, and the overall vibe of your app.
+            {tr("headerText")}
           </Text>
         </View>
       </View>
@@ -639,6 +650,8 @@ function LivePreview({
   colors: AppearanceColors;
   settings: any;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <View
       style={[
@@ -662,11 +675,11 @@ function LivePreview({
 
         <View style={styles.previewHeaderText}>
           <Text style={[styles.previewLabel, { color: colors.title }]}>
-            Live preview
+            {tr("preview")}
           </Text>
 
           <Text style={[styles.previewSubtitle, { color: colors.text }]}>
-            See your colors before leaving this screen.
+            {tr("previewText")}
           </Text>
         </View>
       </View>
@@ -681,11 +694,11 @@ function LivePreview({
         ]}
       >
         <Text style={[styles.previewTitle, { color: settings.titleColor }]}>
-          Friendly reminder
+          {tr("sampleTitle")}
         </Text>
 
         <Text style={[styles.previewText, { color: settings.textColor }]}>
-          A private place to remember people, moments, and thoughtful follow-ups.
+          {tr("sampleText")}
         </Text>
 
         <View
@@ -700,7 +713,7 @@ function LivePreview({
               { color: settings.buttonTextColor },
             ]}
           >
-            Primary button
+            {tr("sampleButton")}
           </Text>
         </View>
       </View>
@@ -792,6 +805,8 @@ function ColorSettingRow({
   onMore: (kind: Exclude<ActivePicker, null>, current: string) => void;
   isLast?: boolean;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const palette = uniquePalette([current, ...BASE_PALETTE]);
 
   return (
@@ -831,7 +846,7 @@ function ColorSettingRow({
           activeOpacity={0.85}
         >
           <Text style={[styles.moreButtonText, { color: colors.primary }]}>
-            More
+            {tr("more")}
           </Text>
         </TouchableOpacity>
       </View>
@@ -923,6 +938,8 @@ function ResetAppearanceCard({
   colors: AppearanceColors;
   onPress: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <View
       style={[
@@ -936,13 +953,12 @@ function ResetAppearanceCard({
     >
       <SectionTitle
         icon="refresh-outline"
-        title="Reset appearance"
+        title={tr("reset")}
         colors={colors}
       />
 
       <Text style={[styles.resetDescription, { color: colors.text }]}>
-        Restore the default theme, default colors, background fit, and remove the
-        background image.
+        {tr("resetText")}
       </Text>
 
       <TouchableOpacity
@@ -959,7 +975,7 @@ function ResetAppearanceCard({
         <Ionicons name="refresh-outline" size={17} color={colors.danger} />
 
         <Text style={[styles.resetButtonText, { color: colors.danger }]}>
-          Reset to default
+          {tr("resetBtn")}
         </Text>
       </TouchableOpacity>
     </View>
@@ -987,6 +1003,8 @@ function ColorPickerModal({
   onUseCustom: () => void;
   onClose: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <Modal
       visible={visible}
@@ -1061,7 +1079,7 @@ function ColorPickerModal({
 
             <View style={styles.currentColorTextWrap}>
               <Text style={[styles.currentColorLabel, { color: colors.text }]}>
-                Current color
+                {tr("currentColor")}
               </Text>
 
               <Text style={[styles.currentColorValue, { color: colors.title }]}>
@@ -1091,7 +1109,7 @@ function ColorPickerModal({
           </View>
 
           <Text style={[styles.hexLabel, { color: colors.title }]}>
-            Custom HEX
+            {tr("hex")}
           </Text>
 
           <View style={styles.hexRow}>
@@ -1112,7 +1130,7 @@ function ColorPickerModal({
               activeOpacity={0.88}
             >
               <Text style={[styles.hexButtonText, { color: colors.buttonText }]}>
-                Use
+                {tr("use")}
               </Text>
             </TouchableOpacity>
           </View>

@@ -1,6 +1,7 @@
 // src/contacts/quickActions.ts
 // Reaching out to a contact: call, text, and logging "wished".
 // Used by the notification buttons.
+import i18n from "../i18n";
 import { Alert, Linking, Platform } from "react-native";
 
 import { createInteraction } from "../interactions/repository";
@@ -16,35 +17,35 @@ export function isWishable(eventType?: number | null) {
 }
 
 export function wishMessage(firstName: string, eventType?: number | null) {
-  if (eventType === EVENT_BIRTHDAY) return `Happy birthday ${firstName}! 🎂`;
-  if (eventType === EVENT_ANNIVERSARY) return `Happy anniversary ${firstName}! 💍`;
+  if (eventType === EVENT_BIRTHDAY) return String(i18n.t("notify:actions.happyBirthday", { name: firstName }));
+  if (eventType === EVENT_ANNIVERSARY) return String(i18n.t("notify:actions.happyAnniversary", { name: firstName }));
   return "";
 }
 
 export function wishNote(eventType?: number | null) {
-  if (eventType === EVENT_BIRTHDAY) return "Wished happy birthday 🎂";
-  if (eventType === EVENT_ANNIVERSARY) return "Wished happy anniversary 💍";
-  return "Wished them";
+  if (eventType === EVENT_BIRTHDAY) return String(i18n.t("notify:actions.wishedBirthday"));
+  if (eventType === EVENT_ANNIVERSARY) return String(i18n.t("notify:actions.wishedAnniversary"));
+  return String(i18n.t("notify:actions.wishedThem"));
 }
 
-async function openUrl(url: string, what: string) {
+async function openUrl(url: string, failText: string) {
   try {
     await Linking.openURL(url);
   } catch {
-    Alert.alert("Couldn't open", `This device can't open ${what}.`);
+    Alert.alert(String(i18n.t("notify:actions.cantOpen")), failText);
   }
 }
 
 export async function callPhone(phone: string) {
-  await openUrl(`tel:${cleanPhone(phone)}`, "the phone app");
+  await openUrl(`tel:${cleanPhone(phone)}`, String(i18n.t("notify:actions.cantOpenPhone")));
 }
 
 export async function textPhone(phone: string, body?: string) {
   const number = cleanPhone(phone);
-  if (!body) return openUrl(`sms:${number}`, "the messages app");
+  if (!body) return openUrl(`sms:${number}`, String(i18n.t("notify:actions.cantOpenMessages")));
   // iOS expects "&body=", Android "?body="
   const separator = Platform.OS === "ios" ? "&" : "?";
-  await openUrl(`sms:${number}${separator}body=${encodeURIComponent(body)}`, "the messages app");
+  await openUrl(`sms:${number}${separator}body=${encodeURIComponent(body)}`, String(i18n.t("notify:actions.cantOpenMessages")));
 }
 
 /** Saves a "wished" interaction for now. Throws if the database write fails. */

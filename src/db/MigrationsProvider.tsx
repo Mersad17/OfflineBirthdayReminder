@@ -3,6 +3,7 @@ import React from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 
+import i18n from "../i18n";
 import { db } from "./client";
 import migrations from "./drizzle/migrations";
 
@@ -17,7 +18,7 @@ export function MigrationProvider({ children }: Props) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>
         <Text style={{ fontSize: 16, fontWeight: "700", marginBottom: 8 }}>
-          Database migration failed
+          {String(i18n.t("shared:startup.failed"))}
         </Text>
 
         <Text style={{ textAlign: "center" }}>{error.message}</Text>
@@ -29,7 +30,7 @@ export function MigrationProvider({ children }: Props) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <ActivityIndicator />
-        <Text style={{ marginTop: 12 }}>Preparing local database...</Text>
+        <Text style={{ marginTop: 12 }}>{String(i18n.t("shared:startup.preparing"))}</Text>
       </View>
     );
   }

@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
@@ -96,6 +98,11 @@ import { haptics, showToast } from "../../components/ui";
 
 type Props = NativeStackScreenProps<ContactsStackParamList, "ContactDetail">;
 
+/** Translate a key from the "person" namespace. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`person:${key}`, options));
+}
+
 type MemoryType = "note" | "important" | "ask_next_time" | "date";
 
 const BG = "#F7EFE7";
@@ -187,10 +194,10 @@ function CustomizeProfileButton({
 }) {
   const label =
     source === "contact"
-      ? "Custom layout"
+      ? tr("layout.custom")
       : source === "global"
-      ? "Global layout"
-      : "Default layout";
+      ? tr("layout.global")
+      : tr("layout.default");
 
   return (
     <TouchableOpacity
@@ -247,7 +254,7 @@ function CustomizeProfileButton({
             }}
             numberOfLines={1}
           >
-            Customize profile
+            {tr("layout.customize")}
           </Text>
 
           <Text
@@ -257,7 +264,7 @@ function CustomizeProfileButton({
             }}
             numberOfLines={1}
           >
-            {label} · reorder and hide sections
+            {tr("layout.customizeSub", { label })}
           </Text>
         </View>
       </View>
@@ -326,9 +333,9 @@ function daysUntilBirthday(value?: string | null) {
 
 function formatShortDate(value?: string | null) {
   const date = parseDate(value);
-  if (!date) return "Not set";
+  if (!date) return tr("notSet");
 
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     month: "short",
     day: "numeric",
   });
@@ -336,9 +343,9 @@ function formatShortDate(value?: string | null) {
 
 function formatPrettyDate(value?: string | null) {
   const date = parseDate(value);
-  if (!date) return "Not set";
+  if (!date) return tr("notSet");
 
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -349,7 +356,7 @@ function formatMonthYear(value?: string | null) {
   const date = parseDate(value);
   if (!date) return "—";
 
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     month: "short",
     year: "numeric",
   });
@@ -361,7 +368,7 @@ function formatTime(value?: string | null) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
 
-  return date.toLocaleTimeString([], {
+  return date.toLocaleTimeString(i18n.language, {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -369,16 +376,16 @@ function formatTime(value?: string | null) {
 
 function dayLabel(value?: string | null) {
   const date = parseDate(value);
-  if (!date) return "Unknown";
+  if (!date) return tr("unknown");
 
   const today = new Date();
   const yesterday = new Date();
   yesterday.setDate(today.getDate() - 1);
 
-  if (date.toDateString() === today.toDateString()) return "Today";
-  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  if (date.toDateString() === today.toDateString()) return tr("relative.today");
+  if (date.toDateString() === yesterday.toDateString()) return tr("relative.yesterday");
 
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     month: "short",
     day: "numeric",
   });
@@ -400,7 +407,7 @@ function iconForEventType(type: number) {
 }
 
 function labelForEventType(type: number) {
-  return EVENT_TYPE_META[type as EventTypeValue]?.label ?? "Event";
+  return EVENT_TYPE_META[type as EventTypeValue]?.label ?? i18n.t("shared:eventTypes.fallback");
 }
 
 function getAny<T = any>(item: unknown, key: string): T | undefined {
@@ -514,10 +521,9 @@ function lastContactLabel(value?: string | null) {
   const since = daysSince(value);
 
   if (since === null) return formatShortDate(value);
-  if (since === 0) return "Today";
-  if (since === 1) return "1 day ago";
+  if (since === 0) return tr("relative.today");
 
-  return `${since} days ago`;
+  return tr("relative.daysAgo", { count: since });
 }
 function toYMD(date: Date) {
   const y = date.getFullYear();
@@ -539,7 +545,7 @@ function getTalkBaseDate(contact: Contact, interactions: Interaction[]) {
 }
 
 function formatCheckInDate(date: Date) {
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -565,7 +571,7 @@ function nextTalkLabel(contact: Contact, interactions: Interaction[]) {
   const nextDate = getNextTalkDate(contact, interactions);
 
   if (!nextDate) {
-    return "Not active";
+    return tr("status.notActive");
   }
 
   const diff = daysBetween(todayStart(), nextDate);
@@ -573,24 +579,24 @@ function nextTalkLabel(contact: Contact, interactions: Interaction[]) {
 
   if (diff < 0) {
     const days = Math.abs(diff);
-    return `Overdue by ${days} day${days > 1 ? "s" : ""} · ${dateLabel}`;
+    return tr("relative.overdue", { count: days, date: dateLabel });
   }
 
   if (diff === 0) {
-    return `Today · ${dateLabel}`;
+    return tr("relative.todayAt", { date: dateLabel });
   }
 
   if (diff === 1) {
-    return `Tomorrow · ${dateLabel}`;
+    return tr("relative.tomorrowAt", { date: dateLabel });
   }
 
-  return `In ${diff} days · ${dateLabel}`;
+  return tr("relative.inDaysAt", { count: diff, date: dateLabel });
 }
 
 function getTalkStatus(contact: Contact, interactions: Interaction[]) {
   if (!contact.talk_every_days) {
     return {
-      label: "Off",
+      label: tr("status.off"),
       bg: "#EFE6DD",
       fg: contactDetailTheme.muted,
     };
@@ -600,7 +606,7 @@ function getTalkStatus(contact: Contact, interactions: Interaction[]) {
 
   if (!nextDate) {
     return {
-      label: "Active",
+      label: tr("status.active"),
       bg: "#E8F3E2",
       fg: contactDetailTheme.success,
     };
@@ -610,7 +616,7 @@ function getTalkStatus(contact: Contact, interactions: Interaction[]) {
 
   if (diff < 0) {
     return {
-      label: `Overdue ${Math.abs(diff)}d`,
+      label: tr("status.overdue", { count: Math.abs(diff) }),
       bg: "#FEE2E2",
       fg: "#B91C1C",
     };
@@ -618,14 +624,14 @@ function getTalkStatus(contact: Contact, interactions: Interaction[]) {
 
   if (diff === 0) {
     return {
-      label: "Due today",
+      label: tr("status.dueToday"),
       bg: contactDetailTheme.softPrimary,
       fg: contactDetailTheme.primary,
     };
   }
 
   return {
-    label: "Good",
+    label: tr("status.good"),
     bg: "#E8F3E2",
     fg: contactDetailTheme.success,
   };
@@ -651,7 +657,7 @@ function getMetAt(contact: Contact, interactions: Interaction[]) {
     if (first?.note) return first.note;
   }
 
-  return "Not set";
+  return tr("notSet");
 }
 
 function getRelationshipLabel(contact: Contact) {
@@ -660,13 +666,15 @@ function getRelationshipLabel(contact: Contact) {
     getAny<string>(contact, "relationshipLabel") ||
     getAny<string>(contact, "relationship") ||
     contact.group_detail?.name ||
-    "Not set"
+    tr("notSet")
   );
 }
 export default function ContactDetailScreen({ route, navigation }: Props) {
   const { contactId } = route.params;
   const isFocused = useIsFocused();
   const { settings } = useAppearance();
+  // Re-render this page (and every part of it) when the language changes.
+  useTranslation("person");
 
   const colors = useMemo(() => makeContactDetailsColors(settings), [settings]);
   const themedStyles = useMemo(() => createContactDetailStyles(colors), [colors]);
@@ -759,7 +767,7 @@ const {
       setEvents(eventResults);
     } catch (error) {
       console.log("Failed to load contact profile:", error);
-      Alert.alert("Contact", "Could not load this contact.");
+      Alert.alert(tr("unnamed"), tr("loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -790,8 +798,8 @@ async function handleRemoveCustomSection(section: CustomInfoSection) {
     console.log("Remove custom info section failed:", error);
 
     Alert.alert(
-      "Custom info",
-      error?.message || "Could not remove this custom section."
+      tr("customInfo.title"),
+      error?.message || tr("customInfo.removeSectionFailed")
     );
   }
 }
@@ -804,8 +812,8 @@ async function handleRemoveCustomEntry(entry: CustomInfoEntry) {
     console.log("Remove custom info entry failed:", error);
 
     Alert.alert(
-      "Custom info",
-      error?.message || "Could not remove this custom item."
+      tr("customInfo.title"),
+      error?.message || tr("customInfo.removeItemFailed")
     );
   }
 }
@@ -845,8 +853,8 @@ async function handleSaveCustomSection(payload: CustomInfoBuilderPayload) {
     console.log("Save custom info section failed:", error);
 
     Alert.alert(
-      "Custom info",
-      error?.message || "Could not save this custom section."
+      tr("customInfo.title"),
+      error?.message || tr("customInfo.saveSectionFailed")
     );
   } finally {
     setSavingCustomSection(false);
@@ -874,8 +882,8 @@ async function handleSaveCustomEntry(
     console.log("Save custom info failed:", error);
 
     Alert.alert(
-      "Custom info",
-      error?.message || "Could not save this information."
+      tr("customInfo.title"),
+      error?.message || tr("customInfo.saveFailed")
     );
   } finally {
     setSavingCustomInfo(false);
@@ -928,7 +936,7 @@ async function saveTalkCadence(days: number | null) {
   } catch (error) {
     console.log("Save talk cadence failed:", error);
     setContact(previous);
-    Alert.alert("Check-in reminder", "Could not save this reminder rhythm.");
+    Alert.alert(tr("rhythm.alertTitle"), tr("rhythm.saveFailed"));
   } finally {
     setSavingTalk(false);
   }
@@ -949,11 +957,11 @@ async function saveTalkCadence(days: number | null) {
       });
 
       haptics.success();
-      showToast(`Saved. You talked to ${contact.first_name || "them"} today.`);
+      showToast(tr("talkedSaved", { name: contact.first_name || tr("them") }));
       await loadProfile();
     } catch (error) {
       console.log("Mark talked failed:", error);
-      showToast("Could not save. Please try again.", "error");
+      showToast(i18n.t("common:common.couldNotSave"), "error");
     } finally {
       setSavingTalked(false);
     }
@@ -968,7 +976,7 @@ async function saveTalkCadence(days: number | null) {
 
       await loadProfile();
     } catch {
-      Alert.alert("Next up", "Could not mark this as done.");
+      Alert.alert(tr("nextUp.title"), tr("nextUp.doneFailed"));
     }
   }
 
@@ -1008,7 +1016,7 @@ async function saveTalkCadence(days: number | null) {
     const date = newMemoryDate.trim();
 
     if (!text) {
-      Alert.alert("Memory required", "Write something to remember.");
+      Alert.alert(tr("memory.required"), tr("memory.requiredText"));
       return;
     }
 
@@ -1027,7 +1035,7 @@ async function saveTalkCadence(days: number | null) {
       await loadProfile();
     } catch (error) {
       console.log("Save memory failed:", error);
-      Alert.alert("Memory", "Could not save memory.");
+      Alert.alert(tr("memory.alertTitle"), tr("memory.saveFailed"));
     } finally {
       setSavingMemory(false);
     }
@@ -1038,7 +1046,7 @@ async function handleCreateAlbum() {
   const title = newAlbumTitle.trim();
 
   if (!title) {
-    Alert.alert("Album", "Give this album a name.");
+    Alert.alert(tr("albums.alertTitle"), tr("albums.nameRequired"));
     return;
   }
 
@@ -1063,26 +1071,26 @@ async function handleCreateAlbum() {
     });
   } catch (error: any) {
     console.log("Create album failed:", error);
-    Alert.alert("Album", error?.message || "Could not create album.");
+    Alert.alert(tr("albums.alertTitle"), error?.message || tr("albums.createFailed"));
   } finally {
     setSavingAlbum(false);
   }
 }
   async function confirmDeleteMemory(memory: ContactMemory) {
-    Alert.alert("Delete memory?", "This memory will be removed.", [
+    Alert.alert(tr("memory.deleteTitle"), tr("memory.deleteBody"), [
       {
-        text: "Cancel",
+        text: i18n.t("common:common.cancel"),
         style: "cancel",
       },
       {
-        text: "Delete",
+        text: i18n.t("common:common.delete"),
         style: "destructive",
         onPress: async () => {
           try {
             await deleteContactMemory(memory.id as any);
             await loadProfile();
           } catch {
-            Alert.alert("Memory", "Could not delete memory.");
+            Alert.alert(tr("memory.alertTitle"), tr("memory.deleteFailed"));
           }
         },
       },
@@ -1126,7 +1134,7 @@ async function createAndSelectTag() {
   const cleanName = tagSearch.trim();
 
   if (!cleanName) {
-    Alert.alert("Tag required", "Write a tag name first.");
+    Alert.alert(tr("tags.required"), tr("tags.requiredText"));
     return;
   }
 
@@ -1152,8 +1160,8 @@ async function createAndSelectTag() {
     setNewTagColor(DEFAULT_TAG_COLOR);
   } catch (error: any) {
     Alert.alert(
-      "Create tag",
-      error?.message || "Could not create tag."
+      tr("tags.create"),
+      error?.message || tr("tags.createFailed")
     );
   } finally {
     setSavingTags(false);
@@ -1175,8 +1183,8 @@ async function saveContactTags() {
     setTagSearch("");
   } catch (error: any) {
     Alert.alert(
-      "Tags",
-      error?.message || "Could not save tags."
+      tr("tags.alertTitle"),
+      error?.message || tr("tags.saveFailed")
     );
   } finally {
     setSavingTags(false);
@@ -1186,19 +1194,19 @@ async function saveContactTags() {
     if (!contact) return;
 
     Alert.alert(
-      "Delete contact?",
-      "This will remove this contact and their local data from this app.",
+      tr("deleteTitle"),
+      tr("deleteBody"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: i18n.t("common:common.cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: i18n.t("common:common.delete"),
           style: "destructive",
           onPress: async () => {
             try {
               await deleteContact(contact.id as any);
               navigation.navigate("ContactsList");
             } catch {
-              Alert.alert("Delete", "Could not delete contact.");
+              Alert.alert(i18n.t("common:common.delete"), tr("deleteFailed"));
             }
           },
         },
@@ -1259,7 +1267,7 @@ async function saveContactTags() {
     return (
       <Screen>
         <View style={[styles.center, { backgroundColor: colors.background }]}>
-          <Text style={{ color: contactDetailTheme.title }}>Contact not found.</Text>
+          <Text style={{ color: contactDetailTheme.title }}>{tr("notFound")}</Text>
         </View>
       </Screen>
     );
@@ -1514,7 +1522,7 @@ function renderProfileSection(sectionKey: ContactProfileSectionKey) {
     {renderProfileSection("memory_hub")}
     <UpcomingPanel
       variant="full"
-      title="Dates"
+      title={tr("dates.title")}
       contact={currentContact}
       events={currentProfile.upcomingEvents}
       birthdayLeft={birthdayLeft}
@@ -1540,7 +1548,7 @@ function renderProfileSection(sectionKey: ContactProfileSectionKey) {
   style={styles.deleteButton}
   onPress={confirmDeleteContact}
 >
-  <Text style={styles.deleteText}>Delete contact</Text>
+  <Text style={styles.deleteText}>{tr("deletePerson")}</Text>
 </TouchableOpacity>
 
 <View style={{ height: Platform.OS === "android" ? 36 : 18 }} />
@@ -1571,7 +1579,7 @@ function renderProfileSection(sectionKey: ContactProfileSectionKey) {
         />
    <ProfileLayoutModal
   visible={showProfileLayoutModal}
-  contactName={name || "this contact"}
+  contactName={name || tr("thisPerson")}
   groupName={currentContact.group_detail?.name ?? null}
   source={profileLayoutSource}
   items={profileLayout.items}
@@ -1584,7 +1592,7 @@ function renderProfileSection(sectionKey: ContactProfileSectionKey) {
       setShowProfileLayoutModal(false);
     } catch (error) {
       console.log("Save contact profile layout failed:", error);
-      Alert.alert("Profile layout", "Could not save this contact layout.");
+      Alert.alert(tr("layout.title"), tr("layout.saveContactFailed"));
     }
   }}
   onSaveForGroup={
@@ -1595,7 +1603,7 @@ function renderProfileSection(sectionKey: ContactProfileSectionKey) {
             setShowProfileLayoutModal(false);
           } catch (error) {
             console.log("Save group profile layout failed:", error);
-            Alert.alert("Profile layout", "Could not save this group layout.");
+            Alert.alert(tr("layout.title"), tr("layout.saveGroupFailed"));
           }
         }
       : undefined
@@ -1607,8 +1615,8 @@ function renderProfileSection(sectionKey: ContactProfileSectionKey) {
     } catch (error) {
       console.log("Save global profile layout failed:", error);
       Alert.alert(
-        "Profile layout",
-        "Could not save this layout as the global default."
+        tr("layout.title"),
+        tr("layout.saveGlobalFailed")
       );
     }
   }}
@@ -1618,7 +1626,7 @@ function renderProfileSection(sectionKey: ContactProfileSectionKey) {
       setShowProfileLayoutModal(false);
     } catch (error) {
       console.log("Reset contact profile layout failed:", error);
-      Alert.alert("Profile layout", "Could not reset this contact layout.");
+      Alert.alert(tr("layout.title"), tr("layout.resetFailed"));
     }
   }}
 />
@@ -1743,8 +1751,8 @@ function TagPickerModal({
 
           <View style={styles.tagModalHeader}>
             <View>
-              <Text style={styles.tagModalEyebrow}>TAGS</Text>
-              <Text style={styles.tagModalTitle}>Organize this person</Text>
+              <Text style={styles.tagModalEyebrow}>{tr("tags.eyebrow")}</Text>
+              <Text style={styles.tagModalTitle}>{tr("tags.title")}</Text>
             </View>
 
             <TouchableOpacity style={styles.tagModalClose} onPress={onCancel}>
@@ -1753,13 +1761,13 @@ function TagPickerModal({
           </View>
 
           <Text style={styles.tagModalSubtitle}>
-            Add labels like Close friend, Gym, Work, Creative, Travel, Family.
+            {tr("tags.help")}
           </Text>
 
           <TextInput
             value={tagSearch}
             onChangeText={setTagSearch}
-            placeholder="Search or create a tag..."
+            placeholder={tr("tags.search")}
             placeholderTextColor={contactDetailTheme.muted}
             autoCapitalize="words"
             style={styles.tagModalInput}
@@ -1771,7 +1779,7 @@ function TagPickerModal({
   contentContainerStyle={styles.tagModalScrollContent}
 >
           <View style={styles.tagModalSection}>
-            <Text style={styles.tagModalSectionTitle}>Selected</Text>
+            <Text style={styles.tagModalSectionTitle}>{tr("tags.selected")}</Text>
 
             <View style={styles.tagModalChipsWrap}>
               {selectedTagNames.length > 0 ? (
@@ -1803,14 +1811,14 @@ function TagPickerModal({
                 })
               ) : (
                 <Text style={styles.tagModalEmptyText}>
-                  No tags selected yet.
+                  {tr("tags.noneSelected")}
                 </Text>
               )}
             </View>
           </View>
 </ScrollView>
           <View style={styles.tagModalSection}>
-            <Text style={styles.tagModalSectionTitle}>Suggestions</Text>
+            <Text style={styles.tagModalSectionTitle}>{tr("tags.suggestions")}</Text>
 
             <View style={styles.tagModalChipsWrap}>
               {filteredTags.map((tag) => {
@@ -1857,7 +1865,7 @@ function TagPickerModal({
 
           {tagSearch.trim() && !exactTagExists ? (
             <View style={styles.tagModalSection}>
-              <Text style={styles.tagModalSectionTitle}>New tag color</Text>
+              <Text style={styles.tagModalSectionTitle}>{tr("tags.newColor")}</Text>
 
               <ScrollView
                 horizontal
@@ -1895,7 +1903,7 @@ function TagPickerModal({
               onPress={onCancel}
               disabled={saving}
             >
-              <Text style={styles.tagModalCancelText}>Cancel</Text>
+              <Text style={styles.tagModalCancelText}>{i18n.t("common:common.cancel")}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1906,7 +1914,7 @@ function TagPickerModal({
               {saving ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.tagModalSaveText}>Save tags</Text>
+                <Text style={styles.tagModalSaveText}>{tr("tags.save")}</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -1993,7 +2001,7 @@ function ProfileHero({
 
         <View style={styles.heroTextBlock}>
           <Text style={styles.heroName} numberOfLines={2}>
-            {name || "Unnamed contact"}
+            {name || tr("unnamed")}
           </Text>
 
           {/* Only show what is filled in: no "No group" / "No description" labels */}
@@ -2063,7 +2071,7 @@ function ProfileHero({
             style={styles.heroTagAdd}
             onPress={onAddTag}
             accessibilityRole="button"
-            accessibilityLabel="Add tag"
+            accessibilityLabel={tr("tags.add")}
           >
             <Ionicons name="add" size={14} color="#FFFFFF" />
           </TouchableOpacity>
@@ -2074,7 +2082,7 @@ function ProfileHero({
             accessibilityRole="button"
           >
             <Ionicons name="add" size={14} color="#FFFFFF" />
-            <Text style={styles.heroTagText}>Add tag</Text>
+            <Text style={styles.heroTagText}>{tr("tags.add")}</Text>
           </TouchableOpacity>
         )}
       </ScrollView>
@@ -2096,31 +2104,31 @@ function SimpleActionBar({
   onTalked: () => void;
 }) {
   const hasPhone = cleanPhone(phone) !== "";
-  const noPhone = "No phone number";
+  const noPhone = tr("actions.noPhone");
 
   return (
     <View style={styles.primaryActionsCard}>
       <PrimaryAction
         icon="call-outline"
         iconColor={hasPhone ? contactDetailTheme.success : contactDetailTheme.muted}
-        title="Call"
-        subtitle={hasPhone ? "Phone app" : noPhone}
+        title={tr("actions.call")}
+        subtitle={hasPhone ? tr("actions.phoneApp") : noPhone}
         disabled={!hasPhone}
         onPress={onCall}
       />
       <PrimaryAction
         icon="chatbubble-outline"
         iconColor={hasPhone ? contactDetailTheme.blue : contactDetailTheme.muted}
-        title="Message"
-        subtitle={hasPhone ? "Send a text" : noPhone}
+        title={tr("actions.message")}
+        subtitle={hasPhone ? tr("actions.sendText") : noPhone}
         disabled={!hasPhone}
         onPress={onMessage}
       />
       <PrimaryAction
         icon={saving ? "hourglass-outline" : "checkmark-circle-outline"}
         iconColor={contactDetailTheme.primary}
-        title="Talked"
-        subtitle="Save for today"
+        title={tr("actions.talked")}
+        subtitle={tr("actions.talkedSub")}
         disabled={saving}
         onPress={onTalked}
       />
@@ -2144,29 +2152,29 @@ function PrimaryActionBar({
       <PrimaryAction
         icon="create-outline"
         iconColor={contactDetailTheme.primary}
-        title="Quick note"
-        subtitle="Capture a thought"
+        title={tr("actions.quickNote")}
+        subtitle={tr("actions.quickNoteSub")}
         onPress={onQuickNote}
       />
       <PrimaryAction
         icon="heart-outline"
         iconColor={contactDetailTheme.primary}
-        title="Log interaction"
-        subtitle="Record a moment"
+        title={tr("actions.logTalk")}
+        subtitle={tr("actions.logTalkSub")}
         onPress={onLogInteraction}
       />
       <PrimaryAction
         icon="notifications-outline"
         iconColor={contactDetailTheme.warning}
-        title="Set reminder"
-        subtitle="Never forget"
+        title={tr("actions.setReminder")}
+        subtitle={tr("actions.setReminderSub")}
         onPress={onSetReminder}
       />
     <PrimaryAction
       icon="calendar-outline"
       iconColor={contactDetailTheme.blue}
-      title="Add event"
-      subtitle="Plan a moment"
+      title={tr("actions.addEvent")}
+      subtitle={tr("actions.addEventSub")}
       onPress={onAddEvent}
     />
     </View>
@@ -2221,42 +2229,42 @@ function AboutContactCard({
   return (
     <View style={styles.aboutCard}>
       <Text style={styles.aboutTitle}>
-        ABOUT {contact.first_name?.toUpperCase() || "CONTACT"}
+        {tr("about.title", { name: contact.first_name?.toUpperCase() || tr("about.contact") })}
       </Text>
 
       <View style={styles.aboutGrid}>
         <AboutItem
           icon="calendar-outline"
           iconColor={contactDetailTheme.primary}
-          label="Birthday"
-          value={contact.birthday ? formatShortDate(contact.birthday) : "Not set"}
+          label={tr("about.birthday")}
+          value={contact.birthday ? formatShortDate(contact.birthday) : tr("notSet")}
         />
 
         <AboutItem
           icon="star-outline"
           iconColor={contactDetailTheme.warning}
-          label="Met at"
+          label={tr("about.metAt")}
           value={getMetAt(contact, interactions)}
         />
 
         <AboutItem
           icon="call-outline"
           iconColor={contactDetailTheme.success}
-          label="Phone"
-          value={contact.phone || "Not set"}
+          label={tr("about.phone")}
+          value={contact.phone || tr("notSet")}
         />
 
         <AboutItem
           icon="heart-outline"
           iconColor={contactDetailTheme.primary}
-          label="Relationship"
+          label={tr("about.relationship")}
           value={getRelationshipLabel(contact)}
         />
 
         <AboutItem
         icon="calendar-number-outline"
         iconColor={contactDetailTheme.success}
-        label="Known since"
+        label={tr("about.knownSince")}
         value={
           getAny<string>(contact, "known_since") ||
           getAny<string>(contact, "knownSince")
@@ -2273,7 +2281,7 @@ function AboutContactCard({
         <AboutItem
           icon="time-outline"
           iconColor={contactDetailTheme.warning}
-          label="Last contacted"
+          label={tr("about.lastContacted")}
           value={lastContactLabel(lastContacted)}
         />
       </View>
@@ -2352,8 +2360,8 @@ function RelationshipHealthCard({
 
     if (!Number.isFinite(parsed) || parsed < 1 || parsed > 365) {
       Alert.alert(
-        "Check-in reminder",
-        "Enter a number between 1 and 365 days."
+        tr("rhythm.alertTitle"),
+        tr("rhythm.badNumber")
       );
       return;
     }
@@ -2381,7 +2389,7 @@ function RelationshipHealthCard({
           <View style={styles.connectionCompactTextWrap}>
             <View style={styles.connectionCompactEyebrowRow}>
               <Text style={styles.connectionCompactEyebrow}>
-                STAYING IN TOUCH
+                {tr("rhythm.eyebrow")}
               </Text>
 
             </View>
@@ -2431,12 +2439,12 @@ function RelationshipHealthCard({
         <View style={styles.rhythmCompactTopRow}>
           <View style={styles.rhythmCompactTextWrap}>
             <Text style={styles.rhythmCompactLabel}>
-                Remind me to talk
+                {tr("rhythm.label")}
             </Text>
             <Text style={styles.rhythmCompactValue} numberOfLines={1}>
              {enabled
-                ? `Every ${cadence} day${cadence > 1 ? "s" : ""}`
-                : "Off"}
+                ? tr("rhythm.every", { count: cadence })
+                : tr("status.off")}
             </Text>
           </View>
 
@@ -2465,7 +2473,7 @@ function RelationshipHealthCard({
                       active && styles.rhythmPresetTextActive,
                     ]}
                   >
-                    {days}d
+                    {tr("rhythm.daysShort", { count: days })}
                   </Text>
                 </TouchableOpacity>
               );
@@ -2487,7 +2495,7 @@ function RelationshipHealthCard({
                 ]}
                 numberOfLines={1}
               >
-                {customActive ? `${cadence}d` : "Custom"}
+                {customActive ? tr("rhythm.daysShort", { count: cadence }) : tr("rhythm.custom")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -2498,14 +2506,14 @@ function RelationshipHealthCard({
         <RhythmMetaCompactItem
           icon="time-outline"
           color={contactDetailTheme.warning}
-          label="Last"
+          label={tr("rhythm.last")}
           value={lastContactLabel(lastContacted)}
         />
 
         <RhythmMetaCompactItem
           icon="notifications-outline"
           color={contactDetailTheme.success}
-          label="Next"
+          label={tr("rhythm.next")}
           value={nextTalkLabel(contact, interactions)}
         />
       </View>
@@ -2636,11 +2644,11 @@ function CustomCadenceModal({
       <View style={styles.cadenceModalOverlay}>
         <View style={styles.cadenceModalCard}>
           <Text style={styles.cadenceModalTitle}>
-            Custom check-in rhythm
+            {tr("rhythm.customTitle")}
           </Text>
 
           <Text style={styles.cadenceModalSubtitle}>
-            How many days should pass before we remind you to reconnect?
+            {tr("rhythm.customBody")}
           </Text>
 
           <View style={styles.cadenceInputRow}>
@@ -2655,7 +2663,7 @@ function CustomCadenceModal({
               maxLength={3}
               style={styles.cadenceInput}
             />
-            <Text style={styles.cadenceInputSuffix}>days</Text>
+            <Text style={styles.cadenceInputSuffix}>{tr("rhythm.days")}</Text>
           </View>
 
           <View style={styles.cadenceModalActions}>
@@ -2664,7 +2672,7 @@ function CustomCadenceModal({
               onPress={onCancel}
               disabled={saving}
             >
-              <Text style={styles.cadenceCancelText}>Cancel</Text>
+              <Text style={styles.cadenceCancelText}>{i18n.t("common:common.cancel")}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -2676,7 +2684,7 @@ function CustomCadenceModal({
               disabled={saving}
             >
               <Text style={styles.cadenceSaveText}>
-                {saving ? "Saving..." : "Save"}
+                {saving ? i18n.t("common:common.saving") : i18n.t("common:common.save")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -2718,9 +2726,9 @@ function NextUpCarousel({
           </View>
 
           <View>
-            <Text style={styles.cardTitle}>Ask next time</Text>
+            <Text style={styles.cardTitle}>{tr("nextUp.title")}</Text>
             <Text style={styles.nextCarouselSubtitle}>
-              Swipe through thoughtful things to ask
+              {tr("nextUp.subtitle")}
             </Text>
           </View>
         </View>
@@ -2753,7 +2761,7 @@ function NextUpCarousel({
                   {memory.is_pinned ? (
                     <View style={styles.pinnedBadge}>
                       <Ionicons name="star" size={11} color={contactDetailTheme.primary} />
-                      <Text style={styles.pinnedBadgeText}>Pinned</Text>
+                      <Text style={styles.pinnedBadgeText}>{tr("nextUp.pinned")}</Text>
                     </View>
                   ) : null}
                 </View>
@@ -2768,14 +2776,14 @@ function NextUpCarousel({
                     onPress={() => onDone(memory)}
                   >
                     <Ionicons name="checkmark-circle" size={17} color="#FFFFFF" />
-                    <Text style={styles.doneButtonText}>Mark done</Text>
+                    <Text style={styles.doneButtonText}>{tr("nextUp.markDone")}</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                   style={styles.secondaryButton}
                   onPress={() => onSetReminder(memory)}
                 >
-                  <Text style={styles.secondaryButtonText}>Set reminder</Text>
+                  <Text style={styles.secondaryButtonText}>{tr("nextUp.setReminder")}</Text>
                 </TouchableOpacity>
                 </View>
               </View>
@@ -2800,14 +2808,14 @@ function NextUpCarousel({
             <Ionicons name="chatbubble-ellipses-outline" size={24} color={contactDetailTheme.primary} />
           </View>
 
-          <Text style={styles.emptyNextTitle}>Nothing to ask yet</Text>
+          <Text style={styles.emptyNextTitle}>{tr("nextUp.emptyTitle")}</Text>
           <Text style={styles.emptyNextText}>
-            Add something thoughtful to remember for the next conversation.
+            {tr("nextUp.emptyText")}
           </Text>
 
           <View style={styles.emptyNextButton}>
             <Ionicons name="add" size={16} color="#FFFFFF" />
-            <Text style={styles.emptyNextButtonText}>Add ask next time</Text>
+            <Text style={styles.emptyNextButtonText}>{tr("nextUp.add")}</Text>
           </View>
         </TouchableOpacity>
       )}
@@ -2825,19 +2833,25 @@ const MEMORY_HUB_TABS: {
 }[] = [
   {
     key: "important",
-    label: "Important",
+    get label() {
+      return tr("memory.tabImportant");
+    },
     color: contactDetailTheme.primary,
     icon: "sparkles-outline",
   },
   {
     key: "ask_next_time",
-    label: "Ask",
+    get label() {
+      return tr("memory.tabAsk");
+    },
     color: contactDetailTheme.warning,
     icon: "chatbubble-ellipses-outline",
   },
   {
     key: "note",
-    label: "Notes",
+    get label() {
+      return tr("memory.tabNotes");
+    },
     color: contactDetailTheme.success,
     icon: "document-text-outline",
   },
@@ -2913,9 +2927,9 @@ function MemoryHubCard({
           </View>
 
           <View>
-            <Text style={styles.cardTitle}>Things to remember</Text>
+            <Text style={styles.cardTitle}>{tr("memory.title")}</Text>
             <Text style={styles.memoryHubSubtitle} numberOfLines={1}>
-              {totalCount} saved {totalCount === 1 ? "memory" : "memories"}
+              {tr("memory.count", { count: totalCount })}
             </Text>
           </View>
         </View>
@@ -3003,11 +3017,11 @@ function MemoryHubCard({
             </View>
 
             <Text style={styles.memoryEmptyTitle}>
-              No {activeConfig.label.toLowerCase()} yet
+              {tr("memory.emptyTitle")}
             </Text>
 
             <Text style={styles.memoryEmptyText}>
-              Add something meaningful about {contact.first_name || "this person"}.
+              {tr("memory.addAbout", { name: contact.first_name || tr("thisPerson") })}
             </Text>
           </TouchableOpacity>
         ) : (
@@ -3029,8 +3043,8 @@ function MemoryHubCard({
       >
         <Text style={styles.memoryViewAllText}>
           {hiddenCount > 0
-            ? `View all ${activeItems.length} ${activeConfig.label.toLowerCase()}`
-            : "Open memory journal"}
+            ? tr("memory.viewAll", { count: activeItems.length })
+            : tr("memory.openJournal")}
         </Text>
 
         <Ionicons name="chevron-forward" size={17} color={contactDetailTheme.muted} />
@@ -3142,9 +3156,9 @@ function MemoryJournalModal({
           </TouchableOpacity>
 
           <View style={styles.journalTitleWrap}>
-            <Text style={styles.journalTitle}>Memory journal</Text>
+            <Text style={styles.journalTitle}>{tr("memory.journalTitle")}</Text>
             <Text style={styles.journalSubtitle} numberOfLines={1}>
-              {contact.first_name || "Contact"}’s remembered details
+              {tr("memory.journalSubtitle", { name: contact.first_name || tr("thisPerson") })}
             </Text>
           </View>
 
@@ -3217,11 +3231,11 @@ function MemoryJournalModal({
               </View>
 
               <Text style={styles.memoryEmptyTitle}>
-                No {activeConfig.label.toLowerCase()} yet
+                {tr("memory.emptyTitle")}
               </Text>
 
               <Text style={styles.memoryEmptyText}>
-                Add something meaningful and it will appear here.
+                {tr("memory.journalEmpty")}
               </Text>
 
               <TouchableOpacity
@@ -3232,7 +3246,7 @@ function MemoryJournalModal({
                 onPress={handleAdd}
               >
                 <Ionicons name="add" size={16} color="#FFFFFF" />
-                <Text style={styles.journalEmptyButtonText}>Add memory</Text>
+                <Text style={styles.journalEmptyButtonText}>{tr("memory.add")}</Text>
               </TouchableOpacity>
             </View>
           ) : (
@@ -3254,7 +3268,7 @@ function MemoryJournalModal({
 
 function UpcomingPanel({
   variant = "half",
-  title = "Upcoming",
+  title = tr("dates.upcoming"),
   contact,
   events,
   birthdayLeft,
@@ -3276,16 +3290,16 @@ function UpcomingPanel({
         color={contactDetailTheme.warning}
         title={title}
         actionIcon="add"
-        actionLabel="Add"
+        actionLabel={i18n.t("common:common.add")}
         onPress={onAdd}
       />
 
       {contact.birthday ? (
         <PanelRow
           emoji="🎂"
-          title={`${contact.first_name}'s birthday`}
+          title={tr("dates.birthdayOf", { name: contact.first_name })}
           subtitle={`${formatShortDate(contact.birthday)}${
-            birthdayLeft !== null ? ` · in ${birthdayLeft} days` : ""
+            birthdayLeft !== null ? ` · ${tr("relative.inDays", { count: birthdayLeft })}` : ""
           }`}
         />
       ) : null}
@@ -3301,7 +3315,7 @@ function UpcomingPanel({
       ))}
 
       {events.length === 0 && !contact.birthday ? (
-        <Text style={styles.panelEmpty}>No dates yet. Tap Add to save a birthday or another date.</Text>
+        <Text style={styles.panelEmpty}>{tr("dates.emptyFull")}</Text>
       ) : null}
     </View>
   );
@@ -3323,16 +3337,16 @@ function ImportantDatesPanel({
       <PanelTitle
         icon="heart-outline"
         color={contactDetailTheme.primary}
-        title="Important dates"
+        title={tr("dates.important")}
         actionIcon="add"
-        actionLabel="Add"
+        actionLabel={i18n.t("common:common.add")}
         onPress={onAdd}
       />
 
       {contact.birthday ? (
         <PanelRow
           emoji="🎂"
-          title="Birthday"
+          title={tr("dates.birthday")}
           subtitle={formatShortDate(contact.birthday)}
         />
       ) : null}
@@ -3347,7 +3361,7 @@ function ImportantDatesPanel({
       ))}
 
       {!contact.birthday && events.length === 0 ? (
-        <Text style={styles.panelEmpty}>No dates yet.</Text>
+        <Text style={styles.panelEmpty}>{tr("dates.empty")}</Text>
       ) : null}
     </View>
   );
@@ -3367,14 +3381,14 @@ function RecentHistoryPanel({
       <PanelTitle
           icon="time-outline"
           color={contactDetailTheme.blue}
-          title="Recent history"
+          title={tr("history.title")}
           actionIcon="chevron-forward"
-          actionLabel="View"
+          actionLabel={tr("history.view")}
           onPress={onViewAll}
         />
 
       {interactions.length === 0 ? (
-        <Text style={styles.panelEmpty}>No history yet.</Text>
+        <Text style={styles.panelEmpty}>{tr("history.empty")}</Text>
       ) : (
         interactions.map((item) => (
           <PanelRow
@@ -3429,9 +3443,9 @@ function PhotoAlbumsPanel({
           </View>
 
           <View>
-            <Text style={styles.cardTitle}>Photo albums</Text>
+            <Text style={styles.cardTitle}>{tr("albums.title")}</Text>
             <Text style={styles.photoAlbumsSubtitle} numberOfLines={1}>
-              Moments saved with {contactName || "this person"}
+              {tr("albums.subtitle", { name: contactName || tr("thisPerson") })}
             </Text>
           </View>
         </View>
@@ -3443,7 +3457,7 @@ function PhotoAlbumsPanel({
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Ionicons name="add" size={18} color="#FFFFFF" />
-          <Text style={styles.photoAlbumsAddText}>Album</Text>
+          <Text style={styles.photoAlbumsAddText}>{tr("albums.add")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -3457,9 +3471,9 @@ function PhotoAlbumsPanel({
             <Ionicons name="images-outline" size={25} color={contactDetailTheme.warning} />
           </View>
 
-          <Text style={styles.emptyAlbumTitle}>No albums yet</Text>
+          <Text style={styles.emptyAlbumTitle}>{tr("albums.emptyTitle")}</Text>
           <Text style={styles.emptyAlbumText}>
-            Create an album for trips, birthdays, dinners, or small moments.
+            {tr("albums.emptyText")}
           </Text>
         </TouchableOpacity>
       ) : (
@@ -3484,7 +3498,7 @@ function PhotoAlbumsPanel({
             <View style={styles.newAlbumIcon}>
               <Ionicons name="add" size={24} color="#FFFFFF" />
             </View>
-            <Text style={styles.newAlbumText}>New album</Text>
+            <Text style={styles.newAlbumText}>{tr("albums.new")}</Text>
           </TouchableOpacity>
         </ScrollView>
       )}
@@ -3561,18 +3575,18 @@ function AlbumCreateModal({
     >
       <View style={styles.albumModalOverlay}>
         <View style={styles.albumModalCard}>
-          <Text style={styles.albumModalEyebrow}>PHOTO ALBUM</Text>
+          <Text style={styles.albumModalEyebrow}>{tr("albums.modalEyebrow")}</Text>
 
-          <Text style={styles.albumModalTitle}>Create a new album</Text>
+          <Text style={styles.albumModalTitle}>{tr("albums.modalTitle")}</Text>
 
           <Text style={styles.albumModalSubtitle}>
-            Give this moment a home. You can add photos right after.
+            {tr("albums.modalText")}
           </Text>
 
           <TextInput
             value={value}
             onChangeText={onChangeText}
-            placeholder="Example: Paris trip"
+            placeholder={tr("albums.placeholder")}
             placeholderTextColor="#B8A79A"
             autoCapitalize="words"
             style={styles.albumModalInput}
@@ -3584,7 +3598,7 @@ function AlbumCreateModal({
               onPress={onCancel}
               disabled={saving}
             >
-              <Text style={styles.albumModalCancelText}>Cancel</Text>
+              <Text style={styles.albumModalCancelText}>{i18n.t("common:common.cancel")}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -3598,7 +3612,7 @@ function AlbumCreateModal({
               {saving ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.albumModalSaveText}>Create</Text>
+                <Text style={styles.albumModalSaveText}>{tr("albums.create")}</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -3733,17 +3747,17 @@ function MemoryModal({
       <View style={styles.modalOverlay}>
         <View style={[styles.modalCard, { backgroundColor: settings.cardColor }]}>
           <Text style={[styles.modalTitle, { color: settings.titleColor }]}>
-            Add memory
+            {tr("memory.modalTitle")}
           </Text>
 
           <Text style={[styles.modalLabel, { color: settings.titleColor }]}>
-            What do you want to remember?
+            {tr("memory.question")}
           </Text>
 
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder="Example: Ask about her apartment search."
+            placeholder={tr("memory.placeholder")}
             placeholderTextColor={settings.textColor + "66"}
             multiline
             textAlignVertical="top"
@@ -3757,7 +3771,7 @@ function MemoryModal({
           />
 
           <Text style={[styles.modalLabel, { color: settings.titleColor }]}>
-            Type
+            {tr("memory.type")}
           </Text>
 
           <View style={styles.memoryTypeWrap}>
@@ -3800,7 +3814,7 @@ function MemoryModal({
           {type === "date" ? (
             <>
               <Text style={[styles.modalLabel, { color: settings.titleColor }]}>
-                Date
+                {tr("memory.date")}
               </Text>
 
               <TouchableOpacity
@@ -3819,13 +3833,13 @@ function MemoryModal({
                     { color: settings.primaryColor },
                   ]}
                 >
-                  {formatDateEU(date) || "Pick a date"}
+                  {formatDateEU(date) || tr("memory.pickDate")}
                 </Text>
               </TouchableOpacity>
 
               {date ? (
                 <TouchableOpacity onPress={() => setDate("")}>
-                  <Text style={styles.clearDateText}>Clear date</Text>
+                  <Text style={styles.clearDateText}>{tr("memory.clearDate")}</Text>
                 </TouchableOpacity>
               ) : null}
 
@@ -3866,7 +3880,7 @@ function MemoryModal({
             </View>
 
             <Text style={{ color: settings.textColor, fontWeight: "700" }}>
-              Show in important section
+              {tr("memory.pin")}
             </Text>
           </TouchableOpacity>
 
@@ -3876,7 +3890,7 @@ function MemoryModal({
               onPress={onCancel}
               disabled={saving}
             >
-              <Text style={{ color: settings.textColor }}>Cancel</Text>
+              <Text style={{ color: settings.textColor }}>{i18n.t("common:common.cancel")}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -3894,7 +3908,7 @@ function MemoryModal({
                   { color: settings.buttonTextColor },
                 ]}
               >
-                {saving ? "Saving..." : "Save"}
+                {saving ? i18n.t("common:common.saving") : i18n.t("common:common.save")}
               </Text>
             </TouchableOpacity>
           </View>

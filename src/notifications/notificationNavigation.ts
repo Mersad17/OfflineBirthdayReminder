@@ -1,6 +1,7 @@
 // src/notifications/notificationNavigation.ts
 // What happens when the user taps a reminder notification or one of its
 // buttons (Call / Text / Wished ✓).
+import i18n from "../i18n";
 import { useEffect } from "react";
 import { Alert } from "react-native";
 import * as Notifications from "expo-notifications";
@@ -87,13 +88,13 @@ async function callOrText(contactId: string, mode: "call" | "text", eventType: n
   try {
     person = await fetchContactById(contactId);
   } catch {
-    Alert.alert("Contact not found", "This contact may have been deleted.");
+    Alert.alert(String(i18n.t("notify:actions.notFound")), String(i18n.t("notify:actions.notFoundText")));
     return;
   }
 
   const phone = cleanPhone(person.phone);
   if (!phone) {
-    Alert.alert("No phone number", `${person.first_name} has no phone number saved.`);
+    Alert.alert(String(i18n.t("notify:actions.noPhone")), String(i18n.t("notify:actions.noPhoneText", { name: person.first_name })));
     return;
   }
 
@@ -106,15 +107,15 @@ async function markWished(contactId: string, contactName: string, eventType: num
     await logWished(contactId, eventType);
   } catch (error) {
     console.log("Log wished failed:", error);
-    Alert.alert("Couldn't save", "Your wish wasn't saved. Please try again.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Try again", onPress: () => void markWished(contactId, contactName, eventType) },
+    Alert.alert(String(i18n.t("notify:actions.notSaved")), String(i18n.t("notify:actions.notSavedText")), [
+      { text: String(i18n.t("common:common.cancel")), style: "cancel" },
+      { text: String(i18n.t("common:common.tryAgain")), onPress: () => void markWished(contactId, contactName, eventType) },
     ]);
     return;
   }
   // Opened after saving so the contact page shows the new interaction
   openContactFromNotification({ contactId, contactName });
-  showToast("Marked as wished 🎉 Saved to their history");
+  showToast(String(i18n.t("notify:actions.wished")));
 }
 
 export async function handleNotificationResponse(response: Notifications.NotificationResponse) {

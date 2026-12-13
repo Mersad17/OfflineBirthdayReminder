@@ -1,3 +1,5 @@
+import i18n from "../i18n";
+
 export type AccessPlanId =
   | "beta"
   | "free"
@@ -111,5 +113,10 @@ export function getRemainingContacts(
 }
 
 export function formatContactLimit(limit: LimitValue) {
-  return limit === "unlimited" ? "Unlimited" : String(limit);
+  return limit === "unlimited" ? String(i18n.t("settings:plan.noLimit")) : String(limit);
+}
+
+/** The plan's name in the user's language. */
+export function getPlanLabel(plan: AccessPlanId): string {
+  return String(i18n.t(`settings:plan.names.${plan}`));
 }

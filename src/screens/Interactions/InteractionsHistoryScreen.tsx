@@ -1,4 +1,6 @@
+import { useTranslation } from "react-i18next";
 // src/screens/Interactions/InteractionsHistoryScreen.tsx
+import i18n from "../../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -32,6 +34,7 @@ import {
 } from "../../interactions/repository";
 import {
   Interaction,
+  InteractionType,
   interactionTypeLabel,
 } from "../../interactions/types";
 import { AppId, Contact } from "../../contacts/types";
@@ -69,12 +72,19 @@ type HistoryColors = {
   shadow: string;
 };
 
+/** Translate a key from the "talks" namespace. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`talks:${key}`, options));
+}
+
 export default function InteractionsHistoryScreen({
   route,
   navigation,
 }: Props) {
   const { contactId } = route.params;
   const { settings } = useAppearance();
+  // Re-render when the language changes.
+  useTranslation("talks");
   const colors = useMemo(() => makeHistoryColors(settings), [settings]);
 
   const [contact, setContact] = useState<Contact | null>(null);
@@ -167,7 +177,7 @@ export default function InteractionsHistoryScreen({
         }
       } catch (error) {
         console.log("Failed to load interactions:", error);
-        Alert.alert("Interactions", "Could not load interactions.");
+        Alert.alert(tr("history.alertTitle"), tr("history.loadFailed"));
       } finally {
         loadingRef.current = false;
         setInitialLoading(false);
@@ -234,7 +244,7 @@ export default function InteractionsHistoryScreen({
 
     return {
       count: sortedInteractions.length,
-      latestLabel: latest ? dayLabel(latest.happened_at) : "No logs yet",
+      latestLabel: latest ? dayLabel(latest.happened_at) : tr("history.noneYet"),
       totalMinutes,
     };
   }, [sortedInteractions]);
@@ -252,15 +262,15 @@ export default function InteractionsHistoryScreen({
 
   async function handleDelete(id: AppId) {
     Alert.alert(
-      "Delete interaction?",
-      "This moment will be removed from this person's history.",
+      tr("history.deleteTitle"),
+      tr("history.deleteBody"),
       [
         {
-          text: "Cancel",
+          text: i18n.t("common:common.cancel"),
           style: "cancel",
         },
         {
-          text: "Delete",
+          text: i18n.t("common:common.delete"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -271,7 +281,7 @@ export default function InteractionsHistoryScreen({
               );
             } catch (error) {
               console.log("Delete interaction failed:", error);
-              Alert.alert("Interactions", "Could not delete interaction.");
+              Alert.alert(tr("history.alertTitle"), tr("history.deleteFailed"));
             }
           },
         },
@@ -299,7 +309,7 @@ export default function InteractionsHistoryScreen({
           <ActivityIndicator color={colors.primary} />
 
           <Text style={[styles.loadingText, { color: colors.text }]}>
-            Loading relationship history…
+            {tr("history.loading")}
           </Text>
         </View>
       </Screen>
@@ -416,20 +426,20 @@ function HistoryHeader({
           activeOpacity={0.88}
         >
           <Ionicons name="add" size={17} color="#FFFFFF" />
-          <Text style={styles.headerLogText}>Log</Text>
+          <Text style={styles.headerLogText}>{tr("history.add")}</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.headerMainRow}>
         <View style={styles.headerTitleTextWrap}>
-          <Text style={styles.headerEyebrow}>RELATIONSHIP HISTORY</Text>
+          <Text style={styles.headerEyebrow}>{tr("history.eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={2}>
-            Moments you shared
+            {tr("history.title")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={2}>
-            Calls, meetings, messages, and small details that keep the connection alive.
+            {tr("history.subtitle")}
           </Text>
         </View>
 
@@ -450,22 +460,22 @@ function HistoryHeader({
       <View style={styles.statsRow}>
         <HeaderStat
           colors={colors}
-          label="Logs"
+          label={tr("history.count")}
           value={String(stats.count)}
           icon="albums-outline"
         />
 
         <HeaderStat
           colors={colors}
-          label="Latest"
+          label={tr("history.latest")}
           value={stats.latestLabel}
           icon="time-outline"
         />
 
         <HeaderStat
           colors={colors}
-          label="Time"
-          value={stats.totalMinutes > 0 ? `${stats.totalMinutes}m` : "—"}
+          label={tr("history.time")}
+          value={stats.totalMinutes > 0 ? tr("history.minutesShort", { count: stats.totalMinutes }) : "—"}
           icon="hourglass-outline"
         />
       </View>
@@ -705,7 +715,7 @@ function InteractionRow({
             >
               {formatTime(interaction.happened_at)}
               {interaction.duration_minutes
-                ? ` · ${interaction.duration_minutes} min`
+                ? ` · ${tr("history.minutes", { count: interaction.duration_minutes })}`
                 : ""}
             </Text>
           </View>
@@ -751,7 +761,7 @@ function InteractionRow({
               { color: colors.muted },
             ]}
           >
-            No note added.
+            {tr("history.noNote")}
           </Text>
         )}
       </View>
@@ -791,12 +801,11 @@ function EmptyState({
       </View>
 
       <Text style={[styles.emptyTitle, { color: colors.title }]}>
-        No moments logged yet
+        {tr("history.emptyTitle")}
       </Text>
 
       <Text style={[styles.emptyText, { color: colors.text }]}>
-        Start with a quick note after a meeting, call, or conversation. It will
-        become part of this person’s story.
+        {tr("history.emptyText")}
       </Text>
 
       <TouchableOpacity
@@ -815,7 +824,7 @@ function EmptyState({
             { color: colors.buttonText },
           ]}
         >
-          Log first interaction
+          {tr("history.addFirst")}
         </Text>
       </TouchableOpacity>
     </View>
@@ -847,39 +856,30 @@ function makeHistoryColors(settings: any): HistoryColors {
 }
 
 function getInteractionLabel(type?: number | null) {
-  if (type === null || type === undefined) return "Interaction";
+  if (type === null || type === undefined) return tr("history.talk");
 
   return interactionTypeLabel(type);
 }
 
 function interactionMeta(type: number | null | undefined, colors: HistoryColors) {
-  const label = getInteractionLabel(type).toLowerCase();
-
-  if (label.includes("call")) {
+  if (type === InteractionType.CALL) {
     return {
       icon: "call-outline" as keyof typeof Ionicons.glyphMap,
       color: colors.success,
     };
   }
 
-  if (label.includes("message") || label.includes("text")) {
+  if (type === InteractionType.MESSAGE || type === InteractionType.VIDEO) {
     return {
       icon: "chatbubble-ellipses-outline" as keyof typeof Ionicons.glyphMap,
       color: colors.blue,
     };
   }
 
-  if (label.includes("meet") || label.includes("coffee")) {
+  if (type === InteractionType.IN_PERSON) {
     return {
       icon: "cafe-outline" as keyof typeof Ionicons.glyphMap,
       color: colors.warning,
-    };
-  }
-
-  if (label.includes("gift")) {
-    return {
-      icon: "gift-outline" as keyof typeof Ionicons.glyphMap,
-      color: colors.purple,
     };
   }
 
@@ -914,7 +914,7 @@ function formatTime(iso: string) {
 
   if (Number.isNaN(date.getTime())) return "—";
 
-  return date.toLocaleTimeString([], {
+  return date.toLocaleTimeString(i18n.language, {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -923,17 +923,17 @@ function formatTime(iso: string) {
 function dayLabel(iso: string) {
   const date = new Date(iso);
 
-  if (Number.isNaN(date.getTime())) return "Unknown";
+  if (Number.isNaN(date.getTime())) return tr("history.unknown");
 
   const today = new Date();
   const yesterday = new Date();
 
   yesterday.setDate(today.getDate() - 1);
 
-  if (date.toDateString() === today.toDateString()) return "Today";
-  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  if (date.toDateString() === today.toDateString()) return tr("history.today");
+  if (date.toDateString() === yesterday.toDateString()) return tr("history.yesterday");
 
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     weekday: "long",
     month: "short",
     day: "numeric",

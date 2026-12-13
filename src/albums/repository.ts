@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 
 import { db } from "../db/client";
@@ -112,7 +113,7 @@ export async function fetchAlbumDetails(
   const albumRow = albumRows[0];
 
   if (!albumRow) {
-    throw new Error("Album not found.");
+    throw new Error(String(i18n.t("shared:errors.albumNotFound")));
   }
 
   const photoRows = await db
@@ -139,7 +140,7 @@ export async function createContactAlbum(args: {
   const cleanTitle = args.title.trim();
 
   if (!cleanTitle) {
-    throw new Error("Album title is required.");
+    throw new Error(String(i18n.t("shared:errors.albumTitle")));
   }
 
   const timestamp = now();
@@ -168,7 +169,7 @@ export async function renameContactAlbum(args: {
   const cleanTitle = args.title.trim();
 
   if (!cleanTitle) {
-    throw new Error("Album title is required.");
+    throw new Error(String(i18n.t("shared:errors.albumTitle")));
   }
 
   await db

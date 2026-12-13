@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { AppId } from "../contacts/types";
@@ -74,7 +75,7 @@ function getPayloadContactId(payload: {
   const value = payload.contact_id ?? payload.contact;
 
   if (value === null || value === undefined || String(value).trim() === "") {
-    throw new Error("Contact is required.");
+    throw new Error(String(i18n.t("shared:errors.contactRequired")));
   }
 
   return String(value);
@@ -89,11 +90,11 @@ function validateInteraction(args: {
     args.durationMinutes !== undefined &&
     args.durationMinutes <= 0
   ) {
-    throw new Error("Duration must be greater than 0 minutes.");
+    throw new Error(String(i18n.t("shared:errors.duration")));
   }
 
   if (args.happenedAt && args.happenedAt.getTime() > Date.now()) {
-    throw new Error("Interaction time cannot be in the future.");
+    throw new Error(String(i18n.t("shared:errors.futureTalk")));
   }
 }
 
@@ -130,7 +131,7 @@ export async function fetchInteractionById(
     .limit(1);
 
   if (!rows[0]) {
-    throw new Error("Interaction not found");
+    throw new Error(String(i18n.t("shared:errors.talkNotFound")));
   }
 
   return mapInteractionToApi(rows[0]);
@@ -250,7 +251,7 @@ export async function createInteraction(payload: FlexibleCreateInteractionPayloa
   const happenedAt = toDateTime(payload.happened_at);
 
   if (!happenedAt) {
-    throw new Error("Interaction date is required.");
+    throw new Error(String(i18n.t("shared:errors.talkDate")));
   }
 
   validateInteraction({
@@ -338,7 +339,7 @@ export async function updateInteraction(
   const existing = rows[0];
 
   if (!existing) {
-    throw new Error("Interaction not found");
+    throw new Error(String(i18n.t("shared:errors.talkNotFound")));
   }
 
   const happenedAt =
@@ -347,7 +348,7 @@ export async function updateInteraction(
       : existing.happenedAt;
 
   if (!happenedAt) {
-    throw new Error("Interaction date is required.");
+    throw new Error(String(i18n.t("shared:errors.talkDate")));
   }
 
   const durationMinutes =

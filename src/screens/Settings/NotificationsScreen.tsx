@@ -1,4 +1,6 @@
 // src/screens/Settings/NotificationScreen.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import { syncReminderNotifications } from "../../reminders/notificationSync";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -58,19 +60,26 @@ type TestNotificationOption = {
 };
 
 const TEST_NOTIFICATION_OPTIONS: TestNotificationOption[] = [
-  { key: "test", label: "Basic test", icon: "notifications-outline" },
-  { key: "birthday", label: "Birthday", icon: "gift-outline" },
-  { key: "anniversary", label: "Anniversary", icon: "heart-outline" },
-  { key: "important_date", label: "Important date", icon: "star-outline" },
-  { key: "meeting", label: "Meeting", icon: "people-outline" },
-  { key: "holiday", label: "Holiday", icon: "sunny-outline" },
-  { key: "event", label: "Event", icon: "calendar-outline" },
-  { key: "check_in", label: "Check-in", icon: "chatbubble-outline" },
-  { key: "ask_next_time", label: "Ask next time", icon: "help-circle-outline" },
-  { key: "generic", label: "Generic", icon: "alarm-outline" },
+  { key: "test", get label() { return tr("kinds.test"); }, icon: "notifications-outline" },
+  { key: "birthday", get label() { return tr("kinds.birthday"); }, icon: "gift-outline" },
+  { key: "anniversary", get label() { return tr("kinds.anniversary"); }, icon: "heart-outline" },
+  { key: "important_date", get label() { return tr("kinds.important_date"); }, icon: "star-outline" },
+  { key: "meeting", get label() { return tr("kinds.meeting"); }, icon: "people-outline" },
+  { key: "holiday", get label() { return tr("kinds.holiday"); }, icon: "sunny-outline" },
+  { key: "event", get label() { return tr("kinds.event"); }, icon: "calendar-outline" },
+  { key: "check_in", get label() { return tr("kinds.check_in"); }, icon: "chatbubble-outline" },
+  { key: "ask_next_time", get label() { return tr("kinds.ask_next_time"); }, icon: "help-circle-outline" },
+  { key: "generic", get label() { return tr("kinds.generic"); }, icon: "alarm-outline" },
 ];
 
+/** Translate a key from settings → notifications. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`settings:notifications.${key}`, options));
+}
+
 export default function NotificationScreen({ navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeNotificationColors(settings), [settings]);
 
@@ -126,9 +135,8 @@ export default function NotificationScreen({ navigation }: Props) {
           setEnabled(false);
 
           Alert.alert(
-            "Notifications",
-            result.detail ||
-              "Could not enable notifications. Please allow notification permission in your phone settings."
+            tr("title"),
+            result.detail || tr("enableFailed")
           );
 
           return;
@@ -140,12 +148,10 @@ export default function NotificationScreen({ navigation }: Props) {
         const synced = await syncReminderNotifications();
 
         Alert.alert(
-          "Notifications",
+          tr("title"),
           synced.scheduled + synced.kept > 0
-            ? `Local reminders are enabled on this device. ${
-                synced.scheduled + synced.kept
-              } upcoming reminder(s) scheduled.`
-            : "Local reminders are enabled on this device."
+            ? tr("enabledCount", { count: synced.scheduled + synced.kept })
+            : tr("enabled")
         );
 
         return;
@@ -156,15 +162,15 @@ export default function NotificationScreen({ navigation }: Props) {
       setEnabled(false);
 
       Alert.alert(
-        "Notifications",
-        "Local reminders are disabled. Scheduled reminder notifications were cancelled."
+        tr("title"),
+        tr("disabledText")
       );
     } catch (error) {
       console.log("Toggle notification error", error);
 
       Alert.alert(
-        "Notifications",
-        "Something went wrong while updating your notification settings."
+        tr("title"),
+        tr("updateFailed")
       );
     } finally {
       setUpdating(false);
@@ -181,8 +187,8 @@ export default function NotificationScreen({ navigation }: Props) {
 
       if (!status.push_enabled) {
         Alert.alert(
-          "Notifications",
-          "Enable notifications first before sending a test."
+          tr("title"),
+          tr("enableFirst")
         );
 
         setEnabled(false);
@@ -193,21 +199,21 @@ export default function NotificationScreen({ navigation }: Props) {
 
       if (!notificationId) {
         Alert.alert(
-          "Notifications",
-          "Could not schedule the test notification. Check phone permissions."
+          tr("title"),
+          tr("testFailed")
         );
 
         return;
       }
 
       Alert.alert(
-        "Notifications",
-        `${getNotificationLabel(kind)} test scheduled. It should appear in a few seconds.`
+        tr("title"),
+        tr("testScheduled", { label: getNotificationLabel(kind) })
       );
     } catch (error) {
       console.log("Test notification error", error);
 
-      Alert.alert("Notifications", "Could not schedule test notification.");
+      Alert.alert(tr("title"), tr("testError"));
     } finally {
       setSendingTestKind(null);
     }
@@ -223,8 +229,8 @@ export default function NotificationScreen({ navigation }: Props) {
 
       if (!status.push_enabled) {
         Alert.alert(
-          "Notifications",
-          "Enable notifications first before sending tests."
+          tr("title"),
+          tr("enableFirst")
         );
 
         setEnabled(false);
@@ -235,21 +241,21 @@ export default function NotificationScreen({ navigation }: Props) {
 
       if (notificationIds.length === 0) {
         Alert.alert(
-          "Notifications",
-          "Could not schedule the test notifications. Check phone permissions."
+          tr("title"),
+          tr("testFailed")
         );
 
         return;
       }
 
       Alert.alert(
-        "Notifications",
-        `${notificationIds.length} test notifications scheduled. They will appear one by one.`
+        tr("title"),
+        tr("allScheduled", { count: notificationIds.length })
       );
     } catch (error) {
       console.log("Send all test notifications error", error);
 
-      Alert.alert("Notifications", "Could not schedule all test notifications.");
+      Alert.alert(tr("title"), tr("allFailed"));
     } finally {
       setSendingAllTests(false);
     }
@@ -262,7 +268,7 @@ export default function NotificationScreen({ navigation }: Props) {
           <ActivityIndicator color={colors.primary} />
 
           <Text style={[styles.loadingText, { color: colors.text }]}>
-            Loading notifications…
+            {tr("loading")}
           </Text>
         </View>
       </Screen>
@@ -308,12 +314,11 @@ export default function NotificationScreen({ navigation }: Props) {
 
               <View style={styles.cardHeaderText}>
                 <Text style={[styles.cardTitle, { color: colors.title }]}>
-                  Local reminders
+                  {tr("cardTitle")}
                 </Text>
 
                 <Text style={[styles.cardSubtitle, { color: colors.text }]}>
-                  Allow this app to remind you about birthdays, important dates,
-                  meetings, and follow-ups.
+                  {tr("cardText")}
                 </Text>
               </View>
 
@@ -371,13 +376,13 @@ export default function NotificationScreen({ navigation }: Props) {
                     { color: enabled ? colors.success : colors.warning },
                   ]}
                 >
-                  {enabled ? "Notifications enabled" : "Notifications disabled"}
+                  {enabled ? tr("on") : tr("off")}
                 </Text>
 
                 <Text style={[styles.statusSubtitle, { color: colors.text }]}>
                   {enabled
-                    ? "Your phone can receive local reminder notifications."
-                    : "Turn this on to receive reminder alerts on this device."}
+                    ? tr("onText")
+                    : tr("offText")}
                 </Text>
               </View>
             </View>
@@ -409,12 +414,11 @@ export default function NotificationScreen({ navigation }: Props) {
 
               <View style={styles.cardHeaderText}>
                 <Text style={[styles.cardTitle, { color: colors.title }]}>
-                  Test notification styles
+                  {tr("testTitle")}
                 </Text>
 
                 <Text style={[styles.cardSubtitle, { color: colors.text }]}>
-                  Tap any style to receive a real test notification in a few
-                  seconds.
+                  {tr("testText")}
                 </Text>
               </View>
             </View>
@@ -451,7 +455,7 @@ export default function NotificationScreen({ navigation }: Props) {
                       { color: colors.buttonText },
                     ]}
                   >
-                    Send all preview notifications
+                    {tr("sendAll")}
                   </Text>
                 </>
               )}
@@ -509,12 +513,11 @@ export default function NotificationScreen({ navigation }: Props) {
 
             <View style={styles.infoTextWrap}>
               <Text style={[styles.infoTitle, { color: colors.title }]}>
-                Local-first reminders
+                {tr("infoTitle")}
               </Text>
 
               <Text style={[styles.infoText, { color: colors.text }]}>
-                Notifications are scheduled locally on your phone. If permission
-                is disabled, reminders still stay visible inside the app.
+                {tr("infoText")}
               </Text>
             </View>
           </View>
@@ -633,7 +636,7 @@ function CompactHeader({
           />
 
           <Text style={styles.headerPillText}>
-            {enabled ? "Enabled" : "Disabled"}
+            {enabled ? tr("pillOn") : tr("pillOff")}
           </Text>
         </View>
       </View>
@@ -644,14 +647,14 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>NOTIFICATIONS</Text>
+          <Text style={styles.headerEyebrow}>{tr("eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            Reminders
+            {tr("headerTitle")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={2}>
-            Preview each notification style before using it in real reminders.
+            {tr("headerText")}
           </Text>
         </View>
       </View>
@@ -664,7 +667,7 @@ function CompactHeader({
 function getNotificationLabel(kind: ReminderNotificationKind) {
   return (
     TEST_NOTIFICATION_OPTIONS.find((option) => option.key === kind)?.label ??
-    "Notification"
+    tr("kinds.fallback")
   );
 }
 

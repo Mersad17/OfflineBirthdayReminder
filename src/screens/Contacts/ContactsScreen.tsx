@@ -1,3 +1,5 @@
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, {
   useCallback,
   useEffect,
@@ -69,6 +71,7 @@ const ContactRow = React.memo(function ContactRow({
   colors,
   onPress,
 }: ContactRowProps) {
+  const { t } = useTranslation("people");
   const name = fullName(item);
   const initials = getInitials(item);
   const group = item.group_detail;
@@ -147,8 +150,8 @@ const ContactRow = React.memo(function ContactRow({
               numberOfLines={1}
             >
               {item.birthday
-                ? `Birthday: ${formatDateEU(item.birthday)}`
-                : "No birthday set"}
+                ? t("list.birthday", { date: formatDateEU(item.birthday) })
+                : t("list.noBirthday")}
             </Text>
           </View>
         </View>
@@ -549,6 +552,7 @@ function ContactsHeader({
   onAdd: () => void;
   onImport: () => void;
 }) {
+  const { t } = useTranslation("people");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -561,14 +565,10 @@ function ContactsHeader({
 
       <View style={styles.headerTopRow}>
         <View style={styles.headerTextBlock}>
-          <Text style={styles.headerTitle}>Contacts</Text>
+          <Text style={styles.headerTitle}>{t("list.title")}</Text>
 
           <Text style={styles.headerSubtitle}>
-            {count > 0
-              ? `${count} contact${
-                  count !== 1 ? "s" : ""
-                } saved in your private memory.`
-              : "Start building your private memory of the people who matter."}
+            {count > 0 ? t("list.count", { count }) : t("list.intro")}
           </Text>
         </View>
 
@@ -577,10 +577,10 @@ function ContactsHeader({
             style={styles.headerAddButton}
             onPress={onImport}
             activeOpacity={0.88}
-            accessibilityLabel="Import contacts from your phone"
+            accessibilityLabel={t("list.importA11y")}
           >
             <Ionicons name="download-outline" size={17} color="#FFFFFF" />
-            <Text style={styles.headerAddText}>Import</Text>
+            <Text style={styles.headerAddText}>{t("list.import")}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -589,7 +589,7 @@ function ContactsHeader({
             activeOpacity={0.88}
           >
             <Ionicons name="person-add-outline" size={17} color="#FFFFFF" />
-            <Text style={styles.headerAddText}>Add</Text>
+            <Text style={styles.headerAddText}>{t("list.add")}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -606,6 +606,7 @@ function SearchBox({
   colors: ContactListColors;
   onChangeText: (value: string) => void;
 }) {
+  const { t } = useTranslation("people");
   return (
     <View
       style={[
@@ -621,7 +622,7 @@ function SearchBox({
 
       <TextInput
         style={[styles.searchInput, { color: colors.title }]}
-        placeholder="Search name, description, tag..."
+        placeholder={t("list.search")}
         placeholderTextColor={colors.muted}
         value={value}
         onChangeText={onChangeText}
@@ -648,6 +649,7 @@ function GroupFilter({
   colors: ContactListColors;
   onSelect: (groupId: AppId | null) => void;
 }) {
+  const { t } = useTranslation("people");
   if (groups.length === 0) return null;
 
   return (
@@ -679,7 +681,7 @@ function GroupFilter({
           ]}
           numberOfLines={1}
         >
-          All
+          {t("list.all")}
         </Text>
       </TouchableOpacity>
 
@@ -740,6 +742,7 @@ function EmptyContactsState({
   onAdd: () => void;
   onImport: () => void;
 }) {
+  const { t } = useTranslation("people");
   return (
     <View
       style={[
@@ -759,13 +762,11 @@ function EmptyContactsState({
       </View>
 
       <Text style={[styles.emptyTitle, { color: colors.title }]}>
-        {hasSearch ? "No contacts found" : "No contacts yet"}
+        {hasSearch ? t("list.noneFound") : t("list.noneYet")}
       </Text>
 
       <Text style={[styles.emptySubtitle, { color: colors.text }]}>
-        {hasSearch
-          ? "Try another search or group filter."
-          : "Add your first person and start remembering what matters."}
+        {hasSearch ? t("list.noneFoundText") : t("list.noneYetText")}
       </Text>
 
       {!hasSearch ? (
@@ -781,7 +782,7 @@ function EmptyContactsState({
           />
 
           <Text style={[styles.emptyButtonText, { color: colors.buttonText }]}>
-            Add first contact
+            {t("list.addFirst")}
           </Text>
         </TouchableOpacity>
       ) : null}
@@ -795,7 +796,7 @@ function EmptyContactsState({
           <Ionicons name="download-outline" size={17} color={colors.button} />
 
           <Text style={[styles.emptyButtonText, { color: colors.button }]}>
-            Import from phone
+            {t("list.importFromPhone")}
           </Text>
         </TouchableOpacity>
       ) : null}
@@ -841,7 +842,7 @@ function withOpacity(hexColor?: string | null, opacityHex = "22") {
 function fullName(contact: Contact) {
   return (
     `${contact.first_name || ""} ${contact.last_name || ""}`.trim() ||
-    "Unnamed contact"
+    i18n.t("people:list.unnamed")
   );
 }
 

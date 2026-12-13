@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { AppId } from "../contacts/types";
 
 export enum InteractionType {
@@ -36,16 +37,16 @@ export type PaginatedResponse<T> = {
 export function interactionTypeLabel(type?: number) {
   switch (type) {
     case InteractionType.CALL:
-      return "Call";
+      return i18n.t("shared:interactionTypes.call");
     case InteractionType.IN_PERSON:
-      return "In person";
+      return i18n.t("shared:interactionTypes.inPerson");
     case InteractionType.MESSAGE:
-      return "Text";
+      return i18n.t("shared:interactionTypes.message");
     case InteractionType.VIDEO:
-      return "Video";
+      return i18n.t("shared:interactionTypes.video");
     case InteractionType.OTHER:
     default:
-      return "Other";
+      return i18n.t("shared:interactionTypes.other");
   }
 }
 

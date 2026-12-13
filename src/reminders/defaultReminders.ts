@@ -2,6 +2,7 @@
 // Default birthday reminders: when a contact has a birthday, the app keeps a
 // yearly "birthday" event for them and gives it the user's default reminders
 // (by default: on the day and one week before, at 09:00).
+import i18n from "../i18n";
 import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { db } from "../db/client";
@@ -163,7 +164,7 @@ export async function syncContactBirthdayEvent(contactId: string) {
   if (!existing) {
     const created = await createEvent({
       contact: contactId,
-      title: `${person.firstName}'s birthday`,
+      title: String(i18n.t("shared:auto.birthdayOf", { name: person.firstName })),
       type: EVENT_TYPE_BIRTHDAY,
       start_date: birthday,
       is_recurring: true,

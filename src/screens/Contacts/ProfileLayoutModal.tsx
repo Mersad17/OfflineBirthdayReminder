@@ -1,3 +1,5 @@
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -84,10 +86,15 @@ function sortItems(items: ContactProfileLayoutItem[]) {
 }
 
 function sourceLabel(source: ContactProfileLayoutSource) {
-  if (source === "contact") return "Custom for this contact";
-  if (source === "group") return "Using group layout";
-  if (source === "global") return "Using your global layout";
-  return "Using default layout";
+  if (source === "contact") return tr("srcContact");
+  if (source === "group") return tr("srcGroup");
+  if (source === "global") return tr("srcGlobal");
+  return tr("srcDefault");
+}
+
+/** Translate a key from person → layout. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`person:layout.${key}`, options));
 }
 
 export function ProfileLayoutModal({
@@ -104,6 +111,8 @@ export function ProfileLayoutModal({
   onSaveForGlobal,
   onResetContact,
 }: Props) {
+  // Re-render when the language changes.
+  useTranslation("person");
   const theme = useMemo(() => makeTheme(settings), [settings]);
   const styles = useMemo(() => createStyles(theme), [theme]);
 
@@ -155,15 +164,15 @@ function confirmSaveForGroup() {
   if (!onSaveForGroup || !groupName) return;
 
   Alert.alert(
-    `Apply to ${groupName}?`,
-    `This layout will be used by contacts in ${groupName}, unless a contact has its own custom layout.`,
+    tr("applyGroupTitle", { group: groupName }),
+    tr("applyGroupText", { group: groupName }),
     [
       {
-        text: "Cancel",
+        text: tr("cancel"),
         style: "cancel",
       },
       {
-        text: "Apply to group",
+        text: tr("applyGroup"),
         onPress: () => {
           void onSaveForGroup(sortItems(draftItems));
         },
@@ -174,15 +183,15 @@ function confirmSaveForGroup() {
 
 function confirmSaveForGlobal() {
   Alert.alert(
-    "Save as global default?",
-    "This layout will be used by contacts that do not have a contact-specific or group-specific layout.",
+    tr("globalTitle"),
+    tr("globalText"),
     [
       {
-        text: "Cancel",
+        text: tr("cancel"),
         style: "cancel",
       },
       {
-        text: "Save global default",
+        text: tr("saveGlobalBtn"),
         onPress: () => {
           void onSaveForGlobal(sortItems(draftItems));
         },
@@ -193,15 +202,15 @@ function confirmSaveForGlobal() {
 
   function confirmResetContact() {
     Alert.alert(
-      "Reset this contact layout?",
-      `${contactName} will stop using a custom layout and will use your global layout instead.`,
+      tr("resetTitle"),
+      tr("resetText", { name: contactName }),
       [
         {
-          text: "Cancel",
+          text: tr("cancel"),
           style: "cancel",
         },
         {
-          text: "Reset",
+          text: tr("reset"),
           style: "destructive",
           onPress: () => {
             void onResetContact();
@@ -222,10 +231,10 @@ function confirmSaveForGlobal() {
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerTextWrap}>
-              <Text style={styles.eyebrow}>PROFILE LAYOUT</Text>
+              <Text style={styles.eyebrow}>{tr("eyebrow")}</Text>
               <Text style={styles.title}>Customize {contactName}</Text>
               <Text style={styles.subtitle}>
-                Choose what appears on this profile and reorder the sections.
+                {tr("text")}
               </Text>
             </View>
 
@@ -360,7 +369,7 @@ function confirmSaveForGlobal() {
       onPress={confirmResetContact}
       disabled={saving}
     >
-      <Text style={styles.resetText}>Reset this contact</Text>
+      <Text style={styles.resetText}>{tr("resetContact")}</Text>
     </TouchableOpacity>
   ) : null}
 
@@ -372,7 +381,7 @@ function confirmSaveForGlobal() {
     {saving ? (
       <ActivityIndicator color={theme.buttonText} />
     ) : (
-      <Text style={styles.primaryButtonText}>Save for this contact</Text>
+      <Text style={styles.primaryButtonText}>{tr("saveContact")}</Text>
     )}
   </TouchableOpacity>
 
@@ -384,7 +393,7 @@ function confirmSaveForGlobal() {
         disabled={saving}
       >
         <Text style={styles.secondaryButtonText} numberOfLines={1}>
-            Apply to group ({groupName})
+            {tr("applyGroupBtn", { group: groupName })}
         </Text>
       </TouchableOpacity>
     ) : null}
@@ -395,7 +404,7 @@ function confirmSaveForGlobal() {
       disabled={saving}
     >
       <Text style={styles.secondaryButtonText} numberOfLines={1}>
-        Save global
+        {tr("saveGlobal")}
       </Text>
     </TouchableOpacity>
   </View>

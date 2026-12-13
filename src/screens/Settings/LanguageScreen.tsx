@@ -1,4 +1,5 @@
 // src/screens/Settings/LanguageScreen.tsx
+import i18n from "../../i18n";
 import React, { useEffect, useMemo } from "react";
 import {
   ScrollView,
@@ -163,7 +164,7 @@ export default function LanguageScreen({ navigation }: Props) {
               </Text>
 
               <Text style={[styles.infoText, { color: colors.text }]}>
-                Your language preference is saved on this device and applied across the app.
+                {tr("info")}
               </Text>
             </View>
           </View>
@@ -171,6 +172,11 @@ export default function LanguageScreen({ navigation }: Props) {
       </View>
     </Screen>
   );
+}
+
+/** Translate a key from settings → language. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`settings:language.${key}`, options));
 }
 
 function CompactHeader({
@@ -184,6 +190,8 @@ function CompactHeader({
   subtitle: string;
   onBack: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -205,7 +213,7 @@ function CompactHeader({
 
         <View style={styles.headerPill}>
           <Ionicons name="language-outline" size={14} color="#FFFFFF" />
-          <Text style={styles.headerPillText}>Language</Text>
+          <Text style={styles.headerPillText}>{tr("pill")}</Text>
         </View>
       </View>
 
@@ -215,7 +223,7 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>LANGUAGE</Text>
+          <Text style={styles.headerEyebrow}>{tr("eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
             {title}

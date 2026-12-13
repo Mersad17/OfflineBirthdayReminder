@@ -1,4 +1,5 @@
 // src/reminders/smartReminderRepository.ts
+import i18n from "../i18n";
 import { AppId, Contact } from "../contacts/types";
 import { fetchContactById, updateContact } from "../contacts/repository";
 import { createEvent, fetchEventsForContact } from "../events/repository";
@@ -98,7 +99,7 @@ function contactName(contact: Contact) {
 }
 
 function firstName(contact: Contact) {
-  return contact.first_name?.trim() || contactName(contact) || "Contact";
+  return contact.first_name?.trim() || contactName(contact) || String(i18n.t("shared:auto.person"));
 }
 
 async function getEventsArray(contactId: AppId | number): Promise<EventDTO[]> {
@@ -113,7 +114,7 @@ async function getEventsArray(contactId: AppId | number): Promise<EventDTO[]> {
 
 async function getOrCreateBirthdayEvent(contact: Contact, timeOfDay: string) {
   if (!contact.birthday) {
-    throw new Error("This contact has no birthday.");
+    throw new Error(String(i18n.t("shared:errors.noBirthday")));
   }
 
   const events = await getEventsArray(contact.id);
@@ -130,7 +131,7 @@ async function getOrCreateBirthdayEvent(contact: Contact, timeOfDay: string) {
 
   return createEvent({
     contact: contact.id,
-    title: `${firstName(contact)}'s birthday`,
+    title: String(i18n.t("shared:auto.birthdayOf", { name: firstName(contact) })),
     type: EVENT_TYPE_BIRTHDAY,
     start_date: contact.birthday.slice(0, 10),
     start_time: timeOfDay,
@@ -148,11 +149,11 @@ export async function createRelativeSmartReminder(args: {
   const text = cleanText(args.text);
 
   if (!text) {
-    throw new Error("Write what you want to remember.");
+    throw new Error(String(i18n.t("shared:errors.writeWhat")));
   }
 
   if (args.daysFromNow < 0) {
-    throw new Error("Please choose a future reminder date.");
+    throw new Error(String(i18n.t("shared:errors.futureDate")));
   }
 
   const timeOfDay = normalizeTime(args.timeOfDay);
@@ -189,13 +190,13 @@ export async function createCustomDateSmartReminder(args: {
   const text = cleanText(args.text);
 
   if (!text) {
-    throw new Error("Write what you want to remember.");
+    throw new Error(String(i18n.t("shared:errors.writeWhat")));
   }
 
   const parsedDate = parseDate(args.date);
 
   if (!parsedDate) {
-    throw new Error("Please enter a valid date.");
+    throw new Error(String(i18n.t("shared:errors.validDate")));
   }
 
   const timeOfDay = normalizeTime(args.timeOfDay);
@@ -226,7 +227,7 @@ export async function createBirthdaySmartReminder(args: {
   timeOfDay?: string | null;
 }) {
   if (args.daysBefore < 0) {
-    throw new Error("Days before cannot be negative.");
+    throw new Error(String(i18n.t("shared:errors.negativeDays")));
   }
 
   const contact = await fetchContactById(args.contactId);
@@ -247,7 +248,7 @@ export async function createCheckInSmartReminder(args: {
   timeOfDay?: string | null;
 }) {
   if (args.everyDays <= 0) {
-    throw new Error("Choose a valid check-in rhythm.");
+    throw new Error(String(i18n.t("shared:errors.rhythm")));
   }
 
   const contact = await fetchContactById(args.contactId);
@@ -266,7 +267,9 @@ export async function createCheckInSmartReminder(args: {
 
   const event = await createEvent({
     contact: args.contactId,
-    title: name ? `Check in with ${name}` : "Check in",
+    title: name
+      ? String(i18n.t("shared:auto.checkInWith", { name }))
+      : String(i18n.t("shared:auto.checkIn")),
     type: EVENT_TYPE_OTHER,
     start_date: toYMD(sendAt),
     start_time: timeOfDay,
@@ -290,7 +293,7 @@ export async function createNextMeetingSmartReminder(args: {
   const text = cleanText(args.text);
 
   if (!text) {
-    throw new Error("Write what you want to ask next time.");
+    throw new Error(String(i18n.t("shared:errors.writeAsk")));
   }
 
   return createContactMemory(args.contactId as any, {

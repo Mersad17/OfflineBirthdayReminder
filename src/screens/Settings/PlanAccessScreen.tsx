@@ -1,3 +1,5 @@
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useMemo } from "react";
 import {
   ScrollView,
@@ -16,6 +18,7 @@ import {
   ACCESS_PLANS,
   AccessPlanId,
   formatContactLimit,
+  getPlanLabel,
   getRemainingContacts,
 } from "../../access/plans";
 
@@ -44,7 +47,14 @@ const PUBLIC_PLAN_IDS: AccessPlanId[] = [
   "unlimited",
 ];
 
+/** Translate a key from settings → plan. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`settings:plan.${key}`, options));
+}
+
 export default function PlanAccessScreen({ navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const { settings } = useAppearance();
   const { access, activeContactCount, refreshAccess } = useAccess();
 
@@ -60,13 +70,13 @@ export default function PlanAccessScreen({ navigation }: Props) {
 
   const usageLabel =
     access.maxContacts === "unlimited"
-      ? `${activeContactCount} people saved · Unlimited unlocked`
-      : `${activeContactCount}/${access.maxContacts} people saved`;
+      ? tr("usageUnlimited", { count: activeContactCount })
+      : tr("usage", { count: activeContactCount, max: access.maxContacts });
 
   const remainingLabel =
     remaining === "unlimited"
-      ? "You can add unlimited people."
-      : `${remaining} people remaining on this plan.`;
+      ? tr("unlimitedText")
+      : tr("remaining", { count: remaining });
 
   return (
     <Screen scroll={false}>
@@ -88,11 +98,11 @@ export default function PlanAccessScreen({ navigation }: Props) {
 
           <View style={styles.headerTextWrap}>
             <Text style={[styles.headerTitle, { color: colors.title }]}>
-              Plan & Access
+              {tr("title")}
             </Text>
 
             <Text style={[styles.headerSubtitle, { color: colors.text }]}>
-              Manage your beta access and future public plans.
+              {tr("subtitle")}
             </Text>
           </View>
         </View>
@@ -127,19 +137,19 @@ export default function PlanAccessScreen({ navigation }: Props) {
 
               <View style={styles.currentTitleWrap}>
                 <Text style={[styles.currentEyebrow, { color: colors.primary }]}>
-                  CURRENT ACCESS
+                  {tr("eyebrow")}
                 </Text>
 
                 <Text style={[styles.currentTitle, { color: colors.title }]}>
-                  {access.label}
+                  {getPlanLabel(access.plan)}
                 </Text>
               </View>
             </View>
 
             <Text style={[styles.currentText, { color: colors.text }]}>
               {access.isBeta
-                ? "Full access is unlocked during private beta. No payment, no contact limit, and no subscription is active."
-                : "This is your current public plan access."}
+                ? tr("betaText")
+                : tr("publicText")}
             </Text>
 
             <View
@@ -163,29 +173,28 @@ export default function PlanAccessScreen({ navigation }: Props) {
 
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.title }]}>
-              Included during private beta
+              {tr("included")}
             </Text>
 
             <View style={styles.featureGrid}>
-              <FeaturePill label="Unlimited people" colors={colors} />
-              <FeaturePill label="Unlimited memories" colors={colors} />
-              <FeaturePill label="Unlimited reminders" colors={colors} />
-              <FeaturePill label="Before Meet prep" colors={colors} />
-              <FeaturePill label="Photo albums" colors={colors} />
-              <FeaturePill label="Life Circle" colors={colors} />
-              <FeaturePill label="Family tree" colors={colors} />
-              <FeaturePill label="Custom sections" colors={colors} />
+              <FeaturePill label={tr("f.people")} colors={colors} />
+              <FeaturePill label={tr("f.memories")} colors={colors} />
+              <FeaturePill label={tr("f.reminders")} colors={colors} />
+              <FeaturePill label={tr("f.beforeMeet")} colors={colors} />
+              <FeaturePill label={tr("f.albums")} colors={colors} />
+              <FeaturePill label={tr("f.lifeCircle")} colors={colors} />
+              <FeaturePill label={tr("f.familyTree")} colors={colors} />
+              <FeaturePill label={tr("f.custom")} colors={colors} />
             </View>
           </View>
 
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.title }]}>
-              Future public plans preview
+              {tr("future")}
             </Text>
 
             <Text style={[styles.sectionText, { color: colors.text }]}>
-              These are not active payments yet. During private beta, everyone has
-              full access.
+              {tr("futureText")}
             </Text>
 
             <View style={styles.planList}>
@@ -207,11 +216,11 @@ export default function PlanAccessScreen({ navigation }: Props) {
                     <View style={styles.planCardTop}>
                       <View>
                         <Text style={[styles.planName, { color: colors.title }]}>
-                          {plan.label}
+                          {getPlanLabel(planId)}
                         </Text>
 
                         <Text style={[styles.planLimit, { color: colors.text }]}>
-                          {formatContactLimit(plan.maxContacts)} people
+                          {tr("limit", { limit: formatContactLimit(plan.maxContacts) })}
                         </Text>
                       </View>
 
@@ -228,7 +237,7 @@ export default function PlanAccessScreen({ navigation }: Props) {
                               { color: colors.primary },
                             ]}
                           >
-                            BEST
+                            {tr("best")}
                           </Text>
                         </View>
                       ) : null}
@@ -259,8 +268,7 @@ export default function PlanAccessScreen({ navigation }: Props) {
             />
 
             <Text style={[styles.noticeText, { color: colors.title }]}>
-              Later, this screen will become the real upgrade screen with App
-              Store / Google Play purchases and Restore Purchase.
+              {tr("notice")}
             </Text>
           </View>
         </ScrollView>
@@ -289,13 +297,13 @@ function FeaturePill({ label, colors }: { label: string; colors: Colors }) {
 function getPlanDescription(planId: AccessPlanId) {
   switch (planId) {
     case "free":
-      return "For users testing the app with a small private circle.";
+      return tr("d.free");
     case "personal_100":
-      return "For close friends, family, birthdays, and important people.";
+      return tr("d.personal");
     case "circle_500":
-      return "For bigger families, social users, communities, and power users.";
+      return tr("d.circle");
     case "unlimited":
-      return "For people who never want to worry about limits.";
+      return tr("d.unlimited");
     default:
       return "";
   }

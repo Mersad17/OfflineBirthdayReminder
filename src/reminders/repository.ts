@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { AppId } from "../contacts/types";
@@ -188,13 +189,13 @@ function mapReminderWithContextToApi(row: {
   return {
     ...base,
 
-    event_title: row.eventRow.title || "Event",
+    event_title: row.eventRow.title || String(i18n.t("shared:eventTypes.fallback")),
     event_type: row.eventRow.type,
     event_start_date: row.eventRow.startDate,
     event_start_time: row.eventRow.startTime,
 
     contact_id: row.contactRow.id,
-    contact_name: contactName || "Unknown person",
+    contact_name: contactName || String(i18n.t("shared:errors.unknownPerson")),
     contact_first_name: row.contactRow.firstName,
     contact_last_name: row.contactRow.lastName,
     contact_photo: row.contactRow.photoUri,
@@ -211,7 +212,7 @@ async function fetchReminderById(id: AppId | number): Promise<ReminderDTO> {
     .limit(1);
 
   if (!rows[0]) {
-    throw new Error("Reminder not found");
+    throw new Error(String(i18n.t("shared:errors.reminderNotFound")));
   }
 
   return mapReminderToApi(rows[0]);
@@ -235,7 +236,7 @@ async function fetchEventWithContact(eventId: AppId | number) {
     .limit(1);
 
   if (!rows[0]) {
-    throw new Error("Event not found");
+    throw new Error(String(i18n.t("shared:errors.eventNotFound")));
   }
 
   return rows[0];
@@ -334,7 +335,7 @@ export async function updateReminder(
   const oldReminder = oldRows[0];
 
   if (!oldReminder) {
-    throw new Error("Reminder not found");
+    throw new Error(String(i18n.t("shared:errors.reminderNotFound")));
   }
 
   const eventId = payload.event ?? oldReminder.eventId;

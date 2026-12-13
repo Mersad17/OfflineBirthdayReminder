@@ -1,4 +1,6 @@
 // src/screens/Reminders/RemindersScreen.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useCallback, useMemo, useRef } from "react";
 import {
   ActivityIndicator,
@@ -76,19 +78,28 @@ const FILTERS: Array<{
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
 }> = [
-  { key: "all", label: "All", icon: "albums-outline" },
-  { key: "overdue", label: "Overdue", icon: "alert-circle-outline" },
-  { key: "today", label: "Today", icon: "time-outline" },
-  { key: "next7", label: "Next 7 days", icon: "calendar-outline" },
-  { key: "later", label: "Later", icon: "play-forward-outline" },
+  { key: "all", get label() { return tr("f.all"); }, icon: "albums-outline" },
+  { key: "overdue", get label() { return tr("overdue"); }, icon: "alert-circle-outline" },
+  { key: "today", get label() { return tr("today"); }, icon: "time-outline" },
+  { key: "next7", get label() { return tr("next7"); }, icon: "calendar-outline" },
+  { key: "later", get label() { return tr("later"); }, icon: "play-forward-outline" },
   {
     key: "in_app_only",
-    label: "In-app only",
+    get label() {
+      return tr("inAppOnly");
+    },
     icon: "notifications-off-outline",
   },
 ];
 
+/** Translate a key from reminders → list. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`reminders:list.${key}`, options));
+}
+
 export default function RemindersScreen({ navigation }: any) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeReminderColors(settings), [settings]);
 
@@ -130,7 +141,7 @@ export default function RemindersScreen({ navigation }: any) {
         if (requestId !== requestIdRef.current) return;
 
         console.log("Failed to load reminders", error);
-        Alert.alert("Error", "Failed to load reminders.");
+        Alert.alert(tr("error"), tr("loadFailed"));
       } finally {
         if (requestId !== requestIdRef.current) return;
 
@@ -163,7 +174,7 @@ export default function RemindersScreen({ navigation }: any) {
 
   function openReminder(reminder: ReminderWithContextDTO) {
     if (!reminder.event) {
-      Alert.alert("Reminder", "This reminder is not connected to an event.");
+      Alert.alert(tr("reminder"), tr("noEvent"));
       return;
     }
 
@@ -203,29 +214,29 @@ export default function RemindersScreen({ navigation }: any) {
       await load({ showFullLoading: false });
     } catch (error) {
       console.log("Mark reminder done failed:", error);
-      Alert.alert("Reminder", "Could not mark this reminder as done.");
+      Alert.alert(tr("reminder"), tr("doneFailed"));
     } finally {
       setActionLoadingId(null);
     }
   }
 
   function askSnooze(reminder: ReminderWithContextDTO) {
-    Alert.alert("Snooze reminder", "When should it remind you again?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(tr("snoozeTitle"), tr("snoozeText"), [
+      { text: tr("cancel"), style: "cancel" },
       {
-        text: "Later today",
+        text: tr("laterToday"),
         onPress: () => snoozeReminder(reminder, "later_today"),
       },
       {
-        text: "Tomorrow",
+        text: tr("tomorrow"),
         onPress: () => snoozeReminder(reminder, "tomorrow"),
       },
       {
-        text: "In 3 days",
+        text: tr("in3"),
         onPress: () => snoozeReminder(reminder, "three_days"),
       },
       {
-        text: "Next week",
+        text: tr("nextWeek"),
         onPress: () => snoozeReminder(reminder, "next_week"),
       },
     ]);
@@ -275,7 +286,7 @@ export default function RemindersScreen({ navigation }: any) {
       await load({ showFullLoading: false });
     } catch (error) {
       console.log("Snooze reminder failed:", error);
-      Alert.alert("Reminder", "Could not snooze this reminder.");
+      Alert.alert(tr("reminder"), tr("snoozeFailed"));
     } finally {
       setActionLoadingId(null);
     }
@@ -283,12 +294,12 @@ export default function RemindersScreen({ navigation }: any) {
 
   function confirmDelete(reminder: ReminderWithContextDTO) {
     Alert.alert(
-      "Delete reminder?",
-      `Remove this reminder for ${reminder.contact_name || "this person"}?`,
+      tr("deleteTitle"),
+      tr("deleteText", { name: reminder.contact_name || i18n.t("shared:auto.thisPerson") }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tr("cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: tr("delete"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -303,7 +314,7 @@ export default function RemindersScreen({ navigation }: any) {
               );
             } catch (error) {
               console.log("Delete reminder failed:", error);
-              Alert.alert("Reminder", "Could not delete this reminder.");
+              Alert.alert(tr("reminder"), tr("deleteFailed"));
             } finally {
               setActionLoadingId(null);
             }
@@ -319,19 +330,17 @@ export default function RemindersScreen({ navigation }: any) {
     );
 
     if (overdue.length === 0) {
-      Alert.alert("Overdue reminders", "You have no overdue reminders.");
+      Alert.alert(tr("overdueTitle"), tr("noOverdue"));
       return;
     }
 
     Alert.alert(
-      "Delete all overdue?",
-      `This will remove ${overdue.length} overdue reminder${
-        overdue.length === 1 ? "" : "s"
-      }. This cannot be undone.`,
+      tr("deleteOverdueTitle"),
+      tr("deleteOverdueText", { count: overdue.length }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tr("cancel"), style: "cancel" },
         {
-          text: "Delete overdue",
+          text: tr("deleteOverdueBtn"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -355,8 +364,8 @@ export default function RemindersScreen({ navigation }: any) {
             } catch (error) {
               console.log("Delete overdue reminders failed:", error);
               Alert.alert(
-                "Reminder",
-                "Could not delete all overdue reminders."
+                tr("reminder"),
+                tr("deleteOverdueFailed")
               );
             } finally {
               setBulkLoading(false);
@@ -438,7 +447,7 @@ export default function RemindersScreen({ navigation }: any) {
           <ActivityIndicator color={colors.primary} />
 
           <Text style={[styles.loadingText, { color: colors.text }]}>
-            Loading reminders…
+            {tr("loading")}
           </Text>
         </View>
       </Screen>
@@ -559,6 +568,8 @@ function ReminderHeader({
   canGoBack: boolean;
   onBack: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -585,10 +596,10 @@ function ReminderHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>REMINDERS</Text>
+          <Text style={styles.headerEyebrow}>{tr("eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            Reminders
+            {tr("title")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={1}>
@@ -600,12 +611,12 @@ function ReminderHeader({
       <View style={styles.headerStatsRow}>
         <View style={styles.headerStatPill}>
           <Text style={styles.headerStatValue}>{todayCount}</Text>
-          <Text style={styles.headerStatLabel}>Today</Text>
+          <Text style={styles.headerStatLabel}>{tr("today")}</Text>
         </View>
 
         <View style={styles.headerStatPill}>
           <Text style={styles.headerStatValue}>{overdueCount}</Text>
-          <Text style={styles.headerStatLabel}>Overdue</Text>
+          <Text style={styles.headerStatLabel}>{tr("overdue")}</Text>
         </View>
       </View>
     </LinearGradient>
@@ -623,13 +634,15 @@ function ReminderTabs({
   colors: ReminderColors;
   onChange: (tab: ReminderTab) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   const tabs: Array<{
     key: ReminderTab;
     label: string;
     count: number;
   }> = [
-    { key: "upcoming", label: "Upcoming", count: counts.upcoming },
-    { key: "done", label: "Done", count: counts.done },
+    { key: "upcoming", label: tr("upcoming"), count: counts.upcoming },
+    { key: "done", label: tr("done"), count: counts.done },
   ];
 
   return (
@@ -693,6 +706,8 @@ function FilterAccessCard({
   onPress: () => void;
   onClear: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   const isActive = filter !== "all";
   const label = getFilterLabel(filter);
 
@@ -732,13 +747,13 @@ function FilterAccessCard({
       {isActive ? (
         <TouchableOpacity onPress={onClear} activeOpacity={0.85}>
           <Text style={[styles.filterAccessClear, { color: colors.primary }]}>
-            Clear
+            {tr("clear")}
           </Text>
         </TouchableOpacity>
       ) : (
         <TouchableOpacity onPress={onPress} activeOpacity={0.85}>
           <Text style={[styles.filterAccessClear, { color: colors.primary }]}>
-            Change
+            {tr("change")}
           </Text>
         </TouchableOpacity>
       )}
@@ -761,6 +776,8 @@ function FilterSheet({
   onClose: () => void;
   onChange: (filter: ReminderFilter) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   return (
     <Modal
       visible={visible}
@@ -783,11 +800,11 @@ function FilterSheet({
           <View style={styles.sheetHeader}>
             <View>
               <Text style={[styles.sheetTitle, { color: colors.title }]}>
-                Filters
+                {tr("filters")}
               </Text>
 
               <Text style={[styles.sheetSubtitle, { color: colors.text }]}>
-                Show the reminders you need right now.
+                {tr("filtersText")}
               </Text>
             </View>
 
@@ -888,6 +905,8 @@ function OverdueActionCard({
   loading: boolean;
   onDeleteAll: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   return (
     <View
       style={[
@@ -914,11 +933,11 @@ function OverdueActionCard({
 
         <View style={styles.overdueTextWrap}>
           <Text style={[styles.overdueTitle, { color: colors.danger }]}>
-            {count} overdue reminder{count === 1 ? "" : "s"}
+            {tr("overdueCount", { count })}
           </Text>
 
           <Text style={[styles.overdueText, { color: colors.text }]}>
-            Clean up reminders you no longer need.
+            {tr("cleanText")}
           </Text>
         </View>
       </View>
@@ -936,7 +955,7 @@ function OverdueActionCard({
           <ActivityIndicator size="small" color={colors.danger} />
         ) : (
           <Text style={[styles.deleteOverdueText, { color: colors.danger }]}>
-            Delete all
+            {tr("deleteAll")}
           </Text>
         )}
       </TouchableOpacity>
@@ -961,6 +980,8 @@ function ReminderCard({
   onSnooze: () => void;
   onDelete: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   const done = isReminderDone(reminder);
   const status = getStatusStyle(reminder.status, colors);
   const hasNotification = Boolean(reminder.notification_id);
@@ -1026,7 +1047,7 @@ function ReminderCard({
             style={[styles.cardPerson, { color: colors.primary }]}
             numberOfLines={1}
           >
-            For {reminder.contact_name || "Unknown person"}
+            {tr("forName", { name: reminder.contact_name || i18n.t("calendar:items.unknown") })}
           </Text>
 
           <Text
@@ -1078,7 +1099,7 @@ function ReminderCard({
 
         <StatusPill
           color={hasNotification ? colors.success : colors.warning}
-          label={hasNotification ? "Scheduled" : "In-app only"}
+          label={hasNotification ? tr("scheduled") : tr("inApp")}
           icon={
             hasNotification
               ? "checkmark-circle-outline"
@@ -1109,7 +1130,7 @@ function ReminderCard({
               />
 
               <Text style={[styles.actionText, { color: colors.primary }]}>
-                Done
+                {tr("markDone")}
               </Text>
             </TouchableOpacity>
 
@@ -1128,7 +1149,7 @@ function ReminderCard({
               <Ionicons name="time-outline" size={15} color={colors.text} />
 
               <Text style={[styles.actionText, { color: colors.text }]}>
-                Snooze
+                {tr("snooze")}
               </Text>
             </TouchableOpacity>
           </>
@@ -1149,7 +1170,7 @@ function ReminderCard({
           <Ionicons name="trash-outline" size={15} color={colors.danger} />
 
           <Text style={[styles.actionText, { color: colors.danger }]}>
-            Delete
+            {tr("delete")}
           </Text>
         </TouchableOpacity>
       </View>
@@ -1204,6 +1225,8 @@ function EmptyRemindersState({
   colors: ReminderColors;
   onAdd: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("reminders");
   const isDone = tab === "done";
   const isFiltered = tab === "upcoming" && filter !== "all";
 
@@ -1228,18 +1251,18 @@ function EmptyRemindersState({
 
       <Text style={[styles.emptyTitle, { color: colors.title }]}>
         {isDone
-          ? "Nothing done yet"
+          ? tr("nothingDone")
           : isFiltered
-          ? "Nothing matches this filter"
-          : "No upcoming reminders"}
+          ? tr("noMatch")
+          : tr("noUpcoming")}
       </Text>
 
       <Text style={[styles.emptyText, { color: colors.text }]}>
         {isDone
-          ? "Completed reminders will appear here after you mark them as done."
+          ? tr("doneText")
           : isFiltered
-          ? "Try another filter or create a new reminder."
-          : "Create reminders for birthdays, promises, check-ins, interviews, or any important moment connected to someone."}
+          ? tr("noMatchText")
+          : tr("emptyText")}
       </Text>
 
       {!isDone ? (
@@ -1255,7 +1278,7 @@ function EmptyRemindersState({
           />
 
           <Text style={[styles.emptyButtonText, { color: colors.buttonText }]}>
-            Create reminder
+            {tr("create")}
           </Text>
         </TouchableOpacity>
       ) : null}
@@ -1336,7 +1359,7 @@ function getFilterCount(
 }
 
 function getFilterLabel(filter: ReminderFilter) {
-  return FILTERS.find((item) => item.key === filter)?.label ?? "All";
+  return FILTERS.find((item) => item.key === filter)?.label ?? tr("f.all");
 }
 
 function buildReminderRows(
@@ -1348,7 +1371,7 @@ function buildReminderRows(
 
   for (const reminder of reminders) {
     const sectionTitle =
-      tab === "done" ? "Completed" : getReminderSectionLabel(reminder);
+      tab === "done" ? tr("completed") : getReminderSectionLabel(reminder);
 
     if (!seenSections.has(sectionTitle)) {
       seenSections.add(sectionTitle);
@@ -1373,17 +1396,17 @@ function buildReminderRows(
 function getReminderSectionLabel(reminder: ReminderWithContextDTO) {
   const bucket = getReminderBucket(reminder);
 
-  if (bucket === "overdue") return "Overdue";
-  if (bucket === "today") return "Today";
-  if (bucket === "next7") return "Next 7 days";
-  if (bucket === "later") return "Later";
+  if (bucket === "overdue") return tr("overdue");
+  if (bucket === "today") return tr("today");
+  if (bucket === "next7") return tr("next7");
+  if (bucket === "later") return tr("later");
 
-  return "No date";
+  return tr("noDate");
 }
 
 function getTimeState(reminder: ReminderWithContextDTO) {
   const fallback = {
-    label: "No date",
+    label: tr("noDate"),
     color: "#8A8A8A",
     icon: "help-circle-outline" as keyof typeof Ionicons.glyphMap,
   };
@@ -1396,7 +1419,7 @@ function getTimeState(reminder: ReminderWithContextDTO) {
 
   if (isReminderDone(reminder)) {
     return {
-      label: "Done",
+      label: tr("done"),
       color: "#7DA56D",
       icon: "checkmark-circle-outline" as keyof typeof Ionicons.glyphMap,
     };
@@ -1406,7 +1429,7 @@ function getTimeState(reminder: ReminderWithContextDTO) {
 
   if (diffMs < 0) {
     return {
-      label: "Overdue",
+      label: tr("overdue"),
       color: "#EE6A5E",
       icon: "alert-circle-outline" as keyof typeof Ionicons.glyphMap,
     };
@@ -1414,14 +1437,14 @@ function getTimeState(reminder: ReminderWithContextDTO) {
 
   if (diffMs < 86_400_000) {
     return {
-      label: "Today",
+      label: tr("today"),
       color: "#EBA55B",
       icon: "time-outline" as keyof typeof Ionicons.glyphMap,
     };
   }
 
   return {
-    label: "Upcoming",
+    label: tr("upcoming"),
     color: "#7DA56D",
     icon: "calendar-outline" as keyof typeof Ionicons.glyphMap,
   };
@@ -1480,30 +1503,17 @@ function getInitials(name?: string | null) {
 }
 
 function getEventTypeLabel(type?: number | null) {
-  switch (type) {
-    case 1:
-      return "Birthday";
-    case 2:
-      return "Anniversary";
-    case 3:
-      return "Important date";
-    case 4:
-      return "Meeting";
-    case 5:
-      return "Holiday";
-    case 6:
-      return "Event";
-    default:
-      return "Event";
-  }
+  return String(
+    i18n.t(`shared:eventTypes.${type}`, { defaultValue: i18n.t("shared:eventTypes.fallback") })
+  );
 }
 
 function formatEventDate(reminder: ReminderWithContextDTO) {
   const date = parseDateOnly(reminder.event_start_date);
 
-  if (!date) return reminder.event_start_date || "No event date";
+  if (!date) return reminder.event_start_date || tr("noEventDate");
 
-  const dateLabel = date.toLocaleDateString(undefined, {
+  const dateLabel = date.toLocaleDateString(i18n.language, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -1543,7 +1553,7 @@ function formatTime(time?: string | null) {
   const date = new Date();
   date.setHours(hour, minute, 0, 0);
 
-  return date.toLocaleTimeString(undefined, {
+  return date.toLocaleTimeString(i18n.language, {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -1577,35 +1587,35 @@ function getStatusStyle(status: number, colors: ReminderColors) {
   switch (status) {
     case REMINDER_STATUS.PENDING:
       return {
-        label: "Pending",
+        label: tr("s.pending"),
         color: colors.warning,
         icon: "time-outline" as keyof typeof Ionicons.glyphMap,
       };
 
     case REMINDER_STATUS.SENT:
       return {
-        label: "Done",
+        label: tr("done"),
         color: colors.success,
         icon: "checkmark-circle-outline" as keyof typeof Ionicons.glyphMap,
       };
 
     case REMINDER_STATUS.FAILED:
       return {
-        label: "Failed",
+        label: tr("s.failed"),
         color: colors.danger,
         icon: "alert-circle-outline" as keyof typeof Ionicons.glyphMap,
       };
 
     case REMINDER_STATUS.CANCELLED:
       return {
-        label: "Cancelled",
+        label: tr("s.cancelled"),
         color: colors.muted,
         icon: "close-circle-outline" as keyof typeof Ionicons.glyphMap,
       };
 
     default:
       return {
-        label: "Unknown",
+        label: tr("s.unknown"),
         color: colors.muted,
         icon: "help-circle-outline" as keyof typeof Ionicons.glyphMap,
       };

@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import {
   and,
   asc,
@@ -336,7 +337,7 @@ export async function createContactGroup(
     .limit(1);
 
   if (existing[0] && !existing[0].deletedAt) {
-    throw new Error("A group with this name already exists.");
+    throw new Error(String(i18n.t("shared:errors.groupExists")));
   }
 
   if (existing[0] && existing[0].deletedAt) {
@@ -424,7 +425,7 @@ export async function updateContactGroup(
     .limit(1);
 
   if (!rows[0]) {
-    throw new Error("Group not found");
+    throw new Error(String(i18n.t("shared:errors.groupNotFound")));
   }
 
   return mapGroupToApi(rows[0]);
@@ -498,7 +499,7 @@ export async function createContactTag(
     .limit(1);
 
   if (existing[0] && !existing[0].deletedAt) {
-    throw new Error("A tag with this name already exists.");
+    throw new Error(String(i18n.t("shared:errors.tagExists")));
   }
 
   if (existing[0] && existing[0].deletedAt) {
@@ -578,7 +579,7 @@ export async function updateContactTag(
     .limit(1);
 
   if (!rows[0]) {
-    throw new Error("Tag not found");
+    throw new Error(String(i18n.t("shared:errors.tagNotFound")));
   }
 
   return mapTagToApi(rows[0]);
@@ -838,7 +839,7 @@ export async function createContact(
   const date = now();
   const contactId = await createId();
   if (!payload.first_name.trim()) {
-      throw new Error("First name is required.");
+      throw new Error(String(i18n.t("shared:errors.firstName")));
     }
 
   const row = {
@@ -905,7 +906,7 @@ export async function fetchContactById(
     .limit(1);
 
   if (!rows[0]) {
-    throw new Error("Contact not found");
+    throw new Error(String(i18n.t("shared:errors.personNotFound")));
   }
 
   return mapContactToApi(rows[0]);

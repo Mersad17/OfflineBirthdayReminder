@@ -1,0 +1,72 @@
+{
+  "eventTypes": {
+    "1": "Anniversaire",
+    "2": "Anniversaire de couple",
+    "3": "Date importante",
+    "4": "Rendez-vous",
+    "5": "Vacances",
+    "6": "Autre",
+    "fallback": "Date"
+  },
+  "memoryTypes": {
+    "note": "Note",
+    "important": "Important",
+    "ask_next_time": "À demander la prochaine fois",
+    "date": "Date"
+  },
+  "interactionTypes": {
+    "call": "Appel",
+    "inPerson": "En personne",
+    "message": "Message",
+    "video": "Vidéo",
+    "other": "Autre"
+  },
+  "auto": {
+    "birthdayOf": "Anniversaire de {{name}}",
+    "checkInWith": "Parler à {{name}}",
+    "checkIn": "Parler à quelqu’un",
+    "keepItUp": "Continue — parle à {{name}}.",
+    "thisPerson": "cette personne",
+    "person": "Personne"
+  },
+  "errors": {
+    "noBirthday": "Cette personne n’a pas d’anniversaire.",
+    "writeWhat": "Écris ce dont tu veux te souvenir.",
+    "futureDate": "Choisis une date dans le futur.",
+    "validDate": "Saisis une date valide.",
+    "negativeDays": "Les jours avant ne peuvent pas être négatifs.",
+    "rhythm": "Choisis à quelle fréquence tu veux parler.",
+    "writeAsk": "Écris ce que tu veux demander la prochaine fois.",
+    "contactRequired": "Choisis une personne.",
+    "dateRequired": "Choisis une date.",
+    "eventNotFound": "Cette date n’existe plus.",
+    "sectionName": "Donne un nom à cette section.",
+    "oneField": "Ajoute au moins un champ.",
+    "sectionReload": "Enregistré, mais impossible de l’afficher. Rouvre la page.",
+    "sectionNotFound": "Cette section n’existe plus.",
+    "reminderNotFound": "Ce rappel n’existe plus.",
+    "duration": "La durée doit dépasser 0 minute.",
+    "futureTalk": "Un échange ne peut pas être dans le futur.",
+    "talkNotFound": "Cet échange n’existe plus.",
+    "talkDate": "Choisis quand vous avez parlé.",
+    "groupExists": "Un groupe porte déjà ce nom.",
+    "groupNotFound": "Ce groupe n’existe plus.",
+    "tagExists": "Un tag porte déjà ce nom.",
+    "tagNotFound": "Ce tag n’existe plus.",
+    "firstName": "Le prénom est requis.",
+    "personNotFound": "Cette personne n’existe plus.",
+    "memoryNotFound": "Ce souvenir n’existe plus.",
+    "memoryText": "Écris d’abord quelque chose.",
+    "albumNotFound": "Cet album n’existe plus.",
+    "albumTitle": "Donne un nom à l’album.",
+    "selfLink": "Une personne ne peut pas être liée à elle-même.",
+    "alreadyLinked": "Ces personnes sont déjà liées.",
+    "storage": "Le stockage de l’app n’est pas disponible.",
+    "photoPermission": "L’accès aux photos n’a pas été autorisé. Tu peux l’autoriser dans les réglages.",
+    "unknownPerson": "Personne inconnue"
+  },
+  "startup": {
+    "failed": "Impossible d’ouvrir tes données",
+    "preparing": "Préparation de tes données…"
+  }
+}

@@ -2,6 +2,7 @@
 // Reads contacts from the phone's address book and saves the chosen ones in
 // the local database. Birthdays become yearly events with the default
 // reminders (see reminders/defaultReminders.ts).
+import i18n from "../i18n";
 import * as Contacts from "expo-contacts";
 import { isNull } from "drizzle-orm";
 
@@ -252,7 +253,7 @@ export async function importContacts(
         result.imported.push(name);
         if (candidate.birthday && !isoBirthday) result.birthdayNotSaved.push(name);
       } catch (error: any) {
-        result.failed.push({ name, reason: error?.message ?? "Unknown error" });
+        result.failed.push({ name, reason: error?.message ?? i18n.t("people:import.unknownError") });
       }
       onProgress?.(i + 1, items.length);
     }

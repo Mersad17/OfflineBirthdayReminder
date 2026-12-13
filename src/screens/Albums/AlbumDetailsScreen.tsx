@@ -1,3 +1,5 @@
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React from "react";
 import {
   ActivityIndicator,
@@ -54,7 +56,14 @@ const PHOTO_SIZE =
 const ANDROID_STATUS_TOP =
   Platform.OS === "android" ? StatusBar.currentHeight ?? 0 : 0;
 
+/** Translate a key from person → album. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`person:album.${key}`, options));
+}
+
 export default function AlbumDetailsScreen({ route, navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("person");
   const { contactId, albumId, albumTitle } = route.params;
 
   const [album, setAlbum] = React.useState<ContactAlbumDetails | null>(null);
@@ -75,7 +84,7 @@ export default function AlbumDetailsScreen({ route, navigation }: Props) {
     load();
   }, [albumId]);
 
-  const title = album?.title || albumTitle || "Photo album";
+  const title = album?.title || albumTitle || tr("fallbackTitle");
   const photos = album?.photos ?? [];
 
   const selectedPhoto =
@@ -96,7 +105,7 @@ export default function AlbumDetailsScreen({ route, navigation }: Props) {
       setAlbum(data);
     } catch (error) {
       console.log("Load album failed:", error);
-      Alert.alert("Album", "Could not load this album.");
+      Alert.alert(tr("album"), tr("loadFailed"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -130,7 +139,7 @@ export default function AlbumDetailsScreen({ route, navigation }: Props) {
       setAlbum(updated);
     } catch (error: any) {
       console.log("Add album photos failed:", error);
-      Alert.alert("Photos", error?.message || "Could not add photos.");
+      Alert.alert(tr("photos"), error?.message || tr("addFailed"));
     } finally {
       setAdding(false);
     }
@@ -142,13 +151,13 @@ export default function AlbumDetailsScreen({ route, navigation }: Props) {
       closeViewer?: boolean;
     }
   ) {
-    Alert.alert("Delete photo?", "This photo will be removed from the album.", [
+    Alert.alert(tr("deletePhoto"), tr("deletePhotoText"), [
       {
-        text: "Cancel",
+        text: tr("cancel"),
         style: "cancel",
       },
       {
-        text: "Delete",
+        text: tr("delete"),
         style: "destructive",
         onPress: async () => {
           try {
@@ -161,7 +170,7 @@ export default function AlbumDetailsScreen({ route, navigation }: Props) {
             await load();
           } catch (error) {
             console.log("Delete photo failed:", error);
-            Alert.alert("Photo", "Could not delete photo.");
+            Alert.alert(tr("photo"), tr("deletePhotoFailed"));
           }
         },
       },
@@ -170,15 +179,15 @@ export default function AlbumDetailsScreen({ route, navigation }: Props) {
 
   async function confirmDeleteAlbum() {
     Alert.alert(
-      "Delete album?",
-      "This album and its photos will be removed from this contact.",
+      tr("deleteAlbum"),
+      tr("deleteAlbumText"),
       [
         {
-          text: "Cancel",
+          text: tr("cancel"),
           style: "cancel",
         },
         {
-          text: "Delete",
+          text: tr("delete"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -186,7 +195,7 @@ export default function AlbumDetailsScreen({ route, navigation }: Props) {
               navigation.goBack();
             } catch (error) {
               console.log("Delete album failed:", error);
-              Alert.alert("Album", "Could not delete album.");
+              Alert.alert(tr("album"), tr("deleteAlbumFailed"));
             }
           },
         },
@@ -207,7 +216,7 @@ export default function AlbumDetailsScreen({ route, navigation }: Props) {
       <Screen>
         <View style={styles.center}>
           <ActivityIndicator color={RED} />
-          <Text style={styles.loadingText}>Loading album…</Text>
+          <Text style={styles.loadingText}>{tr("loading")}</Text>
         </View>
       </Screen>
     );
@@ -252,10 +261,10 @@ export default function AlbumDetailsScreen({ route, navigation }: Props) {
                 <Ionicons name="images-outline" size={28} color={ORANGE} />
               </View>
 
-              <Text style={styles.emptyTitle}>No photos yet</Text>
+              <Text style={styles.emptyTitle}>{tr("empty")}</Text>
 
               <Text style={styles.emptyText}>
-                Add a few photos to make this album feel alive.
+                {tr("emptyText")}
               </Text>
             </TouchableOpacity>
           }
@@ -315,6 +324,8 @@ function AlbumHeader({
   onDelete: () => void;
   onAddPhotos: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("person");
   return (
     <View style={styles.headerCard}>
       <View style={styles.headerGlowOne} />
@@ -344,7 +355,7 @@ function AlbumHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.eyebrow}>PHOTO ALBUM</Text>
+          <Text style={styles.eyebrow}>{tr("eyebrow")}</Text>
 
           <Text style={styles.title} numberOfLines={2}>
             {title}
@@ -368,7 +379,7 @@ function AlbumHeader({
         <Ionicons name="add" size={18} color="#FFFFFF" />
 
         <Text style={styles.addButtonText}>
-          {adding ? "Adding…" : "Add photos"}
+          {adding ? tr("adding") : tr("addPhotos")}
         </Text>
       </TouchableOpacity>
     </View>
@@ -392,6 +403,8 @@ function PhotoViewerModal({
   onClose: () => void;
   onDelete: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("person");
   const listRef = React.useRef<FlatList<ContactAlbumPhoto> | null>(null);
   const pageWidth = SCREEN_WIDTH;
 
@@ -496,12 +509,12 @@ function PhotoViewerModal({
               )}
             />
           ) : (
-            <Text style={styles.viewerEmptyText}>Photo not available.</Text>
+            <Text style={styles.viewerEmptyText}>{tr("notAvailable")}</Text>
           )}
         </View>
 
         {photos.length > 1 ? (
-          <Text style={styles.viewerSwipeHint}>Swipe to see next photo</Text>
+          <Text style={styles.viewerSwipeHint}>{tr("swipe")}</Text>
         ) : null}
       </View>
     </Modal>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import ContactsScreen from "../screens/Contacts/ContactsScreen";
 import AddContactScreen from "../screens/Contacts/AddContactScreen";
@@ -78,6 +79,7 @@ ContactAlbumDetails: {
 const Stack = createNativeStackNavigator<ContactsStackParamList>();
 
 export default function ContactsStack() {
+  const { t } = useTranslation("nav");
   const { settings } = useAppearance();
   return (
     <Stack.Navigator
@@ -93,22 +95,22 @@ export default function ContactsStack() {
     }}
   >      
   <Stack.Screen name="ContactsList" component={ContactsScreen} options={{headerShown:false}} />
-      <Stack.Screen name="AddContact" component={AddContactScreen} options={{ title: "Add Contact" }} />
-      <Stack.Screen name="ImportContacts" component={ImportContactsScreen} options={{ title: "Import from phone" }} />
+      <Stack.Screen name="AddContact" component={AddContactScreen} options={{ title: t("titles.addPerson") }} />
+      <Stack.Screen name="ImportContacts" component={ImportContactsScreen} options={{ title: t("titles.importPhone") }} />
       <Stack.Screen name="AddEvent" component={AddEventScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="ContactDetail" component={ContactDetailScreen} options={{ title: "Contact" }} />
-      <Stack.Screen name="EditContact" component={EditContactScreen} options={{title:"Edit Contact"}}/>
-      <Stack.Screen name="EventDetails" component={EventDetails} options={{ title: "EventDetails" }} />
-      <Stack.Screen name="EditEvent" component={EditEventScreen} options={{ title: "Edit Event" }} />
-      <Stack.Screen name="AddReminder" component={AddSmartReminderScreen}  options={{ title: "Smart Reminder" }}/>
-      <Stack.Screen name="QuickNote" component={QuickNoteScreen} options={{ title: "Quick note" }} />
-      <Stack.Screen name="ContactAlbumDetails" component={AlbumDetailsScreen} options={{ title: "Photo album" }} />
-      <Stack.Screen name="LogInteraction" component={LogInteractionScreen} options={{ title: "Log Interaction" }} />
+      <Stack.Screen name="ContactDetail" component={ContactDetailScreen} options={{ title: t("titles.person") }} />
+      <Stack.Screen name="EditContact" component={EditContactScreen} options={{title: t("titles.editPerson")}}/>
+      <Stack.Screen name="EventDetails" component={EventDetails} options={{ title: t("titles.eventDetails") }} />
+      <Stack.Screen name="EditEvent" component={EditEventScreen} options={{ title: t("titles.editEvent") }} />
+      <Stack.Screen name="AddReminder" component={AddSmartReminderScreen}  options={{ title: t("titles.smartReminder") }}/>
+      <Stack.Screen name="QuickNote" component={QuickNoteScreen} options={{ title: t("titles.quickNote") }} />
+      <Stack.Screen name="ContactAlbumDetails" component={AlbumDetailsScreen} options={{ title: t("titles.album") }} />
+      <Stack.Screen name="LogInteraction" component={LogInteractionScreen} options={{ title: t("titles.logTalk") }} />
 
 <Stack.Screen
   name="InteractionsHistory"
   component={InteractionsHistoryScreen}
-  options={{ title: "Interactions" }}
+  options={{ title: t("titles.talks") }}
 />
 
     </Stack.Navigator>

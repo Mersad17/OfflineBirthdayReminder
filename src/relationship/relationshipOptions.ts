@@ -1,6 +1,13 @@
 // src/relationships/relationshipOptions.ts
 import { Ionicons } from "@expo/vector-icons";
 
+import i18n from "../i18n";
+
+/** A relationship name ("Wife", "Friend"…) in the user's language. */
+function relationshipLabel(type: string): string {
+  return String(i18n.t(`person:lifeCircle.types.${type}`));
+}
+
 export type ContactRelationshipGroup =
   | "partner"
   | "children"
@@ -33,190 +40,294 @@ export const RELATIONSHIP_GROUP_ORDER: ContactRelationshipGroup[] = [
 
 export const RELATIONSHIP_GROUP_LABELS: Record<ContactRelationshipGroup, string> =
   {
-    partner: "Partner",
-    children: "Children",
-    parents: "Parents",
-    siblings: "Siblings",
-    extended_family: "Extended family",
-    social: "Social",
-    work: "Work",
-    other: "Other",
+    get partner() {
+      return String(i18n.t("person:lifeCircle.groups.partner"));
+    },
+    get children() {
+      return String(i18n.t("person:lifeCircle.groups.children"));
+    },
+    get parents() {
+      return String(i18n.t("person:lifeCircle.groups.parents"));
+    },
+    get siblings() {
+      return String(i18n.t("person:lifeCircle.groups.siblings"));
+    },
+    get extended_family() {
+      return String(i18n.t("person:lifeCircle.groups.extended_family"));
+    },
+    get social() {
+      return String(i18n.t("person:lifeCircle.groups.social"));
+    },
+    get work() {
+      return String(i18n.t("person:lifeCircle.groups.work"));
+    },
+    get other() {
+      return String(i18n.t("person:lifeCircle.groups.other"));
+    },
   };
 
 export const RELATIONSHIP_OPTIONS: RelationshipOption[] = [
   {
     type: "wife",
-    label: "Wife",
+    get label() {
+      return relationshipLabel("wife");
+    },
     reverseType: "partner",
-    reverseLabel: "Partner",
+    get reverseLabel() {
+      return relationshipLabel("partner");
+    },
     group: "partner",
     icon: "heart-outline",
   },
   {
     type: "husband",
-    label: "Husband",
+    get label() {
+      return relationshipLabel("husband");
+    },
     reverseType: "partner",
-    reverseLabel: "Partner",
+    get reverseLabel() {
+      return relationshipLabel("partner");
+    },
     group: "partner",
     icon: "heart-outline",
   },
   {
     type: "partner",
-    label: "Partner",
+    get label() {
+      return relationshipLabel("partner");
+    },
     reverseType: "partner",
-    reverseLabel: "Partner",
+    get reverseLabel() {
+      return relationshipLabel("partner");
+    },
     group: "partner",
     icon: "heart-outline",
   },
   {
     type: "girlfriend",
-    label: "Girlfriend",
+    get label() {
+      return relationshipLabel("girlfriend");
+    },
     reverseType: "partner",
-    reverseLabel: "Partner",
+    get reverseLabel() {
+      return relationshipLabel("partner");
+    },
     group: "partner",
     icon: "heart-outline",
   },
   {
     type: "boyfriend",
-    label: "Boyfriend",
+    get label() {
+      return relationshipLabel("boyfriend");
+    },
     reverseType: "partner",
-    reverseLabel: "Partner",
+    get reverseLabel() {
+      return relationshipLabel("partner");
+    },
     group: "partner",
     icon: "heart-outline",
   },
   {
     type: "daughter",
-    label: "Daughter",
+    get label() {
+      return relationshipLabel("daughter");
+    },
     reverseType: "parent",
-    reverseLabel: "Parent",
+    get reverseLabel() {
+      return relationshipLabel("parent");
+    },
     group: "children",
     icon: "flower-outline",
   },
   {
     type: "son",
-    label: "Son",
+    get label() {
+      return relationshipLabel("son");
+    },
     reverseType: "parent",
-    reverseLabel: "Parent",
+    get reverseLabel() {
+      return relationshipLabel("parent");
+    },
     group: "children",
     icon: "happy-outline",
   },
   {
     type: "child",
-    label: "Child",
+    get label() {
+      return relationshipLabel("child");
+    },
     reverseType: "parent",
-    reverseLabel: "Parent",
+    get reverseLabel() {
+      return relationshipLabel("parent");
+    },
     group: "children",
     icon: "happy-outline",
   },
   {
     type: "mother",
-    label: "Mother",
+    get label() {
+      return relationshipLabel("mother");
+    },
     reverseType: "child",
-    reverseLabel: "Child",
+    get reverseLabel() {
+      return relationshipLabel("child");
+    },
     group: "parents",
     icon: "home-outline",
   },
   {
     type: "father",
-    label: "Father",
+    get label() {
+      return relationshipLabel("father");
+    },
     reverseType: "child",
-    reverseLabel: "Child",
+    get reverseLabel() {
+      return relationshipLabel("child");
+    },
     group: "parents",
     icon: "home-outline",
   },
   {
     type: "parent",
-    label: "Parent",
+    get label() {
+      return relationshipLabel("parent");
+    },
     reverseType: "child",
-    reverseLabel: "Child",
+    get reverseLabel() {
+      return relationshipLabel("child");
+    },
     group: "parents",
     icon: "home-outline",
   },
   {
     type: "sister",
-    label: "Sister",
+    get label() {
+      return relationshipLabel("sister");
+    },
     reverseType: "sibling",
-    reverseLabel: "Sibling",
+    get reverseLabel() {
+      return relationshipLabel("sibling");
+    },
     group: "siblings",
     icon: "people-outline",
   },
   {
     type: "brother",
-    label: "Brother",
+    get label() {
+      return relationshipLabel("brother");
+    },
     reverseType: "sibling",
-    reverseLabel: "Sibling",
+    get reverseLabel() {
+      return relationshipLabel("sibling");
+    },
     group: "siblings",
     icon: "people-outline",
   },
   {
     type: "sibling",
-    label: "Sibling",
+    get label() {
+      return relationshipLabel("sibling");
+    },
     reverseType: "sibling",
-    reverseLabel: "Sibling",
+    get reverseLabel() {
+      return relationshipLabel("sibling");
+    },
     group: "siblings",
     icon: "people-outline",
   },
   {
     type: "grandmother",
-    label: "Grandmother",
+    get label() {
+      return relationshipLabel("grandmother");
+    },
     reverseType: "grandchild",
-    reverseLabel: "Grandchild",
+    get reverseLabel() {
+      return relationshipLabel("grandchild");
+    },
     group: "extended_family",
     icon: "leaf-outline",
   },
   {
     type: "grandfather",
-    label: "Grandfather",
+    get label() {
+      return relationshipLabel("grandfather");
+    },
     reverseType: "grandchild",
-    reverseLabel: "Grandchild",
+    get reverseLabel() {
+      return relationshipLabel("grandchild");
+    },
     group: "extended_family",
     icon: "leaf-outline",
   },
   {
     type: "cousin",
-    label: "Cousin",
+    get label() {
+      return relationshipLabel("cousin");
+    },
     reverseType: "cousin",
-    reverseLabel: "Cousin",
+    get reverseLabel() {
+      return relationshipLabel("cousin");
+    },
     group: "extended_family",
     icon: "git-network-outline",
   },
   {
     type: "friend",
-    label: "Friend",
+    get label() {
+      return relationshipLabel("friend");
+    },
     reverseType: "friend",
-    reverseLabel: "Friend",
+    get reverseLabel() {
+      return relationshipLabel("friend");
+    },
     group: "social",
     icon: "sparkles-outline",
   },
   {
     type: "best_friend",
-    label: "Best friend",
+    get label() {
+      return relationshipLabel("best_friend");
+    },
     reverseType: "best_friend",
-    reverseLabel: "Best friend",
+    get reverseLabel() {
+      return relationshipLabel("best_friend");
+    },
     group: "social",
     icon: "star-outline",
   },
   {
     type: "roommate",
-    label: "Roommate",
+    get label() {
+      return relationshipLabel("roommate");
+    },
     reverseType: "roommate",
-    reverseLabel: "Roommate",
+    get reverseLabel() {
+      return relationshipLabel("roommate");
+    },
     group: "social",
     icon: "bed-outline",
   },
   {
     type: "colleague",
-    label: "Colleague",
+    get label() {
+      return relationshipLabel("colleague");
+    },
     reverseType: "colleague",
-    reverseLabel: "Colleague",
+    get reverseLabel() {
+      return relationshipLabel("colleague");
+    },
     group: "work",
     icon: "briefcase-outline",
   },
   {
     type: "client",
-    label: "Client",
+    get label() {
+      return relationshipLabel("client");
+    },
     reverseType: "professional_contact",
-    reverseLabel: "Professional contact",
+    get reverseLabel() {
+      return relationshipLabel("professional_contact");
+    },
     group: "work",
     icon: "briefcase-outline",
   },
@@ -228,7 +339,9 @@ export function getRelationshipOption(type: string) {
       type,
       label: humanizeRelationship(type),
       reverseType: "related",
-      reverseLabel: "Related",
+      get reverseLabel() {
+        return relationshipLabel("related");
+      },
       group: "other" as ContactRelationshipGroup,
       icon: "link-outline" as keyof typeof Ionicons.glyphMap,
     }

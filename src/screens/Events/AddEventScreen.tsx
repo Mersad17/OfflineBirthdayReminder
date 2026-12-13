@@ -1,4 +1,6 @@
 // src/screens/Events/AddEventScreen.tsx
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -70,12 +72,12 @@ type AddEventColors = {
 };
 
 const EVENT_TYPE_OPTIONS: EventTypeOption[] = [
-  { label: "Birthday", icon: "🎂", value: 1 },
-  { label: "Anniversary", icon: "💍", value: 2 },
-  { label: "Important date", icon: "⭐", value: 3 },
-  { label: "Meeting", icon: "🤝", value: 4 },
-  { label: "Holiday", icon: "🏝", value: 5 },
-  { label: "Other", icon: "✨", value: 6 },
+  { get label() { return i18n.t("shared:eventTypes.1"); }, icon: "🎂", value: 1 },
+  { get label() { return i18n.t("shared:eventTypes.2"); }, icon: "💍", value: 2 },
+  { get label() { return i18n.t("shared:eventTypes.3"); }, icon: "⭐", value: 3 },
+  { get label() { return i18n.t("shared:eventTypes.4"); }, icon: "🤝", value: 4 },
+  { get label() { return i18n.t("shared:eventTypes.5"); }, icon: "🏝", value: 5 },
+  { get label() { return i18n.t("shared:eventTypes.6"); }, icon: "✨", value: 6 },
 ];
 
 const REMINDER_OPTIONS: {
@@ -86,31 +88,54 @@ const REMINDER_OPTIONS: {
 }[] = [
   {
     value: "none",
-    label: "None",
-    subtitle: "No reminder",
+    get label() {
+      return tr("reminderPresets.none");
+    },
+    get subtitle() {
+      return tr("reminderPresets.noneSub");
+    },
     icon: "notifications-off-outline",
   },
   {
     value: "at_time",
-    label: "At time",
-    subtitle: "When it starts",
+    get label() {
+      return tr("reminderPresets.atTime");
+    },
+    get subtitle() {
+      return tr("reminderPresets.atTimeSub");
+    },
     icon: "time-outline",
   },
   {
     value: "one_hour_before",
-    label: "1 hour before",
-    subtitle: "Prepare before",
+    get label() {
+      return tr("reminderPresets.hourBefore");
+    },
+    get subtitle() {
+      return tr("reminderPresets.hourBeforeSub");
+    },
     icon: "alarm-outline",
   },
   {
     value: "one_day_before",
-    label: "1 day before",
-    subtitle: "Good for birthdays",
+    get label() {
+      return tr("reminderPresets.dayBefore");
+    },
+    get subtitle() {
+      return tr("reminderPresets.dayBeforeSub");
+    },
     icon: "calendar-outline",
   },
 ];
 
+/** Translate a key from the "events" namespace. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`events:${key}`, options));
+}
+
 export default function AddEventScreen({ navigation, route }: Props) {
+  // Re-render when the language changes.
+  useTranslation("events");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeAddEventColors(settings), [settings]);
 
@@ -134,7 +159,7 @@ export default function AddEventScreen({ navigation, route }: Props) {
     initialContactName || ""
   );
 
-  const contactName = selectedContactName || "Choose contact";
+  const contactName = selectedContactName || tr("chooseContact");
 
   const [title, setTitle] = useState(initialTitle);
   const [type, setType] = useState<EventTypeValue>(initialType);
@@ -379,19 +404,19 @@ export default function AddEventScreen({ navigation, route }: Props) {
 
   async function onSubmit() {
     if (!selectedContactId) {
-      Alert.alert("No contact", "Choose a person for this event.");
+      Alert.alert(tr("noContact"), tr("noContactText"));
       return;
     }
 
     const cleanTitle = title.trim();
 
     if (!cleanTitle) {
-      Alert.alert("Title required", "Please add a title.");
+      Alert.alert(tr("titleRequired"), tr("titleRequiredText"));
       return;
     }
 
     if (!dateString) {
-      Alert.alert("Date required", "Please pick a date for this event.");
+      Alert.alert(tr("dateRequired"), tr("dateRequiredText"));
       return;
     }
 
@@ -402,8 +427,8 @@ export default function AddEventScreen({ navigation, route }: Props) {
       endDateString < dateString
     ) {
       Alert.alert(
-        "Invalid end date",
-        "End date cannot be earlier than start date."
+        tr("badEndDate"),
+        tr("badEndDateText")
       );
       return;
     }
@@ -416,7 +441,7 @@ export default function AddEventScreen({ navigation, route }: Props) {
       endTimeString &&
       endTimeString <= startTimeString
     ) {
-      Alert.alert("Invalid end time", "End time must be after start time.");
+      Alert.alert(tr("badEndTime"), tr("badEndTimeText"));
       return;
     }
 
@@ -460,9 +485,9 @@ export default function AddEventScreen({ navigation, route }: Props) {
       const detail = error?.response?.data?.detail || error?.message;
 
       if (detail) {
-        Alert.alert("Cannot add event", detail);
+        Alert.alert(tr("cannotAdd"), detail);
       } else {
-        Alert.alert("Error", "Failed to create event.");
+        Alert.alert(i18n.t("common:common.error"), tr("createFailed"));
       }
     } finally {
       setSaving(false);
@@ -501,7 +526,7 @@ export default function AddEventScreen({ navigation, route }: Props) {
             >
               <SectionTitle
                 icon="person-outline"
-                title="Contact"
+                title={tr("person")}
                 colors={colors}
               />
 
@@ -526,22 +551,22 @@ export default function AddEventScreen({ navigation, route }: Props) {
 
               <SectionTitle
                 icon="sparkles-outline"
-                title="Basic info"
+                title={tr("basicInfo")}
                 colors={colors}
               />
 
-              <FieldGroup label="Event title" required colors={colors}>
+              <FieldGroup label={tr("eventTitle")} required colors={colors}>
                 <ThemedInput
                   value={title}
                   onChangeText={setTitle}
-                  placeholder="Birthday party, coffee, first date..."
+                  placeholder={tr("titlePh")}
                   autoCapitalize="sentences"
                   returnKeyType="done"
                   colors={colors}
                 />
               </FieldGroup>
 
-              <FieldGroup label="Type" colors={colors}>
+              <FieldGroup label={tr("type")} colors={colors}>
                 <View style={styles.typeRow}>
                   {EVENT_TYPE_OPTIONS.map((option) => {
                     const active = type === option.value;
@@ -584,19 +609,19 @@ export default function AddEventScreen({ navigation, route }: Props) {
 
               <SectionTitle
                 icon="calendar-outline"
-                title="When"
+                title={tr("when")}
                 colors={colors}
               />
 
               <FieldGroup
-                label={hasEndDate ? "Start date" : "Date"}
+                label={hasEndDate ? tr("startDate") : tr("date")}
                 required
                 colors={colors}
               >
                 <PickerField
                   icon="calendar-outline"
                   value={dateString ? formatDateEU(dateString) : ""}
-                  placeholder="Pick a date"
+                  placeholder={tr("pickDate")}
                   colors={colors}
                   onPress={() => {
                     setShowStartTimePicker(false);
@@ -619,14 +644,14 @@ export default function AddEventScreen({ navigation, route }: Props) {
               </FieldGroup>
 
               <FieldGroup
-                label={hasEndDate ? "Start time" : "Time"}
-                hint="Optional"
+                label={hasEndDate ? tr("startTime") : tr("time")}
+                hint={tr("optional")}
                 colors={colors}
               >
                 <PickerField
                   icon="time-outline"
                   value={startTimeString}
-                  placeholder="No specific time"
+                  placeholder={tr("noTime")}
                   colors={colors}
                   onPress={() => {
                     setShowDatePicker(false);
@@ -648,10 +673,10 @@ export default function AddEventScreen({ navigation, route }: Props) {
                 ) : null}
               </FieldGroup>
 
-              <FieldGroup label="Repeat" colors={colors}>
+              <FieldGroup label={tr("repeat")} colors={colors}>
                 <View style={styles.repeatRow}>
                   <RepeatChip
-                    label="Every year"
+                    label={tr("everyYear")}
                     icon="repeat-outline"
                     selected={isRecurring}
                     colors={colors}
@@ -659,7 +684,7 @@ export default function AddEventScreen({ navigation, route }: Props) {
                   />
 
                   <RepeatChip
-                    label="One-time"
+                    label={tr("oneTime")}
                     icon="ellipse-outline"
                     selected={!isRecurring}
                     colors={colors}
@@ -707,7 +732,7 @@ export default function AddEventScreen({ navigation, route }: Props) {
                         { color: colors.title },
                       ]}
                     >
-                      This event has an end date
+                      {tr("hasEnd")}
                     </Text>
 
                     <Text
@@ -716,7 +741,7 @@ export default function AddEventScreen({ navigation, route }: Props) {
                         { color: colors.text },
                       ]}
                     >
-                      Useful for trips, holidays, or multi-day moments.
+                      {tr("hasEndText")}
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -724,11 +749,11 @@ export default function AddEventScreen({ navigation, route }: Props) {
 
               {!isRecurring && hasEndDate ? (
                 <View style={styles.endDateBox}>
-                  <FieldGroup label="End date" colors={colors}>
+                  <FieldGroup label={tr("endDate")} colors={colors}>
                     <PickerField
                       icon="calendar-outline"
                       value={endDateString ? formatDateEU(endDateString) : ""}
-                      placeholder="No end date"
+                      placeholder={tr("noEndDate")}
                       colors={colors}
                       onPress={() => {
                         setShowDatePicker(false);
@@ -752,11 +777,11 @@ export default function AddEventScreen({ navigation, route }: Props) {
                     ) : null}
                   </FieldGroup>
 
-                  <FieldGroup label="End time" hint="Optional" colors={colors}>
+                  <FieldGroup label={tr("endTime")} hint={tr("optional")} colors={colors}>
                     <PickerField
                       icon="time-outline"
                       value={endTimeString}
-                      placeholder="No end time"
+                      placeholder={tr("noEndTime")}
                       colors={colors}
                       onPress={() => {
                         setShowDatePicker(false);
@@ -786,7 +811,7 @@ export default function AddEventScreen({ navigation, route }: Props) {
 
               <SectionTitle
                 icon="notifications-outline"
-                title="Reminder"
+                title={tr("reminder")}
                 colors={colors}
               />
 
@@ -825,7 +850,7 @@ export default function AddEventScreen({ navigation, route }: Props) {
                 <Text
                   style={[styles.secondaryButtonText, { color: colors.text }]}
                 >
-                  Cancel
+                  {i18n.t("common:common.cancel")}
                 </Text>
               </TouchableOpacity>
 
@@ -848,7 +873,7 @@ export default function AddEventScreen({ navigation, route }: Props) {
                       { color: colors.buttonText },
                     ]}
                   >
-                    Save event
+                    {tr("save")}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -858,7 +883,7 @@ export default function AddEventScreen({ navigation, route }: Props) {
          <SuccessSheet
         visible={successVisible}
         colors={colors}
-        title="Event created"
+        title={tr("created")}
         eventTitle={createdEventTitle}
         reminderLabel={getReminderLabel(reminderPreset)}
         notificationScheduled={notificationScheduled}
@@ -985,11 +1010,11 @@ function BeforeMeetInfoCard({
 
       <View style={styles.beforeMeetTextWrap}>
         <Text style={[styles.beforeMeetTitle, { color: colors.title }]}>
-          Before Meet will appear
+          {tr("beforeMeetWill")}
         </Text>
 
         <Text style={[styles.beforeMeetText, { color: colors.text }]}>
-          The calendar can show a prep card before meeting {contactName}.
+          {tr("beforeMeetText", { name: contactName })}
         </Text>
       </View>
     </View>
@@ -1078,10 +1103,10 @@ function SuccessSheet({
               numberOfLines={2}
             >
               {notificationScheduled === false
-                ? `Reminder: ${reminderLabel} · saved in app only`
+                ? tr("reminderInApp", { label: reminderLabel })
                 : notificationScheduled === true
-                ? `Reminder: ${reminderLabel} · phone alert scheduled`
-                : `Reminder: ${reminderLabel}`}
+                ? tr("reminderPhone", { label: reminderLabel })
+                : tr("reminderLabel", { label: reminderLabel })}
             </Text>
           </View>
 
@@ -1105,7 +1130,7 @@ function SuccessSheet({
                 style={[styles.successPreviewText, { color: colors.title }]}
                 numberOfLines={2}
               >
-                Before Meet: enabled
+                {tr("beforeMeetOn")}
               </Text>
             </View>
           ) : null}
@@ -1123,7 +1148,7 @@ function SuccessSheet({
               activeOpacity={0.85}
             >
               <Text style={[styles.successSecondaryText, { color: colors.text }]}>
-                Add another
+                {tr("addAnother")}
               </Text>
             </TouchableOpacity>
 
@@ -1138,7 +1163,7 @@ function SuccessSheet({
               <Text
                 style={[styles.successPrimaryText, { color: colors.buttonText }]}
               >
-                Done
+                {tr("done")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -1208,7 +1233,7 @@ function ContactSelector({
 
         <View style={styles.contactTextWrap}>
           <Text style={[styles.contactPillLabel, { color: colors.text }]}>
-            For
+            {tr("for")}
           </Text>
 
           <Text
@@ -1227,7 +1252,7 @@ function ContactSelector({
             ]}
           >
             <Text style={[styles.changeContactText, { color: colors.primary }]}>
-              {showPicker ? "Close" : selectedContactId ? "Change" : "Choose"}
+              {showPicker ? tr("close") : selectedContactId ? tr("change") : tr("choose")}
             </Text>
           </View>
         ) : null}
@@ -1248,7 +1273,7 @@ function ContactSelector({
               <Text
                 style={[styles.contactPickerLoadingText, { color: colors.text }]}
               >
-                Loading people…
+                {tr("loadingPeople")}
               </Text>
             </View>
           ) : contacts.length === 0 ? (
@@ -1264,19 +1289,19 @@ function ContactSelector({
               <Text
                 style={[styles.contactPickerEmptyTitle, { color: colors.title }]}
               >
-                No people found
+                {tr("noPeople")}
               </Text>
 
               <Text
                 style={[styles.contactPickerEmptyText, { color: colors.text }]}
               >
-                Try another search or create a person first.
+                {tr("noPeopleText")}
               </Text>
             </View>
           ) : (
             contacts.map((contact) => {
               const selected = selectedContactId === contact.id;
-              const name = fullName(contact) || "Unnamed";
+              const name = fullName(contact) || tr("unnamed");
 
               return (
                 <TouchableOpacity
@@ -1332,7 +1357,7 @@ function ContactSelector({
                         contact.group_detail?.name ||
                         contact.phone ||
                         contact.email ||
-                        "Person"}
+                        tr("person")}
                     </Text>
                   </View>
 
@@ -1383,7 +1408,7 @@ function SearchBox({
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        placeholder="Search by name, phone, email, group..."
+        placeholder={tr("searchPeople")}
         placeholderTextColor={colors.muted}
         style={[styles.contactSearchInput, { color: colors.title }]}
         autoCapitalize="none"
@@ -1432,7 +1457,7 @@ function CompactHeader({
         <View style={styles.headerPill}>
           <Text style={styles.headerPillEmoji}>{selectedType.icon}</Text>
 
-          <Text style={styles.headerPillText}>New moment</Text>
+          <Text style={styles.headerPillText}>{tr("newPill")}</Text>
         </View>
       </View>
 
@@ -1442,14 +1467,14 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>NEW MOMENT</Text>
+          <Text style={styles.headerEyebrow}>{tr("newEyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            Add event
+            {tr("addTitle")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={1}>
-            For {contactName}
+            {tr("forName", { name: contactName })}
           </Text>
         </View>
       </View>
@@ -1504,7 +1529,7 @@ function FieldGroup({
 
         {required ? (
           <Text style={[styles.requiredTag, { color: colors.primary }]}>
-            Required
+            {tr("required")}
           </Text>
         ) : hint ? (
           <Text style={[styles.optionalTag, { color: colors.muted }]}>
@@ -1724,14 +1749,14 @@ function buildDateTime(dateString: string, timeString: string) {
 function getReminderLabel(preset: ReminderPreset) {
   switch (preset) {
     case "at_time":
-      return "At event time";
+      return tr("reminderPresets.atEventTime");
     case "one_hour_before":
-      return "1 hour before";
+      return tr("reminderPresets.hourBefore");
     case "one_day_before":
-      return "1 day before";
+      return tr("reminderPresets.dayBefore");
     case "none":
     default:
-      return "None";
+      return tr("reminderPresets.none");
   }
 }
 

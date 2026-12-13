@@ -1,4 +1,6 @@
 // src/screens/Settings/BackupScreen.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -33,7 +35,7 @@ import {
   saveBackupToDevice,
   shareBackupFile,
 } from "../../backup/backupFiles";
-import { BackupProgress } from "../../backup/progress";
+import { BackupProgress, backupDetailText, backupText } from "../../backup/progress";
 import {
   BackupExportScope,
   BackupImportPlan,
@@ -81,91 +83,70 @@ const SETTINGS_ONLY_INCLUDE: BackupIncludeOptions = {
 
 const DATA_TYPE_ROWS: Array<{
   key: keyof BackupIncludeOptions;
-  title: string;
-  text: string;
   icon: keyof typeof Ionicons.glyphMap;
 }> = [
   {
     key: "contacts",
-    title: "People profiles",
-    text: "Names, birthdays, phone, email, descriptions, groups.",
     icon: "people-outline",
   },
   {
     key: "groups",
-    title: "Groups",
-    text: "Family, friends, work, and custom groups.",
     icon: "albums-outline",
   },
   {
     key: "tags",
-    title: "Tags",
-    text: "Tags and contact-tag links.",
     icon: "pricetags-outline",
   },
   {
     key: "memories",
-    title: "Memories & notes",
-    text: "Important notes, ask-next-time notes, pinned memories.",
     icon: "sparkles-outline",
   },
   {
     key: "events",
-    title: "Events & birthdays",
-    text: "Birthdays, meetings, important dates, check-ins.",
     icon: "calendar-outline",
   },
   {
     key: "reminders",
-    title: "Reminders",
-    text: "Local reminder data. Notifications are rescheduled after import.",
     icon: "notifications-outline",
   },
   {
     key: "interactions",
-    title: "Interactions",
-    text: "Calls, messages, meetings, and relationship history.",
     icon: "chatbubble-ellipses-outline",
   },
   {
     key: "customInfo",
-    title: "Custom sections",
-    text: "Custom fields like kids, work details, gift ideas.",
     icon: "construct-outline",
   },
   {
     key: "contactPhotos",
-    title: "Profile photos",
-    text: "Local contact profile photos.",
     icon: "image-outline",
   },
   {
     key: "albums",
-    title: "Albums",
-    text: "Contact albums and album structure.",
     icon: "images-outline",
   },
   {
     key: "albumPhotos",
-    title: "Album photos",
-    text: "Local photos stored inside contact albums.",
     icon: "camera-outline",
   },
   {
     key: "relationships",
-    title: "Life Circle relationships",
-    text: "Connections between selected people.",
     icon: "git-network-outline",
   },
   {
     key: "appSettings",
-    title: "App settings",
-    text: "Local preferences and app configuration.",
     icon: "settings-outline",
   },
 ];
 
+/** Translate a key from settings → backup. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`settings:backup.${key}`, options));
+}
+
 export default function BackupScreen({ navigation }: Props) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeBackupColors(settings), [settings]);
 
@@ -238,7 +219,12 @@ export default function BackupScreen({ navigation }: Props) {
     setLogs([]);
   }
 
-  function handleProgress(next: BackupProgress) {
+  function handleProgress(raw: BackupProgress) {
+    const next: BackupProgress = {
+      ...raw,
+      message: backupText(raw.message),
+      detail: backupDetailText(raw.detail),
+    };
     setProgress(next);
 
     setLogs((prev) => {
@@ -338,18 +324,18 @@ export default function BackupScreen({ navigation }: Props) {
 
   async function onExport() {
     if (exportScope === "selected_contacts" && selectedExportContactIds.length === 0) {
-      Alert.alert("Selected backup", "Choose at least one person to export.");
+      Alert.alert(tr("selected"), tr("pickOneExport"));
       return;
     }
 
     if (passwordProtected) {
       if (exportPassword.length < 8) {
-        Alert.alert("Backup password", "Please use at least 8 characters.");
+        Alert.alert(tr("password"), tr("pwShort"));
         return;
       }
 
       if (exportPassword !== confirmPassword) {
-        Alert.alert("Backup password", "Passwords do not match.");
+        Alert.alert(tr("password"), tr("pwMismatch"));
         return;
       }
 
@@ -358,15 +344,15 @@ export default function BackupScreen({ navigation }: Props) {
     }
 
     Alert.alert(
-      "Export without password?",
-      "This backup may contain names, birthdays, notes, reminders, memories, photos, and relationship history. Anyone with this file can read it.",
+      tr("noPwQ"),
+      tr("noPwText"),
       [
         {
-          text: "Cancel",
+          text: tr("cancel"),
           style: "cancel",
         },
         {
-          text: "Export without password",
+          text: tr("noPwBtn"),
           style: "destructive",
           onPress: () => {
             void runExport();
@@ -399,14 +385,14 @@ export default function BackupScreen({ navigation }: Props) {
       setLastBackup(result);
 
       Alert.alert(
-        "Backup ready",
+        tr("readyTitle"),
         Platform.OS === "android"
-          ? "The backup was created. You can now save it to a folder on your phone or share it."
-          : "The backup was created. Use Share / Save to Files to save it outside the app."
+          ? tr("readyAndroid")
+          : tr("readyIos")
       );
     } catch (error: any) {
       console.log("Export backup error", error);
-      Alert.alert("Export backup", error?.message || "Failed to export backup.");
+      Alert.alert(tr("export"), backupText(error?.message) || tr("exportFailed"));
     } finally {
       setBusy(false);
     }
@@ -414,7 +400,7 @@ export default function BackupScreen({ navigation }: Props) {
 
   async function onShareLastBackup() {
     if (!lastBackup) {
-      Alert.alert("Backup", "Create a backup first.");
+      Alert.alert(tr("title"), tr("createFirst"));
       return;
     }
 
@@ -423,7 +409,7 @@ export default function BackupScreen({ navigation }: Props) {
 
       handleProgress({
         percent: 10,
-        message: "Opening share / save sheet...",
+        message: tr("opening"),
         detail: lastBackup.filename,
       });
 
@@ -431,11 +417,11 @@ export default function BackupScreen({ navigation }: Props) {
 
       handleProgress({
         percent: 100,
-        message: "Share sheet opened.",
+        message: tr("shareOpened"),
       });
     } catch (error: any) {
       console.log("Share backup error", error);
-      Alert.alert("Share backup", error?.message || "Could not share backup.");
+      Alert.alert(tr("shareTitle"), backupText(error?.message) || tr("shareFailed"));
     } finally {
       setBusy(false);
     }
@@ -443,7 +429,7 @@ export default function BackupScreen({ navigation }: Props) {
 
   async function onSaveBackupToPhone() {
     if (!lastBackup) {
-      Alert.alert("Backup", "Create a backup first.");
+      Alert.alert(tr("title"), tr("createFirst"));
       return;
     }
 
@@ -460,16 +446,16 @@ export default function BackupScreen({ navigation }: Props) {
       );
 
       Alert.alert(
-        "Backup saved",
+        tr("savedTitle"),
         result.uri
-          ? `Backup saved successfully.\n\n${result.uri}`
-          : "Backup saved successfully."
+          ? `${tr("savedText")}\n\n${result.uri}`
+          : tr("savedPlain")
       );
     } catch (error: any) {
       console.log("Save backup error", error);
       Alert.alert(
-        "Save backup",
-        error?.message || "Could not save backup to phone."
+        tr("saveTitle"),
+        backupText(error?.message) || tr("saveFailed")
       );
     } finally {
       setBusy(false);
@@ -500,13 +486,13 @@ export default function BackupScreen({ navigation }: Props) {
         includeFromBackupDataTypes(result.picked.preview.manifest.includedDataTypes)
       );
 
-      Alert.alert("Backup preview ready", "Review the backup before importing.");
+      Alert.alert(tr("previewReady"), tr("previewReadyText"));
     } catch (error: any) {
       console.log("Pick backup preview error", error);
       Alert.alert(
-        "Backup preview",
-        error?.message ||
-          "Could not open this backup. If it is encrypted, check the password."
+        tr("preview"),
+        backupText(error?.message) ||
+          tr("previewFailed")
       );
     } finally {
       setBusy(false);
@@ -515,12 +501,12 @@ export default function BackupScreen({ navigation }: Props) {
 
   async function onBuildImportPlan() {
     if (!pickedBackup) {
-      Alert.alert("Import backup", "Choose a backup file first.");
+      Alert.alert(tr("import"), tr("chooseFirst"));
       return;
     }
 
     if (selectedImportContactIds.length === 0 && importInclude.contacts) {
-      Alert.alert("Import backup", "Choose at least one person to import.");
+      Alert.alert(tr("import"), tr("pickOneImport"));
       return;
     }
 
@@ -548,8 +534,8 @@ export default function BackupScreen({ navigation }: Props) {
     } catch (error: any) {
       console.log("Build import plan error", error);
       Alert.alert(
-        "Analyze import",
-        error?.message || "Could not analyze this backup."
+        tr("analyze"),
+        backupText(error?.message) || tr("analyzeFailed")
       );
     } finally {
       setBusy(false);
@@ -558,30 +544,30 @@ export default function BackupScreen({ navigation }: Props) {
 
   async function onImportPickedBackup() {
     if (!pickedBackup) {
-      Alert.alert("Import backup", "Choose a backup file first.");
+      Alert.alert(tr("import"), tr("chooseFirst"));
       return;
     }
 
     if (selectedImportContactIds.length === 0 && importInclude.contacts) {
-      Alert.alert("Import backup", "Choose at least one person to import.");
+      Alert.alert(tr("import"), tr("pickOneImport"));
       return;
     }
 
     if (importStrategy === "replace_all" || importStrategy === "replace_selected") {
       Alert.alert(
         importStrategy === "replace_all"
-          ? "Replace all local data?"
-          : "Replace selected people?",
+          ? tr("replaceAllQ")
+          : tr("replaceSelQ"),
         importStrategy === "replace_all"
-          ? "This will delete your current local data and replace it with the backup. Create a separate backup first."
-          : "This will delete matching selected local people and replace them with the backup version.",
+          ? tr("replaceAllText")
+          : tr("replaceSelText"),
         [
           {
-            text: "Cancel",
+            text: tr("cancel"),
             style: "cancel",
           },
           {
-            text: "Continue",
+            text: tr("continue"),
             style: "destructive",
             onPress: () => {
               void runImportPickedBackup();
@@ -634,30 +620,30 @@ export default function BackupScreen({ navigation }: Props) {
       const rescheduled = result.rescheduled;
 
       Alert.alert(
-        "Import complete",
+        tr("done"),
         [
-          `Contacts: ${imported.contacts}`,
-          `Events: ${imported.contactEvents}`,
-          `Reminders: ${imported.reminders}`,
-          `Memories: ${imported.contactMemories}`,
-          `Interactions: ${imported.interactions}`,
-          `Custom sections: ${imported.customInfoSections}`,
-          `Albums: ${imported.contactAlbums}`,
-          `Relationships: ${imported.contactRelationships}`,
-          `Photos restored: ${restoredPhotos.restored}`,
-          `Photo restore failed: ${restoredPhotos.failed}`,
+          tr("summary.people", { count: imported.contacts }),
+          tr("summary.events", { count: imported.contactEvents }),
+          tr("summary.reminders", { count: imported.reminders }),
+          tr("summary.memories", { count: imported.contactMemories }),
+          tr("summary.talks", { count: imported.interactions }),
+          tr("summary.custom", { count: imported.customInfoSections }),
+          tr("summary.albums", { count: imported.contactAlbums }),
+          tr("summary.relationships", { count: imported.contactRelationships }),
+          tr("summary.photos", { count: restoredPhotos.restored }),
+          tr("summary.photosFailed", { count: restoredPhotos.failed }),
           "",
-          `Conflicts: ${conflicts.total}`,
-          `Merged: ${conflicts.merged}`,
-          `Updated: ${conflicts.updated}`,
-          `Duplicated: ${conflicts.duplicated}`,
-          `Kept local: ${conflicts.keptLocal}`,
+          tr("summary.conflicts", { count: conflicts.total }),
+          tr("summary.merged", { count: conflicts.merged }),
+          tr("summary.updated", { count: conflicts.updated }),
+          tr("summary.duplicated", { count: conflicts.duplicated }),
+          tr("summary.keptLocal", { count: conflicts.keptLocal }),
           "",
           rescheduled.notificationsEnabled
-            ? `Notifications scheduled: ${rescheduled.scheduled}`
-            : "Notifications are disabled. Imported reminders were saved but not scheduled.",
-          `Skipped reminders: ${rescheduled.skipped}`,
-          `Failed reminders: ${rescheduled.failed}`,
+            ? tr("summary.scheduled", { count: rescheduled.scheduled })
+            : tr("summary.notifOff"),
+          tr("summary.skipped", { count: rescheduled.skipped }),
+          tr("summary.failed", { count: rescheduled.failed }),
         ].join("\n")
       );
 
@@ -667,9 +653,9 @@ export default function BackupScreen({ navigation }: Props) {
       console.log("Import backup error", error);
 
       Alert.alert(
-        "Import backup",
-        error?.message ||
-          "Failed to import backup. If this is encrypted, check the password."
+        tr("import"),
+        backupText(error?.message) ||
+          tr("importFailed")
       );
     } finally {
       setBusy(false);
@@ -703,19 +689,19 @@ export default function BackupScreen({ navigation }: Props) {
             >
               <SectionTitle
                 icon="download-outline"
-                title="Export backup"
+                title={tr("export")}
                 colors={colors}
               />
 
               <Text style={[styles.sectionText, { color: colors.text }]}>
-                Create a full backup or choose specific people and data types.
+                {tr("exportText")}
               </Text>
 
               <ChoiceGrid>
                 <ChoiceCard
                   icon="archive-outline"
-                  title="Full"
-                  text="Everything in the app."
+                  title={tr("full")}
+                  text={tr("fullText")}
                   selected={exportScope === "full"}
                   colors={colors}
                   onPress={() => chooseExportScope("full")}
@@ -723,8 +709,8 @@ export default function BackupScreen({ navigation }: Props) {
 
                 <ChoiceCard
                   icon="people-outline"
-                  title="Selected people"
-                  text="Export only specific contacts."
+                  title={tr("some")}
+                  text={tr("someText")}
                   selected={exportScope === "selected_contacts"}
                   colors={colors}
                   onPress={() => chooseExportScope("selected_contacts")}
@@ -732,8 +718,8 @@ export default function BackupScreen({ navigation }: Props) {
 
                 <ChoiceCard
                   icon="settings-outline"
-                  title="Settings"
-                  text="Only app preferences."
+                  title={tr("settingsOnly")}
+                  text={tr("settingsText")}
                   selected={exportScope === "settings_only"}
                   colors={colors}
                   onPress={() => chooseExportScope("settings_only")}
@@ -742,7 +728,7 @@ export default function BackupScreen({ navigation }: Props) {
 
               {exportScope === "selected_contacts" ? (
                 <ContactPickerCard
-                  title="People to export"
+                  title={tr("peopleExport")}
                   contacts={localContacts}
                   selectedIds={selectedExportContactIds}
                   loading={contactsLoading}
@@ -754,8 +740,8 @@ export default function BackupScreen({ navigation }: Props) {
               ) : null}
 
               <ToggleOpenRow
-                title="Data included"
-                text={`${countEnabledInclude(exportInclude)} categories selected`}
+                title={tr("dataIncluded")}
+                text={tr("categories", { count: countEnabledInclude(exportInclude) })}
                 open={showExportDataTypes}
                 colors={colors}
                 onPress={() => setShowExportDataTypes((value) => !value)}
@@ -787,7 +773,7 @@ export default function BackupScreen({ navigation }: Props) {
                   <ThemedInput
                     value={exportPassword}
                     onChangeText={setExportPassword}
-                    placeholder="Backup password"
+                    placeholder={tr("password")}
                     secureTextEntry
                     colors={colors}
                   />
@@ -795,25 +781,25 @@ export default function BackupScreen({ navigation }: Props) {
                   <ThemedInput
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
-                    placeholder="Confirm password"
+                    placeholder={tr("confirmPw")}
                     secureTextEntry
                     colors={colors}
                   />
 
                   <WarningBox
                     colors={colors}
-                    text="If you forget this password, the backup cannot be recovered."
+                    text={tr("forget")}
                   />
                 </View>
               ) : (
                 <WarningBox
                   colors={colors}
-                  text="Warning: a plain JSON backup can be read by anyone who gets the file."
+                  text={tr("plainWarn")}
                 />
               )}
 
               <PrimaryButton
-                title="Create backup"
+                title={tr("create")}
                 icon="download-outline"
                 onPress={onExport}
                 disabled={busy}
@@ -843,13 +829,12 @@ export default function BackupScreen({ navigation }: Props) {
             >
               <SectionTitle
                 icon="cloud-upload-outline"
-                title="Import backup"
+                title={tr("import")}
                 colors={colors}
               />
 
               <Text style={[styles.sectionText, { color: colors.text }]}>
-                First preview the backup. Then choose what to import and how to
-                handle conflicts.
+                {tr("importText")}
               </Text>
 
               <ThemedInput
@@ -859,13 +844,13 @@ export default function BackupScreen({ navigation }: Props) {
                   setPickedBackup(null);
                   setImportPlan(null);
                 }}
-                placeholder="Backup password if needed"
+                placeholder={tr("pwIfNeeded")}
                 secureTextEntry
                 colors={colors}
               />
 
               <PrimaryButton
-                title="Choose backup file"
+                title={tr("choose")}
                 icon="folder-open-outline"
                 onPress={onPickBackupForPreview}
                 disabled={busy}
@@ -881,7 +866,7 @@ export default function BackupScreen({ navigation }: Props) {
 
                   {backupContacts.length > 0 ? (
                     <ContactPickerCard
-                      title="People to import"
+                      title={tr("peopleImport")}
                       contacts={backupContacts as any}
                       selectedIds={selectedImportContactIds}
                       loading={false}
@@ -893,8 +878,8 @@ export default function BackupScreen({ navigation }: Props) {
                   ) : null}
 
                   <ToggleOpenRow
-                    title="Data to import"
-                    text={`${countEnabledInclude(importInclude)} categories selected`}
+                    title={tr("dataImport")}
+                    text={tr("categories", { count: countEnabledInclude(importInclude) })}
                     open={showImportDataTypes}
                     colors={colors}
                     onPress={() => setShowImportDataTypes((value) => !value)}
@@ -919,7 +904,7 @@ export default function BackupScreen({ navigation }: Props) {
 
                   <SmallActionRow>
                     <SmallButton
-                      title="Analyze conflicts"
+                      title={tr("analyzeBtn")}
                       icon="search-outline"
                       onPress={onBuildImportPlan}
                       disabled={busy}
@@ -928,7 +913,7 @@ export default function BackupScreen({ navigation }: Props) {
                     />
 
                     <SmallButton
-                      title="Import"
+                      title={tr("importBtn")}
                       icon="cloud-upload-outline"
                       onPress={onImportPickedBackup}
                       disabled={busy}
@@ -971,6 +956,8 @@ function CompactHeader({
   colors: BackupColors;
   onBack: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -992,7 +979,7 @@ function CompactHeader({
 
         <View style={styles.headerPill}>
           <Ionicons name="shield-checkmark-outline" size={14} color="#FFFFFF" />
-          <Text style={styles.headerPillText}>Private</Text>
+          <Text style={styles.headerPillText}>{tr("pill")}</Text>
         </View>
       </View>
 
@@ -1002,14 +989,14 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>BACKUP & RESTORE</Text>
+          <Text style={styles.headerEyebrow}>{tr("eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            Backup
+            {tr("title")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={2}>
-            Export selected people, preview backups, and restore safely.
+            {tr("headerText")}
           </Text>
         </View>
       </View>
@@ -1100,6 +1087,8 @@ function ContactPickerCard({
   onSelectAll: () => void;
   onClear: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const selectedSet = new Set(selectedIds.map(String));
 
   return (
@@ -1126,13 +1115,13 @@ function ContactPickerCard({
         <View style={styles.pickerActions}>
           <TouchableOpacity onPress={onSelectAll} disabled={loading}>
             <Text style={[styles.pickerActionText, { color: colors.primary }]}>
-              All
+              {tr("all")}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity onPress={onClear} disabled={loading}>
             <Text style={[styles.pickerActionText, { color: colors.danger }]}>
-              Clear
+              {tr("clear")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -1142,12 +1131,12 @@ function ContactPickerCard({
         <View style={styles.inlineLoader}>
           <ActivityIndicator color={colors.primary} />
           <Text style={[styles.inlineLoaderText, { color: colors.text }]}>
-            Loading people...
+            {tr("loadingPeople")}
           </Text>
         </View>
       ) : contacts.length === 0 ? (
         <Text style={[styles.emptyText, { color: colors.text }]}>
-          No people found.
+          {tr("noPeople")}
         </Text>
       ) : (
         <View style={styles.contactList}>
@@ -1264,6 +1253,8 @@ function DataTypeChecklist({
   colors: BackupColors;
   onToggle: (key: keyof BackupIncludeOptions) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const disabledSet = new Set(disabledKeys);
 
   return (
@@ -1308,11 +1299,11 @@ function DataTypeChecklist({
 
             <View style={styles.dataTypeTextWrap}>
               <Text style={[styles.dataTypeTitle, { color: colors.title }]}>
-                {row.title}
+                {tr(`types.${row.key}.title`)}
               </Text>
 
               <Text style={[styles.dataTypeText, { color: colors.text }]}>
-                {row.text}
+                {tr(`types.${row.key}.text`)}
               </Text>
             </View>
 
@@ -1339,6 +1330,8 @@ function ProtectionBox({
   colors: BackupColors;
   onChange: (value: boolean) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <View
       style={[
@@ -1368,11 +1361,11 @@ function ProtectionBox({
 
       <View style={styles.protectionTextWrap}>
         <Text style={[styles.protectionTitle, { color: colors.title }]}>
-          Password protect backup
+          {tr("protect")}
         </Text>
 
         <Text style={[styles.protectionText, { color: colors.text }]}>
-          Recommended for private local-first data.
+          {tr("protectText")}
         </Text>
       </View>
 
@@ -1398,6 +1391,8 @@ function BackupPreviewCard({
   pickedBackup: PickedBackupForPreview;
   colors: BackupColors;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const counts = pickedBackup.preview.manifest.counts;
 
   return (
@@ -1422,7 +1417,7 @@ function BackupPreviewCard({
 
         <View style={styles.readyTextWrap}>
           <Text style={[styles.readyTitle, { color: colors.success }]}>
-            Backup preview
+            {tr("preview")}
           </Text>
 
           <Text style={[styles.readyText, { color: colors.text }]} numberOfLines={2}>
@@ -1430,19 +1425,19 @@ function BackupPreviewCard({
           </Text>
 
           <Text style={[styles.readyText, { color: colors.text }]}>
-            {pickedBackup.encrypted ? "Encrypted" : "Plain JSON"} ·{" "}
+            {pickedBackup.encrypted ? tr("encrypted") : tr("plain")} ·{" "}
             {(pickedBackup.sizeBytes / 1024).toFixed(1)} KB
           </Text>
         </View>
       </View>
 
       <View style={styles.previewCountsGrid}>
-        <CountPill label="People" value={counts.contacts} colors={colors} />
-        <CountPill label="Events" value={counts.contactEvents} colors={colors} />
-        <CountPill label="Reminders" value={counts.reminders} colors={colors} />
-        <CountPill label="Memories" value={counts.contactMemories} colors={colors} />
-        <CountPill label="Albums" value={counts.contactAlbums} colors={colors} />
-        <CountPill label="Photos" value={counts.contactPhotos + counts.albumPhotos} colors={colors} />
+        <CountPill label={tr("c.people")} value={counts.contacts} colors={colors} />
+        <CountPill label={tr("c.events")} value={counts.contactEvents} colors={colors} />
+        <CountPill label={tr("c.reminders")} value={counts.reminders} colors={colors} />
+        <CountPill label={tr("c.memories")} value={counts.contactMemories} colors={colors} />
+        <CountPill label={tr("c.albums")} value={counts.contactAlbums} colors={colors} />
+        <CountPill label={tr("c.photos")} value={counts.contactPhotos + counts.albumPhotos} colors={colors} />
       </View>
     </View>
   );
@@ -1477,13 +1472,15 @@ function ImportStrategyCard({
   colors: BackupColors;
   onChange: (strategy: BackupImportStrategy) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <View style={styles.strategyList}>
       <ImportStrategyOption
         value="safe_merge"
         current={strategy}
-        title="Safe merge"
-        text="Recommended. Adds missing data and avoids deleting anything."
+        title={tr("m.merge")}
+        text={tr("m.mergeText")}
         colors={colors}
         onChange={onChange}
       />
@@ -1491,8 +1488,8 @@ function ImportStrategyCard({
       <ImportStrategyOption
         value="update_existing"
         current={strategy}
-        title="Update existing"
-        text="Updates matching people with backup values."
+        title={tr("m.update")}
+        text={tr("m.updateText")}
         colors={colors}
         onChange={onChange}
       />
@@ -1500,8 +1497,8 @@ function ImportStrategyCard({
       <ImportStrategyOption
         value="duplicate_conflicts"
         current={strategy}
-        title="Duplicate conflicts"
-        text="Creates a new copy when a matching person exists."
+        title={tr("m.dup")}
+        text={tr("m.dupText")}
         colors={colors}
         onChange={onChange}
       />
@@ -1509,8 +1506,8 @@ function ImportStrategyCard({
       <ImportStrategyOption
         value="replace_selected"
         current={strategy}
-        title="Replace selected"
-        text="Deletes matching selected people and restores backup version."
+        title={tr("m.replaceSel")}
+        text={tr("m.replaceSelText")}
         danger
         colors={colors}
         onChange={onChange}
@@ -1519,8 +1516,8 @@ function ImportStrategyCard({
       <ImportStrategyOption
         value="replace_all"
         current={strategy}
-        title="Replace everything"
-        text="Dangerous. Deletes all local data and restores the backup."
+        title={tr("m.replaceAll")}
+        text={tr("m.replaceAllText")}
         danger
         colors={colors}
         onChange={onChange}
@@ -1589,6 +1586,8 @@ function ConflictSummaryCard({
   plan: BackupImportPlan;
   colors: BackupColors;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const conflicts = plan.conflicts;
   const matched = conflicts.filter((item) => item.matchType !== "none").length;
   const newPeople = conflicts.filter((item) => item.matchType === "none").length;
@@ -1609,18 +1608,18 @@ function ConflictSummaryCard({
       ]}
     >
       <Text style={[styles.conflictTitle, { color: colors.title }]}>
-        Import analysis
+        {tr("analysis")}
       </Text>
 
       <Text style={[styles.conflictText, { color: colors.text }]}>
-        {matched} existing people matched · {newPeople} new people
+        {tr("matched", { matched, count: newPeople })}
       </Text>
 
       <View style={styles.conflictGrid}>
-        <CountPill label="Merge" value={byDecision.merge_missing ?? 0} colors={colors} />
-        <CountPill label="Update" value={byDecision.update_from_backup ?? 0} colors={colors} />
-        <CountPill label="Duplicate" value={byDecision.duplicate ?? 0} colors={colors} />
-        <CountPill label="New" value={byDecision.create_new ?? 0} colors={colors} />
+        <CountPill label={tr("d.merge")} value={byDecision.merge_missing ?? 0} colors={colors} />
+        <CountPill label={tr("d.update")} value={byDecision.update_from_backup ?? 0} colors={colors} />
+        <CountPill label={tr("d.dup")} value={byDecision.duplicate ?? 0} colors={colors} />
+        <CountPill label={tr("d.new")} value={byDecision.create_new ?? 0} colors={colors} />
       </View>
     </View>
   );
@@ -1639,6 +1638,8 @@ function BackupReadyCard({
   onSave: () => void;
   onShare: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <View
       style={[
@@ -1664,7 +1665,7 @@ function BackupReadyCard({
 
       <View style={styles.readyTextWrap}>
         <Text style={[styles.readyTitle, { color: colors.success }]}>
-          Backup ready
+          {tr("readyTitle")}
         </Text>
 
         <Text style={[styles.readyText, { color: colors.text }]} numberOfLines={2}>
@@ -1673,12 +1674,12 @@ function BackupReadyCard({
 
         <Text style={[styles.readyText, { color: colors.text }]}>
           Size: {(backup.sizeBytes / 1024).toFixed(1)} KB ·{" "}
-          {backup.passwordProtected ? "Protected" : "Not protected"}
+          {backup.passwordProtected ? tr("protected") : tr("notProtected")}
         </Text>
 
         <View style={styles.readyActions}>
           <SmallButton
-            title={Platform.OS === "android" ? "Save to phone" : "Save to Files"}
+            title={Platform.OS === "android" ? tr("saveToPhone") : tr("saveToFiles")}
             icon="save-outline"
             onPress={onSave}
             disabled={busy}
@@ -1687,7 +1688,7 @@ function BackupReadyCard({
           />
 
           <SmallButton
-            title="Share"
+            title={tr("share")}
             icon="share-outline"
             onPress={onShare}
             disabled={busy}
@@ -1717,6 +1718,8 @@ function ProgressCard({
   colors: BackupColors;
   onToggleLogs: (value: boolean) => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <View
       style={[
@@ -1743,7 +1746,7 @@ function ProgressCard({
 
         <View style={styles.progressTextWrap}>
           <Text style={[styles.progressTitle, { color: colors.title }]}>
-            {progress?.message ?? "Ready"}
+            {progress?.message ?? tr("ready")}
           </Text>
 
           {progress?.detail ? (
@@ -1776,11 +1779,11 @@ function ProgressCard({
       <View style={[styles.logsToggleRow, { borderTopColor: colors.border }]}>
         <View style={styles.logsToggleTextWrap}>
           <Text style={[styles.logsToggleTitle, { color: colors.title }]}>
-            Technical logs
+            {tr("logs")}
           </Text>
 
           <Text style={[styles.logsToggleSubtitle, { color: colors.text }]}>
-            Useful when debugging backup or import problems.
+            {tr("logsText")}
           </Text>
         </View>
 
@@ -2018,7 +2021,7 @@ function getContactName(contact: any) {
   const firstName = contact.firstName ?? contact.first_name ?? "";
   const lastName = contact.lastName ?? contact.last_name ?? "";
 
-  return `${firstName} ${lastName}`.trim() || "Unnamed person";
+  return `${firstName} ${lastName}`.trim() || i18n.t("common:common.unnamed");
 }
 
 function getContactMeta(contact: any) {
@@ -2026,11 +2029,11 @@ function getContactMeta(contact: any) {
   const email = contact.email;
   const phone = contact.phone;
 
-  if (birthday) return `Birthday: ${birthday}`;
+  if (birthday) return tr("birthdayMeta", { date: birthday });
   if (email) return email;
   if (phone) return phone;
 
-  return "No extra info";
+  return tr("noInfo");
 }
 
 function getBackupContacts(pickedBackup: PickedBackupForPreview | null) {

@@ -1,4 +1,6 @@
 // src/screens/Settings/ManageGroupsTagsScreen.tsx
+import i18n from "../../i18n";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -65,9 +67,16 @@ type ManageColors = {
   shadow: string;
 };
 
+/** Translate a key from settings → groupsTags. */
+function tr(key: string, options?: Record<string, unknown>): string {
+  return String(i18n.t(`settings:groupsTags.${key}`, options));
+}
+
 export default function ManageGroupsTagsScreen({
   navigation,
 }: Props) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   const { settings } = useAppearance();
   const colors = useMemo(() => makeManageColors(settings), [settings]);
 
@@ -115,7 +124,7 @@ export default function ManageGroupsTagsScreen({
       setTags(tagData);
     } catch (error) {
       console.log("Could not load groups and tags:", error);
-      Alert.alert("Groups & Tags", "Could not load groups and tags.");
+      Alert.alert(tr("title"), tr("loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -167,7 +176,7 @@ export default function ManageGroupsTagsScreen({
     const cleanName = groupName.trim();
 
     if (!cleanName) {
-      Alert.alert("Name required", "Please enter a group name.");
+      Alert.alert(tr("nameRequired"), tr("groupNameText"));
       return;
     }
 
@@ -215,8 +224,8 @@ export default function ManageGroupsTagsScreen({
     } catch (error: any) {
       console.log("Save group failed:", error);
       Alert.alert(
-        "Groups & Tags",
-        JSON.stringify(error?.response?.data || "Could not save group.")
+        tr("title"),
+        error?.message || tr("saveGroupFailed")
       );
     } finally {
       setSaving(false);
@@ -227,7 +236,7 @@ export default function ManageGroupsTagsScreen({
     const cleanName = tagName.trim();
 
     if (!cleanName) {
-      Alert.alert("Name required", "Please enter a tag name.");
+      Alert.alert(tr("nameRequired"), tr("tagNameText"));
       return;
     }
 
@@ -271,8 +280,8 @@ export default function ManageGroupsTagsScreen({
     } catch (error: any) {
       console.log("Save tag failed:", error);
       Alert.alert(
-        "Groups & Tags",
-        JSON.stringify(error?.response?.data || "Could not save tag.")
+        tr("title"),
+        error?.message || tr("saveTagFailed")
       );
     } finally {
       setSaving(false);
@@ -281,15 +290,15 @@ export default function ManageGroupsTagsScreen({
 
   function confirmDeleteGroup(group: ContactGroup) {
     Alert.alert(
-      "Delete group?",
-      `Delete "${group.name}"? Contacts will remain, but this group will be removed.`,
+      tr("deleteGroup"),
+      tr("deleteGroupText", { name: group.name }),
       [
         {
-          text: "Cancel",
+          text: tr("cancel"),
           style: "cancel",
         },
         {
-          text: "Delete",
+          text: tr("delete"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -299,7 +308,7 @@ export default function ManageGroupsTagsScreen({
               );
             } catch (error) {
               console.log("Delete group failed:", error);
-              Alert.alert("Groups & Tags", "Could not delete group.");
+              Alert.alert(tr("title"), tr("deleteGroupFailed"));
             }
           },
         },
@@ -309,15 +318,15 @@ export default function ManageGroupsTagsScreen({
 
   function confirmDeleteTag(tag: ContactTag) {
     Alert.alert(
-      "Delete tag?",
-      `Delete "#${tag.name}"? It will be removed from contacts that use it.`,
+      tr("deleteTag"),
+      tr("deleteTagText", { name: tag.name }),
       [
         {
-          text: "Cancel",
+          text: tr("cancel"),
           style: "cancel",
         },
         {
-          text: "Delete",
+          text: tr("delete"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -325,7 +334,7 @@ export default function ManageGroupsTagsScreen({
               setTags((prev) => prev.filter((item) => item.id !== tag.id));
             } catch (error) {
               console.log("Delete tag failed:", error);
-              Alert.alert("Groups & Tags", "Could not delete tag.");
+              Alert.alert(tr("title"), tr("deleteTagFailed"));
             }
           },
         },
@@ -360,7 +369,7 @@ export default function ManageGroupsTagsScreen({
             ]}
           >
             <SegmentButton
-              label="Groups"
+              label={tr("groups")}
               count={groups.length}
               selected={tab === "groups"}
               colors={colors}
@@ -368,7 +377,7 @@ export default function ManageGroupsTagsScreen({
             />
 
             <SegmentButton
-              label="Tags"
+              label={tr("tags")}
               count={tags.length}
               selected={tab === "tags"}
               colors={colors}
@@ -380,12 +389,12 @@ export default function ManageGroupsTagsScreen({
             <LoadingCard colors={colors} />
           ) : tab === "groups" ? (
             <ManageCard
-              title="Groups"
-              subtitle="Use groups for people categories like Friends, Family, Gym, Work, or Dating."
+              title={tr("groups")}
+              subtitle={tr("groupsText")}
               icon="people-outline"
-              addLabel="Add group"
-              emptyTitle="No groups yet"
-              emptySubtitle="Create your first group to organize people faster."
+              addLabel={tr("addGroup")}
+              emptyTitle={tr("noGroups")}
+              emptySubtitle={tr("noGroupsText")}
               colors={colors}
               onAdd={openCreateGroup}
               isEmpty={groups.length === 0}
@@ -402,12 +411,12 @@ export default function ManageGroupsTagsScreen({
             </ManageCard>
           ) : (
             <ManageCard
-              title="Tags"
-              subtitle="Use tags for small details like important, travel, creative, client, or gym."
+              title={tr("tags")}
+              subtitle={tr("tagsText")}
               icon="pricetags-outline"
-              addLabel="Add tag"
-              emptyTitle="No tags yet"
-              emptySubtitle="Create simple tags to make people easier to find."
+              addLabel={tr("addTag")}
+              emptyTitle={tr("noTags")}
+              emptySubtitle={tr("noTagsText")}
               colors={colors}
               onAdd={openCreateTag}
               isEmpty={tags.length === 0}
@@ -468,6 +477,8 @@ function CompactHeader({
   activeTab: Tab;
   onBack: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <LinearGradient
       colors={[colors.primary, colors.button] as [string, string]}
@@ -491,7 +502,7 @@ function CompactHeader({
           <Ionicons name="sparkles-outline" size={14} color="#FFFFFF" />
 
           <Text style={styles.headerPillText}>
-            {activeTab === "groups" ? "Groups" : "Tags"}
+            {activeTab === "groups" ? tr("groups") : tr("tags")}
           </Text>
         </View>
       </View>
@@ -502,10 +513,10 @@ function CompactHeader({
         </View>
 
         <View style={styles.headerTextWrap}>
-          <Text style={styles.headerEyebrow}>ORGANIZATION</Text>
+          <Text style={styles.headerEyebrow}>{tr("eyebrow")}</Text>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            Groups & Tags
+            {tr("title")}
           </Text>
 
           <Text style={styles.headerSubtitle} numberOfLines={2}>
@@ -574,6 +585,8 @@ function SegmentButton({
 }
 
 function LoadingCard({ colors }: { colors: ManageColors }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <View
       style={[
@@ -589,7 +602,7 @@ function LoadingCard({ colors }: { colors: ManageColors }) {
         <ActivityIndicator color={colors.primary} />
 
         <Text style={[styles.loadingText, { color: colors.text }]}>
-          Loading groups and tags…
+          {tr("loading")}
         </Text>
       </View>
     </View>
@@ -897,22 +910,22 @@ function GroupModal({
         >
           <ModalHeader
             eyebrow="GROUP"
-            title={editing ? "Edit group" : "Create group"}
+            title={editing ? tr("editGroup") : tr("createGroup")}
             icon="people-outline"
             colors={colors}
           />
 
-          <FieldLabel label="Name" colors={colors} />
+          <FieldLabel label={tr("name")} colors={colors} />
 
           <ThemedInput
             value={name}
             onChangeText={onChangeName}
-            placeholder="Group name, e.g. Gym"
+            placeholder={tr("groupPh")}
             autoCapitalize="words"
             colors={colors}
           />
 
-          <FieldLabel label="Icon" colors={colors} />
+          <FieldLabel label={tr("icon")} colors={colors} />
 
           <View style={styles.optionWrap}>
             {GROUP_ICONS.map((item) => {
@@ -943,7 +956,7 @@ function GroupModal({
             })}
           </View>
 
-          <FieldLabel label="Color" colors={colors} />
+          <FieldLabel label={tr("color")} colors={colors} />
 
           <ColorPicker
             selectedColor={color}
@@ -1009,22 +1022,22 @@ function TagModal({
         >
           <ModalHeader
             eyebrow="TAG"
-            title={editing ? "Edit tag" : "Create tag"}
+            title={editing ? tr("editTag") : tr("createTag")}
             icon="pricetag-outline"
             colors={colors}
           />
 
-          <FieldLabel label="Name" colors={colors} />
+          <FieldLabel label={tr("name")} colors={colors} />
 
           <ThemedInput
             value={name}
             onChangeText={onChangeName}
-            placeholder="Tag name, e.g. important"
+            placeholder={tr("tagPh")}
             autoCapitalize="none"
             colors={colors}
           />
 
-          <FieldLabel label="Color" colors={colors} />
+          <FieldLabel label={tr("color")} colors={colors} />
 
           <ColorPicker
             selectedColor={color}
@@ -1184,6 +1197,8 @@ function ModalActions({
   onClose: () => void;
   onSave: () => void;
 }) {
+  // Re-render when the language changes.
+  useTranslation("settings");
   return (
     <View style={styles.modalActions}>
       <TouchableOpacity
@@ -1199,7 +1214,7 @@ function ModalActions({
         activeOpacity={0.85}
       >
         <Text style={[styles.modalCancelText, { color: colors.text }]}>
-          Cancel
+          {tr("cancel")}
         </Text>
       </TouchableOpacity>
 
@@ -1216,7 +1231,7 @@ function ModalActions({
         {saving ? (
           <ActivityIndicator color="#FFFFFF" />
         ) : (
-          <Text style={styles.modalSaveText}>Save</Text>
+          <Text style={styles.modalSaveText}>{tr("save")}</Text>
         )}
       </TouchableOpacity>
     </View>
