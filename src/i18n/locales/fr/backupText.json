@@ -88,5 +88,6 @@
   "This backup is encrypted. Enter the backup password.": "Cette sauvegarde a un mot de passe. Saisis-le d’abord.",
   "Validated backup file.": "Sauvegarde vérifiée.",
   "Writing backup file...": "Enregistrement de la sauvegarde…",
-  "Writing backup to selected folder...": "Enregistrement dans le dossier…"
+  "Writing backup to selected folder...": "Enregistrement dans le dossier…",
+  "This backup file is too large to open.": "Ce fichier de sauvegarde est trop volumineux pour être ouvert."
 }

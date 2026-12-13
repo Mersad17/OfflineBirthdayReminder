@@ -88,5 +88,6 @@
   "This backup is encrypted. Enter the backup password.": "Kjo kopje ka fjalëkalim. Shkruaje fillimisht.",
   "Validated backup file.": "Kopja u kontrollua.",
   "Writing backup file...": "Duke ruajtur kopjen…",
-  "Writing backup to selected folder...": "Duke ruajtur në dosje…"
+  "Writing backup to selected folder...": "Duke ruajtur në dosje…",
+  "This backup file is too large to open.": "Ky skedar rezervë është shumë i madh për t’u hapur."
 }

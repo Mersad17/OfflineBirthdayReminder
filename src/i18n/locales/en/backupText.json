@@ -88,5 +88,6 @@
   "This backup is encrypted. Enter the backup password.": "This backup has a password. Enter it first.",
   "Validated backup file.": "Backup checked.",
   "Writing backup file...": "Saving the backup…",
-  "Writing backup to selected folder...": "Saving to the folder…"
+  "Writing backup to selected folder...": "Saving to the folder…",
+  "This backup file is too large to open.": "This backup file is too large to open."
 }
