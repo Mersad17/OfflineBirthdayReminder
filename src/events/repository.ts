@@ -28,6 +28,7 @@ import {
 } from "./types";
 import { createId } from "../lib/id";
 import { daysBetweenYMD, nextOccurrenceYMD, previousOccurrenceYMD } from "./occurrence";
+import { yearsAt } from "../home/engagement";
 import { cancelLocalReminder } from "../notifications/localReminder";
 import { updateReminder } from "../reminders/repository";
 
@@ -252,6 +253,9 @@ function mapHomeEventToApi(
     type: row.event.type as EventTypeValue,
     next_occurrence: occurrence,
     days_until: daysBetweenToday(occurrence),
+    years: row.event.isRecurring
+      ? yearsAt(row.event.type, row.event.startDate, occurrence)
+      : null,
   };
 }
 

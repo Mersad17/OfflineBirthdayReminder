@@ -43,5 +43,29 @@
     "old_other": "Your last backup was {{count}} days ago. Save a new one to keep your latest changes safe.",
     "now": "Back up now",
     "later": "Later"
+  },
+  "weekly": {
+    "title": "This week",
+    "reachedTitle": "Weekly goal reached",
+    "progress": "{{count}} of {{goal}} people this week",
+    "streak_one": "🔥 1 week in a row. Nice start!",
+    "streak_other": "🔥 {{count}} weeks in a row",
+    "streakAtRisk_one": "Talk to someone this week to keep your 1-week streak",
+    "streakAtRisk_other": "Talk to someone this week to keep your {{count}}-week streak",
+    "streakStart": "Talk to someone this week to start a streak",
+    "goalToast": "Weekly goal reached! 🎉"
+  },
+  "onThisDay": {
+    "title": "On this day",
+    "talked_one": "1 year ago you talked to {{name}}",
+    "talked_other": "{{count}} years ago you talked to {{name}}",
+    "wrote_one": "1 year ago you wrote about {{name}}",
+    "wrote_other": "{{count}} years ago you wrote about {{name}}"
+  },
+  "years": {
+    "turns_one": "turns 1",
+    "turns_other": "turns {{count}}",
+    "anniversary_one": "1 year",
+    "anniversary_other": "{{count}} years"
   }
 }

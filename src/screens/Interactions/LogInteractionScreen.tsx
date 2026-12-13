@@ -23,6 +23,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { Screen } from "../../components/Screen";
+import { celebrate } from "../../components/ui";
 import { useAppearance } from "../../appearance/AppearanceContext";
 import {
   createInteraction,
@@ -224,6 +225,7 @@ export default function LogInteractionScreen({ route, navigation }: Props) {
           contact_id: contactId,
           ...payload,
         });
+        celebrate();
       }
 
       navigation.goBack();

@@ -43,5 +43,29 @@
     "old_other": "Kopja e fundit u bë {{count}} ditë më parë. Bëj një të re për të ruajtur ndryshimet e fundit.",
     "now": "Bëj kopjen",
     "later": "Më vonë"
+  },
+  "weekly": {
+    "title": "Këtë javë",
+    "reachedTitle": "Qëllimi i javës u arrit",
+    "progress": "{{count}} nga {{goal}} njerëz këtë javë",
+    "streak_one": "🔥 1 javë rresht. Fillim i mirë!",
+    "streak_other": "🔥 {{count}} javë rresht",
+    "streakAtRisk_one": "Fol me dikë këtë javë që të mbash serinë prej 1 jave",
+    "streakAtRisk_other": "Fol me dikë këtë javë që të mbash serinë prej {{count}} javësh",
+    "streakStart": "Fol me dikë këtë javë që të nisësh një seri",
+    "goalToast": "Qëllimi i javës u arrit! 🎉"
+  },
+  "onThisDay": {
+    "title": "Në këtë ditë",
+    "talked_one": "1 vit më parë fole me {{name}}",
+    "talked_other": "{{count}} vjet më parë fole me {{name}}",
+    "wrote_one": "1 vit më parë shkrove për {{name}}",
+    "wrote_other": "{{count}} vjet më parë shkrove për {{name}}"
+  },
+  "years": {
+    "turns_one": "mbush 1 vit",
+    "turns_other": "mbush {{count}} vjeç",
+    "anniversary_one": "1 vit",
+    "anniversary_other": "{{count}} vjet"
   }
 }

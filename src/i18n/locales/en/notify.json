@@ -85,5 +85,13 @@
     "cantOpen": "Couldn’t open",
     "cantOpenPhone": "This phone can’t open the phone app.",
     "cantOpenMessages": "This phone can’t open the messages app."
+  },
+  "weekly": {
+    "title": "Your week ahead",
+    "dates": "🎂 Coming up: {{names}}",
+    "datesMore_one": "🎂 Coming up: {{names}} and 1 more",
+    "datesMore_other": "🎂 Coming up: {{names}} and {{count}} more",
+    "reachOut_one": "💬 1 person is waiting to hear from you",
+    "reachOut_other": "💬 {{count}} people are waiting to hear from you"
   }
 }

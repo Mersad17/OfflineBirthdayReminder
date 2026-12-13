@@ -1,12 +1,15 @@
 // src/screens/Home/HomeScreen.tsx
 // Home answers one question: who should I reach out to?
+// - This week   — weekly goal and streak (home/engagement.ts)
 // 1. Reach out  — people you haven't talked to in a while
 // 2. Today      — birthdays and dates happening today
-// 3. Coming up  — dates in the next 30 days
+// - On this day — talks and notes from this day in earlier years
+// 3. Coming up  — dates in the next 30 days, with ages and milestones
 import i18n from "../../i18n";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -19,7 +22,14 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 
 import { Screen } from "../../components/Screen";
-import { haptics, showToast } from "../../components/ui";
+import {
+  celebrate,
+  FadeIn,
+  haptics,
+  PressableScale,
+  showToast,
+  useReducedMotion,
+} from "../../components/ui";
 import { useAppearance } from "../../appearance/AppearanceContext";
 import { useAccess } from "../../access/AccessContext";
 import { getPlanLabel, getRemainingContacts } from "../../access/plans";
@@ -29,6 +39,12 @@ import { fetchHomeSummary } from "../../events/repository";
 import { createInteraction } from "../../interactions/repository";
 import { InteractionType } from "../../interactions/types";
 import { fetchReachOutList, ReachOutItem } from "../../home/reachOut";
+import { isMilestone, WeeklyProgress } from "../../home/engagement";
+import {
+  fetchOnThisDay,
+  fetchWeeklyProgress,
+  OnThisDayItem,
+} from "../../home/engagementRepository";
 import {
   BackupStatus,
   daysSinceBackup,
@@ -48,6 +64,7 @@ type DateItem = {
   type: EventTypeValue;
   dateLabel: string;
   daysUntil: number;
+  years: number | null;
 };
 
 type HomeColors = ReturnType<typeof makeHomeColors>;
@@ -69,6 +86,8 @@ export default function HomeScreen({ navigation }: Props) {
   const [todayItems, setTodayItems] = useState<DateItem[]>([]);
   const [upcoming, setUpcoming] = useState<DateItem[]>([]);
   const [totalContacts, setTotalContacts] = useState(0);
+  const [progress, setProgress] = useState<WeeklyProgress | null>(null);
+  const [onThisDay, setOnThisDay] = useState<OnThisDayItem[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -84,9 +103,12 @@ export default function HomeScreen({ navigation }: Props) {
     loadingRef.current = true;
 
     try {
-      const [summary, reachOutList] = await Promise.all([
+      // The extras must never keep Home from loading
+      const [summary, reachOutList, weekly, memories] = await Promise.all([
         fetchHomeSummary(),
         fetchReachOutList(),
+        fetchWeeklyProgress().catch(() => null),
+        fetchOnThisDay().catch(() => [] as OnThisDayItem[]),
       ]);
 
       const toItem = (dto: HomeEventDTO) => mapDateItem(dto, t);
@@ -103,6 +125,8 @@ export default function HomeScreen({ navigation }: Props) {
           .sort((a, b) => a.daysUntil - b.daysUntil)
       );
       setTotalContacts(summary.meta?.total_contacts ?? 0);
+      setProgress(weekly);
+      setOnThisDay(memories);
 
       lastLoadedAtRef.current = Date.now();
     } catch (error) {
@@ -119,6 +143,9 @@ export default function HomeScreen({ navigation }: Props) {
 
       if (!last || Date.now() - last > STALE_AFTER_MS) {
         void loadHome();
+      } else {
+        // Cheap: keeps the weekly card right after a talk logged elsewhere
+        fetchWeeklyProgress().then(setProgress).catch(() => {});
       }
     }, [loadHome])
   );
@@ -153,8 +180,22 @@ export default function HomeScreen({ navigation }: Props) {
         type: InteractionType.OTHER,
       });
 
-      haptics.success();
-      showToast(t("reachOut.saved", { name: firstName(item.name) }));
+      celebrate();
+
+      const before = progress;
+      const after = await fetchWeeklyProgress().catch(() => null);
+      if (after) setProgress(after);
+
+      const goalJustReached =
+        !!before && !!after &&
+        before.peopleThisWeek < before.goal &&
+        after.peopleThisWeek >= after.goal;
+
+      showToast(
+        goalJustReached
+          ? t("weekly.goalToast")
+          : t("reachOut.saved", { name: firstName(item.name) })
+      );
 
       // Take them off the list right away, then refresh in the background.
       setReachOut((list) =>
@@ -213,27 +254,37 @@ export default function HomeScreen({ navigation }: Props) {
           }
         >
           {/* Header */}
-          <View style={styles.header}>
+          <FadeIn style={styles.header}>
             <Text style={[styles.hello, { color: colors.title }]}>
               {t("header.hello")}
             </Text>
             <Text style={[styles.headerSubtitle, { color: colors.text }]}>
               {formatToday()} · {t("header.subtitle")}
             </Text>
-          </View>
+          </FadeIn>
 
           {/* Backup reminder: all data lives only on this phone */}
           {showBackupReminder ? (
-            <BackupReminderCard
-              status={backupStatus}
-              colors={colors}
-              t={t}
-              onBackup={openBackup}
-              onLater={() => void snoozeBackupReminder()}
-            />
+            <FadeIn delay={40}>
+              <BackupReminderCard
+                status={backupStatus}
+                colors={colors}
+                t={t}
+                onBackup={openBackup}
+                onLater={() => void snoozeBackupReminder()}
+              />
+            </FadeIn>
+          ) : null}
+
+          {/* This week: goal and streak */}
+          {progress && totalContacts > 0 ? (
+            <FadeIn delay={80}>
+              <WeeklyCard progress={progress} colors={colors} t={t} />
+            </FadeIn>
           ) : null}
 
           {/* 1. Reach out */}
+          <FadeIn delay={120}>
           <Section title={t("reachOut.title")} count={reachOut.length} colors={colors}>
             {reachOut.length === 0 ? (
               <EmptyCard
@@ -270,9 +321,11 @@ export default function HomeScreen({ navigation }: Props) {
               </>
             )}
           </Section>
+          </FadeIn>
 
           {/* 2. Today (only when something is happening) */}
           {todayItems.length > 0 ? (
+            <FadeIn delay={160}>
             <Section title={t("today.title")} count={todayItems.length} colors={colors}>
               {todayItems.map((item) => (
                 <DateRow
@@ -284,9 +337,28 @@ export default function HomeScreen({ navigation }: Props) {
                 />
               ))}
             </Section>
+            </FadeIn>
+          ) : null}
+
+          {/* On this day (only when there is something to remember) */}
+          {onThisDay.length > 0 ? (
+            <FadeIn delay={200}>
+              <Section title={t("onThisDay.title")} count={0} colors={colors}>
+                {onThisDay.map((item) => (
+                  <OnThisDayRow
+                    key={item.key}
+                    item={item}
+                    colors={colors}
+                    t={t}
+                    onPress={() => openContact(item.contactId, item.name)}
+                  />
+                ))}
+              </Section>
+            </FadeIn>
           ) : null}
 
           {/* 3. Coming up */}
+          <FadeIn delay={240}>
           <Section title={t("upcoming.title")} count={upcoming.length} colors={colors}>
             {upcoming.length === 0 ? (
               <EmptyCard
@@ -321,6 +393,7 @@ export default function HomeScreen({ navigation }: Props) {
               </>
             )}
           </Section>
+          </FadeIn>
 
           {showPlanCard ? (
             <PlanCard
@@ -382,11 +455,10 @@ function ReachOutRow({
   onTalked: () => void;
 }) {
   return (
-    <TouchableOpacity
+    <PressableScale
       style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}
       onPress={onOpen}
-      activeOpacity={0.85}
-      accessibilityRole="button"
+      scaleTo={0.98}
       accessibilityLabel={item.name}
     >
       <Avatar name={item.name} colors={colors} />
@@ -400,13 +472,12 @@ function ReachOutRow({
         </Text>
       </View>
 
-      <TouchableOpacity
+      <PressableScale
         style={[styles.talkedButton, { backgroundColor: colors.button }]}
         onPress={onTalked}
         disabled={saving}
-        activeOpacity={0.85}
+        scaleTo={0.92}
         hitSlop={8}
-        accessibilityRole="button"
         accessibilityLabel={`${t("reachOut.talked")}: ${item.name}`}
       >
         {saving ? (
@@ -419,8 +490,8 @@ function ReachOutRow({
             </Text>
           </>
         )}
-      </TouchableOpacity>
-    </TouchableOpacity>
+      </PressableScale>
+    </PressableScale>
   );
 }
 
@@ -438,13 +509,21 @@ function DateRow({
   const meta = EVENT_TYPE_META[item.type] ?? { icon: "✨", label: String(i18n.t("shared:eventTypes.fallback")) };
   const isToday = item.daysUntil === 0;
   const accent = isToday ? colors.warning : colors.primary;
+  const milestone = isMilestone(item.type, item.years);
+  const yearsText = yearsLabel(item, t);
 
   return (
-    <TouchableOpacity
-      style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}
+    <PressableScale
+      style={[
+        styles.row,
+        {
+          backgroundColor: colors.card,
+          borderColor: milestone ? withOpacity(colors.warning, "88") : colors.border,
+        },
+      ]}
       onPress={onPress}
-      activeOpacity={0.85}
-      accessibilityRole="button"
+      scaleTo={0.98}
+      accessibilityLabel={[item.name, meta.label, yearsText, item.dateLabel].filter(Boolean).join(", ")}
     >
       <View style={[styles.emojiBubble, { backgroundColor: withOpacity(accent, "18") }]}>
         <Text style={styles.emoji}>{meta.icon}</Text>
@@ -455,7 +534,16 @@ function DateRow({
           {item.name}
         </Text>
         <Text style={[styles.rowSub, { color: colors.text }]} numberOfLines={1}>
-          {meta.label} · {item.dateLabel}
+          {meta.label}
+          {yearsText ? (
+            <Text style={milestone ? [styles.milestoneText, { color: colors.warning }] : null}>
+              {" · "}
+              {milestone ? "★ " : ""}
+              {yearsText}
+            </Text>
+          ) : null}
+          {" · "}
+          {item.dateLabel}
         </Text>
       </View>
 
@@ -464,7 +552,173 @@ function DateRow({
           {relativeLabel(item.daysUntil, t)}
         </Text>
       </View>
-    </TouchableOpacity>
+    </PressableScale>
+  );
+}
+
+function WeeklyCard({
+  progress,
+  colors,
+  t,
+}: {
+  progress: WeeklyProgress;
+  colors: HomeColors;
+  t: any;
+}) {
+  const { peopleThisWeek, goal, streakWeeks, streakAtRisk } = progress;
+  const reached = peopleThisWeek >= goal;
+
+  const streakText =
+    streakWeeks === 0
+      ? t("weekly.streakStart")
+      : streakAtRisk
+      ? t("weekly.streakAtRisk", { count: streakWeeks })
+      : t("weekly.streak", { count: streakWeeks });
+
+  return (
+    <View
+      style={[
+        styles.weeklyCard,
+        {
+          backgroundColor: colors.card,
+          borderColor: reached ? withOpacity(colors.success, "66") : colors.border,
+        },
+      ]}
+      accessible
+      accessibilityLabel={`${t("weekly.title")}. ${t("weekly.progress", {
+        count: peopleThisWeek,
+        goal,
+      })}. ${streakText}`}
+    >
+      <View style={styles.weeklyTop}>
+        <View
+          style={[
+            styles.emojiBubble,
+            { backgroundColor: withOpacity(reached ? colors.success : colors.warning, "1F") },
+          ]}
+        >
+          <Text style={styles.emoji}>{reached ? "🎉" : "🔥"}</Text>
+        </View>
+
+        <View style={styles.rowText}>
+          <Text style={[styles.rowName, { color: colors.title }]}>
+            {reached ? t("weekly.reachedTitle") : t("weekly.title")}
+          </Text>
+          <Text style={[styles.rowSub, { color: colors.text }]}>
+            {t("weekly.progress", { count: peopleThisWeek, goal })}
+          </Text>
+        </View>
+
+        <View style={styles.goalDots}>
+          {Array.from({ length: goal }, (_, index) => (
+            <GoalDot
+              key={index}
+              filled={index < peopleThisWeek}
+              color={reached ? colors.success : colors.primary}
+              emptyColor={colors.border}
+            />
+          ))}
+        </View>
+      </View>
+
+      <Text
+        style={[
+          styles.streakText,
+          { color: streakAtRisk ? colors.warning : colors.text },
+        ]}
+      >
+        {streakText}
+      </Text>
+    </View>
+  );
+}
+
+/** One step of the weekly goal; pops when it fills. */
+function GoalDot({
+  filled,
+  color,
+  emptyColor,
+}: {
+  filled: boolean;
+  color: string;
+  emptyColor: string;
+}) {
+  const reduced = useReducedMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+  const wasFilled = useRef(filled);
+
+  useEffect(() => {
+    if (filled && !wasFilled.current && !reduced) {
+      scale.setValue(0.4);
+      Animated.spring(scale, {
+        toValue: 1,
+        useNativeDriver: true,
+        speed: 12,
+        bounciness: 14,
+      }).start();
+    }
+    wasFilled.current = filled;
+  }, [filled, reduced, scale]);
+
+  return (
+    <Animated.View
+      style={[
+        styles.goalDot,
+        filled
+          ? { backgroundColor: color, borderColor: color }
+          : { backgroundColor: "transparent", borderColor: emptyColor },
+        { transform: [{ scale }] },
+      ]}
+    >
+      {filled ? <Ionicons name="checkmark" size={12} color="#FFFFFF" /> : null}
+    </Animated.View>
+  );
+}
+
+function OnThisDayRow({
+  item,
+  colors,
+  t,
+  onPress,
+}: {
+  item: OnThisDayItem;
+  colors: HomeColors;
+  t: any;
+  onPress: () => void;
+}) {
+  const title =
+    item.kind === "talk"
+      ? t("onThisDay.talked", { count: item.yearsAgo, name: firstName(item.name) })
+      : t("onThisDay.wrote", { count: item.yearsAgo, name: firstName(item.name) });
+
+  return (
+    <PressableScale
+      style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}
+      onPress={onPress}
+      scaleTo={0.98}
+      accessibilityLabel={item.text ? `${title}. ${item.text}` : title}
+    >
+      <View style={[styles.emojiBubble, { backgroundColor: colors.softPrimary }]}>
+        <Ionicons
+          name={item.kind === "talk" ? "chatbubbles-outline" : "document-text-outline"}
+          size={19}
+          color={colors.primary}
+        />
+      </View>
+
+      <View style={styles.rowText}>
+        <Text style={[styles.rowName, { color: colors.title }]} numberOfLines={2}>
+          {title}
+        </Text>
+        {item.text ? (
+          <Text style={[styles.rowSub, { color: colors.text }]} numberOfLines={2}>
+            “{item.text}”
+          </Text>
+        ) : null}
+      </View>
+
+      <Ionicons name="chevron-forward" size={17} color={colors.text} />
+    </PressableScale>
   );
 }
 
@@ -624,6 +878,7 @@ function makeHomeColors(settings: any) {
     border: withOpacity(settings.textColor ?? "#10162F", "18"),
     softPrimary: withOpacity(primary, "16"),
     warning: "#EBA55B",
+    success: "#16A34A",
   };
 }
 
@@ -635,7 +890,16 @@ function mapDateItem(dto: HomeEventDTO, t: any): DateItem {
     type: dto.type as EventTypeValue,
     dateLabel: formatDateLabel(dto.next_occurrence),
     daysUntil: Number(dto.days_until ?? 999),
+    years: dto.years ?? null,
   };
+}
+
+/** "turns 30" for a birthday, "10 years" for an anniversary. */
+function yearsLabel(item: DateItem, t: any): string | null {
+  if (!item.years) return null;
+  if (item.type === 1) return t("years.turns", { count: item.years });
+  if (item.type === 2) return t("years.anniversary", { count: item.years });
+  return null;
 }
 
 function reachOutLabel(item: ReachOutItem, t: any) {
@@ -854,4 +1118,29 @@ const styles = StyleSheet.create({
   backupLater: { paddingVertical: 8, paddingHorizontal: 12 },
 
   showMoreText: { fontSize: 14, fontWeight: "800" },
+
+  milestoneText: { fontWeight: "900" },
+
+  weeklyCard: {
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginBottom: 24,
+    gap: 10,
+  },
+
+  weeklyTop: { flexDirection: "row", alignItems: "center", gap: 12 },
+
+  goalDots: { flexDirection: "row", gap: 6 },
+
+  goalDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  streakText: { fontSize: 13, fontWeight: "700" },
 });

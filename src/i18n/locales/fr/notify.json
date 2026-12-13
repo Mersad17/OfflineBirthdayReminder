@@ -85,5 +85,13 @@
     "cantOpen": "Impossible d’ouvrir",
     "cantOpenPhone": "Ce téléphone ne peut pas ouvrir l’app Téléphone.",
     "cantOpenMessages": "Ce téléphone ne peut pas ouvrir l’app Messages."
+  },
+  "weekly": {
+    "title": "Ta semaine à venir",
+    "dates": "🎂 À venir : {{names}}",
+    "datesMore_one": "🎂 À venir : {{names}} et 1 autre",
+    "datesMore_other": "🎂 À venir : {{names}} et {{count}} autres",
+    "reachOut_one": "💬 1 personne attend de tes nouvelles",
+    "reachOut_other": "💬 {{count}} personnes attendent de tes nouvelles"
   }
 }

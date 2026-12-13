@@ -157,6 +157,8 @@ export type HomeEventDTO = {
 
   next_occurrence: string;
   days_until: number;
+  /** Age a birthday celebrates / years an anniversary celebrates, when known */
+  years: number | null;
 };
 
 export type TypeInsightDTO = {

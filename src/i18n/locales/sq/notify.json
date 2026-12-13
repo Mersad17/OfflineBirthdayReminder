@@ -85,5 +85,13 @@
     "cantOpen": "Nuk u hap",
     "cantOpenPhone": "Ky telefon nuk mund të hapë aplikacionin e telefonit.",
     "cantOpenMessages": "Ky telefon nuk mund të hapë aplikacionin e mesazheve."
+  },
+  "weekly": {
+    "title": "Java jote në vijim",
+    "dates": "🎂 Së shpejti: {{names}}",
+    "datesMore_one": "🎂 Së shpejti: {{names}} dhe 1 tjetër",
+    "datesMore_other": "🎂 Së shpejti: {{names}} dhe {{count}} të tjerë",
+    "reachOut_one": "💬 1 person pret të dëgjojë nga ti",
+    "reachOut_other": "💬 {{count}} njerëz presin të dëgjojnë nga ti"
   }
 }
