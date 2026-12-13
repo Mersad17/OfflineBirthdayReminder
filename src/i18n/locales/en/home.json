@@ -35,5 +35,13 @@
   },
   "event": {
     "unknownContact": "Unknown"
+  },
+  "backup": {
+    "title": "Time for a backup",
+    "never": "Everything is saved only on this phone, and you have no backup yet. If the phone is lost, your people and memories are lost too.",
+    "old_one": "Your last backup was 1 day ago. Save a new one to keep your latest changes safe.",
+    "old_other": "Your last backup was {{count}} days ago. Save a new one to keep your latest changes safe.",
+    "now": "Back up now",
+    "later": "Later"
   }
 }

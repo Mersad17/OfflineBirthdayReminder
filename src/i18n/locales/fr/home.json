@@ -35,5 +35,13 @@
   },
   "event": {
     "unknownContact": "Inconnu"
+  },
+  "backup": {
+    "title": "C’est le moment de sauvegarder",
+    "never": "Tout est enregistré uniquement sur ce téléphone et tu n’as pas encore de sauvegarde. Si le téléphone est perdu, tes proches et souvenirs le sont aussi.",
+    "old_one": "Ta dernière sauvegarde date d’1 jour. Fais-en une nouvelle pour garder tes derniers changements.",
+    "old_other": "Ta dernière sauvegarde date de {{count}} jours. Fais-en une nouvelle pour garder tes derniers changements.",
+    "now": "Sauvegarder",
+    "later": "Plus tard"
   }
 }

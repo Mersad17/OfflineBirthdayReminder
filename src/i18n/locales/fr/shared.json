@@ -68,5 +68,12 @@
   "startup": {
     "failed": "Impossible d’ouvrir tes données",
     "preparing": "Préparation de tes données…"
+  },
+  "backupStatus": {
+    "never": "Pas encore de sauvegarde",
+    "today": "Dernière sauvegarde : aujourd’hui",
+    "yesterday": "Dernière sauvegarde : hier",
+    "daysAgo_one": "Dernière sauvegarde : il y a 1 jour",
+    "daysAgo_other": "Dernière sauvegarde : il y a {{count}} jours"
   }
 }
