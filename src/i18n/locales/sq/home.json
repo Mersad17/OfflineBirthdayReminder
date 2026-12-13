@@ -1,3 +1,39 @@
 {
-  "home": {}
+  "header": {
+    "hello": "Përshëndetje 👋",
+    "subtitle": "Qëndro afër njerëzve që të duhen."
+  },
+  "reachOut": {
+    "title": "Kontakto",
+    "due": "Kishe planifikuar të flisje sot",
+    "dueDays_one": "Kishe planifikuar të flisje 1 ditë më parë",
+    "dueDays_other": "Kishe planifikuar të flisje {{count}} ditë më parë",
+    "lastTalked_one": "Folët për herë të fundit 1 ditë më parë",
+    "lastTalked_other": "Folët për herë të fundit {{count}} ditë më parë",
+    "never": "Asnjë bisedë e ruajtur ende",
+    "talked": "Folëm",
+    "saved": "U ruajt. Fole me {{name}} sot.",
+    "saveError": "Nuk u ruajt. Provo përsëri.",
+    "emptyTitle": "Je në rregull me të gjithë",
+    "emptyText": "Shëno me yll njerëzit e preferuar. Nëse nuk ke folur me ta prej një muaji, do të shfaqen këtu."
+  },
+  "today": {
+    "title": "Sot"
+  },
+  "upcoming": {
+    "title": "Së shpejti",
+    "emptyTitle": "Asgjë në 30 ditët e ardhshme",
+    "emptyText": "Shto ditëlindje dhe data të tjera për njerëzit që të duhen.",
+    "showMore": "Shfaq më shumë",
+    "showLess": "Shfaq më pak"
+  },
+  "relative": {
+    "today": "Sot",
+    "tomorrow": "Nesër",
+    "inDays_one": "Pas 1 dite",
+    "inDays_other": "Pas {{count}} ditësh"
+  },
+  "event": {
+    "unknownContact": "I panjohur"
+  }
 }
