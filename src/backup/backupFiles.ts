@@ -354,6 +354,28 @@ export async function exportBackupFile(
 /* Pick / decrypt / preview                                                     */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Biggest backup file the app will open. Photos are stored at full size, so
+ * real backups can be large; anything bigger than this would freeze or crash
+ * the app while being read into memory.
+ */
+const MAX_IMPORT_FILE_BYTES = 300 * 1024 * 1024;
+
+const FILE_TOO_LARGE_MESSAGE = "This backup file is too large to open.";
+
+function getPickedFileSize(asset: { uri: string; size?: number | null }) {
+  if (typeof asset.size === "number" && asset.size > 0) {
+    return asset.size;
+  }
+
+  try {
+    const size = new File(asset.uri).size;
+    return typeof size === "number" ? size : null;
+  } catch {
+    return null;
+  }
+}
+
 async function readPickedJsonFile(onProgress?: BackupProgressCallback) {
   report(onProgress, 3, "Opening file picker...");
 
@@ -381,6 +403,12 @@ async function readPickedJsonFile(onProgress?: BackupProgressCallback) {
   }
 
   const filename = asset.name || getFilenameFromUri(asset.uri);
+
+  const fileSize = getPickedFileSize(asset);
+
+  if (fileSize !== null && fileSize > MAX_IMPORT_FILE_BYTES) {
+    throw new Error(FILE_TOO_LARGE_MESSAGE);
+  }
 
   report(onProgress, 15, "Reading backup file...", filename);
 
