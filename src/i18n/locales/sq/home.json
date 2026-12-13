@@ -35,5 +35,13 @@
   },
   "event": {
     "unknownContact": "I panjohur"
+  },
+  "backup": {
+    "title": "Koha për një kopje rezervë",
+    "never": "Gjithçka ruhet vetëm në këtë telefon dhe ende s’ke kopje rezervë. Nëse telefoni humbet, humbasin edhe njerëzit dhe kujtimet.",
+    "old_one": "Kopja e fundit u bë 1 ditë më parë. Bëj një të re për të ruajtur ndryshimet e fundit.",
+    "old_other": "Kopja e fundit u bë {{count}} ditë më parë. Bëj një të re për të ruajtur ndryshimet e fundit.",
+    "now": "Bëj kopjen",
+    "later": "Më vonë"
   }
 }

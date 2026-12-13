@@ -68,5 +68,12 @@
   "startup": {
     "failed": "Të dhënat nuk u hapën",
     "preparing": "Duke përgatitur të dhënat…"
+  },
+  "backupStatus": {
+    "never": "Ende pa kopje rezervë",
+    "today": "Kopja e fundit: sot",
+    "yesterday": "Kopja e fundit: dje",
+    "daysAgo_one": "Kopja e fundit: 1 ditë më parë",
+    "daysAgo_other": "Kopja e fundit: {{count}} ditë më parë"
   }
 }

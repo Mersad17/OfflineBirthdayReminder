@@ -17,6 +17,7 @@ import { useAppearance } from "../../appearance/AppearanceContext";
 import { Screen } from "../../components/Screen";
 import { clearDummyData, seedDummyData } from "../../dev/dummyDataSeeder";
 import { setAdvancedMode, useAdvancedMode } from "../../settings/advancedMode";
+import { lastBackupLabel, useBackupStatus } from "../../settings/backupStatus";
 
 type Props = NativeStackScreenProps<SettingsStackParamsList, "SettingsHome">;
 
@@ -52,6 +53,7 @@ type SettingsRowProps = {
 
 export default function SettingsScreen({ navigation }: Props) {
   const { t } = useTranslation("settings");
+  const backupStatus = useBackupStatus();
   const { settings } = useAppearance();
   const colors = useMemo(() => makeSettingsColors(settings), [settings]);
   const advancedMode = useAdvancedMode();
@@ -194,7 +196,7 @@ export default function SettingsScreen({ navigation }: Props) {
             <SettingsRow
               icon="cloud-upload-outline"
               title={t("main.backup")}
-              subtitle={t("main.backupSub")}
+              subtitle={backupStatus.loaded ? lastBackupLabel(backupStatus) : t("main.backupSub")}
               onPress={() => navigation.navigate("Backup")}
               colors={colors}
             />

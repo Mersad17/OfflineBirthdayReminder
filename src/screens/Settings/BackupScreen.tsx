@@ -36,6 +36,7 @@ import {
   shareBackupFile,
 } from "../../backup/backupFiles";
 import { BackupProgress, backupDetailText, backupText } from "../../backup/progress";
+import { markBackupSaved } from "../../settings/backupStatus";
 import {
   BackupExportScope,
   BackupImportPlan,
@@ -158,6 +159,8 @@ export default function BackupScreen({ navigation }: Props) {
 
   const [localContacts, setLocalContacts] = useState<Contact[]>([]);
   const [lastBackup, setLastBackup] = useState<ExportedBackupFile | null>(null);
+  // Only a full backup counts for the "time for a backup" reminder
+  const [lastBackupIsFull, setLastBackupIsFull] = useState(false);
 
   const [passwordProtected, setPasswordProtected] = useState(true);
   const [exportPassword, setExportPassword] = useState("");
@@ -383,6 +386,7 @@ export default function BackupScreen({ navigation }: Props) {
       );
 
       setLastBackup(result);
+      setLastBackupIsFull(exportScope === "full");
 
       Alert.alert(
         tr("readyTitle"),
@@ -414,6 +418,7 @@ export default function BackupScreen({ navigation }: Props) {
       });
 
       await shareBackupFile(lastBackup.uri);
+      if (lastBackupIsFull) await markBackupSaved();
 
       handleProgress({
         percent: 100,
@@ -444,6 +449,7 @@ export default function BackupScreen({ navigation }: Props) {
         },
         handleProgress
       );
+      if (lastBackupIsFull) await markBackupSaved();
 
       Alert.alert(
         tr("savedTitle"),

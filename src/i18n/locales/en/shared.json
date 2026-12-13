@@ -68,5 +68,12 @@
   "startup": {
     "failed": "Could not open your data",
     "preparing": "Getting your data ready…"
+  },
+  "backupStatus": {
+    "never": "No backup yet",
+    "today": "Last backup: today",
+    "yesterday": "Last backup: yesterday",
+    "daysAgo_one": "Last backup: 1 day ago",
+    "daysAgo_other": "Last backup: {{count}} days ago"
   }
 }

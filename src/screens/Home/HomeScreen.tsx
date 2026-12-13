@@ -29,6 +29,13 @@ import { fetchHomeSummary } from "../../events/repository";
 import { createInteraction } from "../../interactions/repository";
 import { InteractionType } from "../../interactions/types";
 import { fetchReachOutList, ReachOutItem } from "../../home/reachOut";
+import {
+  BackupStatus,
+  daysSinceBackup,
+  shouldRemindBackup,
+  snoozeBackupReminder,
+  useBackupStatus,
+} from "../../settings/backupStatus";
 
 type Props = {
   navigation: any;
@@ -54,6 +61,7 @@ export default function HomeScreen({ navigation }: Props) {
   const { settings } = useAppearance();
   const { access } = useAccess();
   const { t } = useTranslation("home");
+  const backupStatus = useBackupStatus();
 
   const colors = useMemo(() => makeHomeColors(settings), [settings]);
 
@@ -180,6 +188,15 @@ export default function HomeScreen({ navigation }: Props) {
     : upcoming.slice(0, UPCOMING_LIMIT);
 
   const showPlanCard = shouldShowPlanCard(access, totalContacts);
+  const showBackupReminder = shouldRemindBackup(backupStatus, totalContacts);
+
+  function openBackup() {
+    // Backup lives in the Settings tab; going back returns to Settings
+    (navigation as any).getParent?.()?.navigate("Settings", {
+      screen: "Backup",
+      initial: false,
+    });
+  }
 
   return (
     <Screen>
@@ -204,6 +221,17 @@ export default function HomeScreen({ navigation }: Props) {
               {formatToday()} · {t("header.subtitle")}
             </Text>
           </View>
+
+          {/* Backup reminder: all data lives only on this phone */}
+          {showBackupReminder ? (
+            <BackupReminderCard
+              status={backupStatus}
+              colors={colors}
+              t={t}
+              onBackup={openBackup}
+              onLater={() => void snoozeBackupReminder()}
+            />
+          ) : null}
 
           {/* 1. Reach out */}
           <Section title={t("reachOut.title")} count={reachOut.length} colors={colors}>
@@ -488,6 +516,63 @@ function ShowMoreButton({
   );
 }
 
+function BackupReminderCard({
+  status,
+  colors,
+  t,
+  onBackup,
+  onLater,
+}: {
+  status: BackupStatus;
+  colors: HomeColors;
+  t: any;
+  onBackup: () => void;
+  onLater: () => void;
+}) {
+  const days = daysSinceBackup(status);
+
+  return (
+    <View
+      style={[
+        styles.backupCard,
+        { backgroundColor: colors.card, borderColor: withOpacity(colors.warning, "88") },
+      ]}
+    >
+      <View style={styles.backupTop}>
+        <View style={[styles.emojiBubble, { backgroundColor: withOpacity(colors.warning, "22") }]}>
+          <Ionicons name="cloud-upload-outline" size={21} color={colors.warning} />
+        </View>
+        <View style={styles.rowText}>
+          <Text style={[styles.rowName, { color: colors.title }]}>{t("backup.title")}</Text>
+          <Text style={[styles.emptyText, { color: colors.text }]}>
+            {days === null ? t("backup.never") : t("backup.old", { count: days })}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.backupActions}>
+        <TouchableOpacity
+          style={styles.backupLater}
+          onPress={onLater}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.showMoreText, { color: colors.text }]}>{t("backup.later")}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.talkedButton, { backgroundColor: colors.button }]}
+          onPress={onBackup}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.talkedText, { color: colors.buttonText }]}>{t("backup.now")}</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
 function PlanCard({
   access,
   totalContacts,
@@ -511,7 +596,8 @@ function PlanCard({
       <View style={styles.rowText}>
         <Text style={[styles.rowName, { color: colors.title }]}>{getPlanLabel(access.plan)}</Text>
         <Text style={[styles.rowSub, { color: colors.text }]}>
-          {totalContacts}/{access.maxContacts} people · {String(remaining)} left
+          {i18n.t("settings:plan.usage", { count: totalContacts, max: access.maxContacts })}
+          {remaining === "unlimited" ? "" : ` · ${i18n.t("settings:plan.remaining", { count: remaining })}`}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={17} color={colors.text} />
@@ -747,6 +833,25 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 13, lineHeight: 19, fontWeight: "600", marginTop: 3 },
 
   showMore: { alignSelf: "center", paddingVertical: 8, paddingHorizontal: 16 },
+
+  backupCard: {
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginBottom: 20,
+    gap: 12,
+  },
+
+  backupTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+
+  backupActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: 8,
+  },
+
+  backupLater: { paddingVertical: 8, paddingHorizontal: 12 },
 
   showMoreText: { fontSize: 14, fontWeight: "800" },
 });
