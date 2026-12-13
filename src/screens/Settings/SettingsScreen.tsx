@@ -240,6 +240,13 @@ export default function SettingsScreen({ navigation }: Props) {
               colors={colors}
             />
             <SettingsRow
+              icon="sparkles-outline"
+              title={t("main.welcome")}
+              subtitle={t("main.welcomeSub")}
+              onPress={() => (navigation as any).getParent?.()?.getParent?.()?.navigate("Welcome")}
+              colors={colors}
+            />
+            <SettingsRow
               icon="information-circle-outline"
               title={t("main.about")}
               subtitle={t("main.aboutSub")}

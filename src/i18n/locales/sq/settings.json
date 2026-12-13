@@ -62,7 +62,9 @@
     "advancedHide": "Prek për të fshehur albumet, rrethin e jetës, info të personalizuar dhe paraqitjet",
     "advancedShow": "Prek për të shfaqur albumet, rrethin e jetës, info të personalizuar dhe paraqitjet",
     "on": "Aktiv",
-    "off": "Joaktiv"
+    "off": "Joaktiv",
+    "welcome": "Udhëzuesi i mirëseardhjes",
+    "welcomeSub": "Shiko sërish hapat e parë"
   },
   "notifications": {
     "kinds": {

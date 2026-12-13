@@ -1,0 +1,44 @@
+{
+  "back": "Back",
+  "skipAll": "Skip",
+  "start": "Get started",
+  "next": "Next",
+  "skip": "Not now",
+  "finish": "Done",
+  "hello": {
+    "title": "Stay close to your people",
+    "text": "Birthdayly helps you remember birthdays and keep in touch with the people who matter.",
+    "point1": "Never miss a birthday again",
+    "point2": "Get a nudge when it’s been a while",
+    "point3": "Everything stays on your phone",
+    "language": "Language"
+  },
+  "people": {
+    "title": "Add your people",
+    "text": "Start with the people you care about. You can add more anytime.",
+    "import": "Import from phone",
+    "importText": "Pick people from your contacts, birthdays included",
+    "add": "Add someone by hand",
+    "addText": "Type a name and a birthday",
+    "count_one": "1 person added",
+    "count_other": "{{count}} people added"
+  },
+  "reminders": {
+    "title": "Never miss a birthday",
+    "text": "Turn on reminders and the app will tell you about birthdays and when it’s time to reach out.",
+    "turnOn": "Turn on reminders",
+    "on": "Reminders are on",
+    "denied": "Notifications are not allowed. You can turn them on later in Settings."
+  },
+  "close": {
+    "title": "Who do you want to stay close to?",
+    "text": "Tap the people you want to keep in touch with. The app will remind you when it’s time to reach out.",
+    "empty": "Once you add people, you can choose who to stay close to from their page.",
+    "how": "How often?",
+    "every7": "Every week",
+    "every14": "Every 2 weeks",
+    "every30": "Every month",
+    "finishCount_one": "Done · 1 person",
+    "finishCount_other": "Done · {{count}} people"
+  }
+}

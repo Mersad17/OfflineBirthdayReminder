@@ -43,9 +43,13 @@ import sqBackupText from "./locales/sq/backupText.json";
 import enReminders from "./locales/en/reminders.json";
 import frReminders from "./locales/fr/reminders.json";
 import sqReminders from "./locales/sq/reminders.json";
+import enWelcome from "./locales/en/welcome.json";
+import frWelcome from "./locales/fr/welcome.json";
+import sqWelcome from "./locales/sq/welcome.json";
 
 export const resources = {
   en: {
+    welcome: enWelcome,
     reminders: enReminders,
     backupText: enBackupText,
     notify: enNotify,
@@ -62,6 +66,7 @@ export const resources = {
     settings: enSettings,
   },
   fr: {
+    welcome: frWelcome,
     reminders: frReminders,
     backupText: frBackupText,
     notify: frNotify,
@@ -78,6 +83,7 @@ export const resources = {
     settings: frSettings,
   },
   sq: {
+    welcome: sqWelcome,
     reminders: sqReminders,
     backupText: sqBackupText,
     notify: sqNotify,
