@@ -663,9 +663,6 @@ function getRelationshipLabel(contact: Contact) {
     "Not set"
   );
 }
-function getShortDescription(contact: Contact) {
-  return contact.short_description?.trim() || "No short description yet.";
-}
 export default function ContactDetailScreen({ route, navigation }: Props) {
   const { contactId } = route.params;
   const isFocused = useIsFocused();
@@ -1999,38 +1996,34 @@ function ProfileHero({
             {name || "Unnamed contact"}
           </Text>
 
-          <View style={styles.heroMetaRow}>
-            <View
-              style={[
-                styles.heroGroupPill,
-                {
-                  backgroundColor: withOpacity(groupColor, "30"),
-                  borderColor: withOpacity(groupColor, "70"),
-                },
-              ]}
-            >
-              {renderSmallIcon(groupIcon, groupColor, "people")}
-              <Text
-                style={[styles.heroGroupText, { color: groupColor }]}
-                numberOfLines={1}
+          {/* Only show what is filled in: no "No group" / "No description" labels */}
+          {group?.name ? (
+            <View style={styles.heroMetaRow}>
+              <View
+                style={[
+                  styles.heroGroupPill,
+                  {
+                    backgroundColor: withOpacity(groupColor, "30"),
+                    borderColor: withOpacity(groupColor, "70"),
+                  },
+                ]}
               >
-                {group?.name || "No group"}
-              </Text>
-            </View>
-
-            {group?.name ? (
-              <View style={styles.heroMiniGroup}>
-                {renderSmallIcon(groupIcon, "#FFFFFF", "people")}
-                <Text style={styles.heroMiniGroupText} numberOfLines={1}>
+                {renderSmallIcon(groupIcon, groupColor, "people")}
+                <Text
+                  style={[styles.heroGroupText, { color: groupColor }]}
+                  numberOfLines={1}
+                >
                   {group.name}
                 </Text>
               </View>
-            ) : null}
-          </View>
+            </View>
+          ) : null}
 
-        <Text style={styles.heroQuote} numberOfLines={3}>
-          {getShortDescription(contact)}
-        </Text>
+          {contact.short_description?.trim() ? (
+            <Text style={styles.heroQuote} numberOfLines={3}>
+              {contact.short_description.trim()}
+            </Text>
+          ) : null}
         </View>
       </View>
 
@@ -2039,8 +2032,7 @@ function ProfileHero({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.heroTags}
       >
-        {tags.length > 0 ? (
-          tags.slice(0, 8).map((tag) => {
+        {tags.slice(0, 8).map((tag) => {
             const tagColor = getAny<string>(tag, "color") || "#FFFFFF";
             const tagIcon = getAny<string>(tag, "icon");
 
@@ -2064,16 +2056,27 @@ function ProfileHero({
                 </Text>
               </View>
             );
-          })
-        ) : (
-          <View style={styles.heroTag}>
-            <Text style={styles.heroTagText}>No tags yet</Text>
-          </View>
-        )}
+          })}
 
-        <TouchableOpacity style={styles.heroTagAdd} onPress={onAddTag}>
-          <Ionicons name="add" size={14} color="#FFFFFF" />
-        </TouchableOpacity>
+        {tags.length > 0 ? (
+          <TouchableOpacity
+            style={styles.heroTagAdd}
+            onPress={onAddTag}
+            accessibilityRole="button"
+            accessibilityLabel="Add tag"
+          >
+            <Ionicons name="add" size={14} color="#FFFFFF" />
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={styles.heroTag}
+            onPress={onAddTag}
+            accessibilityRole="button"
+          >
+            <Ionicons name="add" size={14} color="#FFFFFF" />
+            <Text style={styles.heroTagText}>Add tag</Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
     </ImageBackground>
   );
@@ -4091,19 +4094,6 @@ panelActionText: {
     fontSize: 10,
     fontWeight: "800",
     maxWidth: 112,
-  },
-  heroMiniGroup: {
-    maxWidth: 110,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  heroMiniGroupText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "700",
-    opacity: 0.88,
-    maxWidth: 86,
   },
   heroQuote: {
     marginTop: 14,
