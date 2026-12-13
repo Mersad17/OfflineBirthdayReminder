@@ -110,7 +110,9 @@
     "pillOff": "Off",
     "eyebrow": "NOTIFICATIONS",
     "headerTitle": "Reminders",
-    "headerText": "Turn reminders on and try how they look."
+    "headerText": "Turn reminders on and try how they look.",
+    "weeklyTitle": "Sunday summary",
+    "weeklyText": "Every Sunday at 18:00: the birthdays coming next week and who is waiting to hear from you."
   },
   "defaults": {
     "onTheDay": "On the day",

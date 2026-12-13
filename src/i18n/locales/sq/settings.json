@@ -110,7 +110,9 @@
     "pillOff": "Joaktive",
     "eyebrow": "NJOFTIMET",
     "headerTitle": "Kujtesat",
-    "headerText": "Aktivizo kujtesat dhe shiko si duken."
+    "headerText": "Aktivizo kujtesat dhe shiko si duken.",
+    "weeklyTitle": "Përmbledhja e së dielës",
+    "weeklyText": "Çdo të diel në 18:00: ditëlindjet e javës që vjen dhe kush pret të dëgjojë nga ti."
   },
   "defaults": {
     "onTheDay": "Në ditën e saj",

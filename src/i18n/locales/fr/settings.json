@@ -110,7 +110,9 @@
     "pillOff": "Désactivées",
     "eyebrow": "NOTIFICATIONS",
     "headerTitle": "Rappels",
-    "headerText": "Active les rappels et vois à quoi ils ressemblent."
+    "headerText": "Active les rappels et vois à quoi ils ressemblent.",
+    "weeklyTitle": "Résumé du dimanche",
+    "weeklyText": "Chaque dimanche à 18 h : les anniversaires de la semaine suivante et les personnes qui attendent de tes nouvelles."
   },
   "defaults": {
     "onTheDay": "Le jour même",

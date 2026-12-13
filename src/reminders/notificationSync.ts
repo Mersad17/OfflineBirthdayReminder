@@ -11,7 +11,7 @@
 //   a contact must all end with the same, correct schedule.
 //
 // It runs when the app starts or comes back to the foreground, and after any
-// reminder change.
+// reminder change. It also refreshes the Sunday summary (home/weeklySummary.ts).
 import i18n from "../i18n";
 import * as Notifications from "expo-notifications";
 import { and, eq, isNull } from "drizzle-orm";
@@ -30,6 +30,7 @@ import {
 import { CATEGORY_WISH, CATEGORY_WISH_WITH_PHONE } from "../notifications/categories";
 import { cleanPhone } from "../contacts/phone";
 import { calculateReminderSendAt, parseTime } from "./reminderScheduling";
+import { scheduleWeeklySummary } from "../home/weeklySummary";
 
 /** Leaves room under iOS's 64 for check-in reminders and test notifications. */
 export const MAX_SCHEDULED_REMINDERS = 50;
@@ -266,6 +267,13 @@ async function runSync(askPermission: boolean): Promise<ReminderSyncResult> {
       .update(reminder)
       .set({ sendAt, notificationId: null, updatedAt: new Date() })
       .where(eq(reminder.id, row.reminderRow.id));
+  }
+
+  // 4. The Sunday summary (its own identifier, outside the reminder slots)
+  try {
+    await scheduleWeeklySummary(now);
+  } catch (error) {
+    console.log("Weekly summary not scheduled:", error);
   }
 
   return result;

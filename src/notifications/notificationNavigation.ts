@@ -7,12 +7,13 @@ import { Alert } from "react-native";
 import * as Notifications from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { openContactFromNotification } from "./navigationRef";
+import { openContactFromNotification, openHomeFromNotification } from "./navigationRef";
+import { WEEKLY_SUMMARY_TYPE } from "../home/weeklySummary";
 import { ACTION_CALL, ACTION_TEXT, ACTION_WISHED } from "./categories";
 import { fetchContactById } from "../contacts/repository";
 import { cleanPhone } from "../contacts/phone";
 import { callPhone, logWished, textPhone, wishMessage } from "../contacts/quickActions";
-import { showToast } from "../components/ui";
+import { celebrate, showToast } from "../components/ui";
 
 type NotificationData = {
   type?: unknown;
@@ -115,6 +116,7 @@ async function markWished(contactId: string, contactName: string, eventType: num
   }
   // Opened after saving so the contact page shows the new interaction
   openContactFromNotification({ contactId, contactName });
+  celebrate();
   showToast(String(i18n.t("notify:actions.wished")));
 }
 
@@ -128,6 +130,10 @@ export async function handleNotificationResponse(response: Notifications.Notific
     await markHandled(key);
 
     const data = (response.notification.request.content.data ?? {}) as NotificationData;
+    if (data.type === WEEKLY_SUMMARY_TYPE) {
+      openHomeFromNotification();
+      return;
+    }
     if (data.type !== "relationship_reminder") return;
 
     const contactId = normalizeString(data.contactId);

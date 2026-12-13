@@ -43,5 +43,29 @@
     "old_other": "Ta dernière sauvegarde date de {{count}} jours. Fais-en une nouvelle pour garder tes derniers changements.",
     "now": "Sauvegarder",
     "later": "Plus tard"
+  },
+  "weekly": {
+    "title": "Cette semaine",
+    "reachedTitle": "Objectif de la semaine atteint",
+    "progress": "{{count}} personnes sur {{goal}} cette semaine",
+    "streak_one": "🔥 1 semaine d’affilée. Bon début !",
+    "streak_other": "🔥 {{count}} semaines d’affilée",
+    "streakAtRisk_one": "Parle à quelqu’un cette semaine pour garder ta série d’1 semaine",
+    "streakAtRisk_other": "Parle à quelqu’un cette semaine pour garder ta série de {{count}} semaines",
+    "streakStart": "Parle à quelqu’un cette semaine pour commencer une série",
+    "goalToast": "Objectif de la semaine atteint ! 🎉"
+  },
+  "onThisDay": {
+    "title": "Ce jour-là",
+    "talked_one": "Il y a 1 an, tu as parlé à {{name}}",
+    "talked_other": "Il y a {{count}} ans, tu as parlé à {{name}}",
+    "wrote_one": "Il y a 1 an, tu as écrit sur {{name}}",
+    "wrote_other": "Il y a {{count}} ans, tu as écrit sur {{name}}"
+  },
+  "years": {
+    "turns_one": "fête son 1er anniversaire",
+    "turns_other": "fête ses {{count}} ans",
+    "anniversary_one": "1 an",
+    "anniversary_other": "{{count}} ans"
   }
 }

@@ -38,6 +38,12 @@ export function openContactFromNotification(params: {
   });
 }
 
+/** Weekly summary tap: show Home (a cold start already opens there). */
+export function openHomeFromNotification() {
+  if (!navigationRef.isReady()) return;
+  navigationRef.navigate("MainTabs", { screen: "Home" });
+}
+
 export function flushPendingNotificationNavigation() {
   if (!pendingNotificationContact) return;
   if (!navigationRef.isReady()) return;

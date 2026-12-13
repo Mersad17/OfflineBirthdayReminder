@@ -32,6 +32,10 @@ import {
 } from "../../notifications/notification";
 import type { ReminderNotificationKind } from "../../notifications/notification";
 import { Screen } from "../../components/Screen";
+import {
+  setWeeklySummaryEnabled,
+  useWeeklySummaryEnabled,
+} from "../../home/weeklySummary";
 
 type Props = NativeStackScreenProps<SettingsStackParamsList, "Notifications">;
 
@@ -84,6 +88,7 @@ export default function NotificationScreen({ navigation }: Props) {
   const colors = useMemo(() => makeNotificationColors(settings), [settings]);
 
   const [enabled, setEnabled] = useState(false);
+  const weeklyEnabled = useWeeklySummaryEnabled();
   const [updating, setUpdating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sendingTestKind, setSendingTestKind] =
@@ -385,6 +390,56 @@ export default function NotificationScreen({ navigation }: Props) {
                     : tr("offText")}
                 </Text>
               </View>
+            </View>
+          </View>
+
+          {/* Sunday summary */}
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                shadowColor: colors.shadow,
+              },
+            ]}
+          >
+            <View style={styles.cardHeaderRow}>
+              <View
+                style={[
+                  styles.sectionIcon,
+                  { backgroundColor: colors.softPrimary },
+                ]}
+              >
+                <Ionicons
+                  name="calendar-outline"
+                  size={18}
+                  color={colors.primary}
+                />
+              </View>
+
+              <View style={styles.cardHeaderText}>
+                <Text style={[styles.cardTitle, { color: colors.title }]}>
+                  {tr("weeklyTitle")}
+                </Text>
+
+                <Text style={[styles.cardSubtitle, { color: colors.text }]}>
+                  {tr("weeklyText")}
+                </Text>
+              </View>
+
+              <Switch
+                value={weeklyEnabled && enabled}
+                onValueChange={(value) => void setWeeklySummaryEnabled(value)}
+                disabled={!enabled}
+                accessibilityLabel={tr("weeklyTitle")}
+                trackColor={{
+                  false: withOpacity(colors.text, "24"),
+                  true: colors.primary,
+                }}
+                thumbColor="#FFFFFF"
+                ios_backgroundColor={withOpacity(colors.text, "24")}
+              />
             </View>
           </View>
 

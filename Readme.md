@@ -64,7 +64,8 @@ src/
   profileSections/  Which sections a contact profile shows, and in what order
   relationship/     Links between contacts ("Life circle")
   calendar/         Data for the calendar screen
-  home/             "Reach out" suggestions for the Home screen
+  home/             Home extras: "Reach out" list, weekly goal and streak, "on this day",
+                    birthday milestones, and the Sunday summary notification
 
   backup/           Export / import, encryption, photos inside backups
   settings/         Small app-wide flags (advanced mode, backup status, onboarding)
@@ -107,6 +108,8 @@ The app doesn't schedule a notification once when a reminder is created. Instead
 
 If you add a feature that changes reminders, call `syncReminderNotifications()` afterwards. Don't schedule notifications yourself.
 
+The sync also refreshes the **Sunday summary** (`home/weeklySummary.ts`): one notification each Sunday at 18:00 with next week's dates and how many people are waiting. Its text is fixed when scheduled, so it is rebuilt on every sync. It has its own identifier (`weekly-summary`), outside the reminder slots, and a switch in Settings > Notifications.
+
 ---
 
 ## Translations
@@ -145,6 +148,12 @@ After an import, reminders are rescheduled through the normal sync.
 
 ---
 
+## Animations
+
+Shared pieces in `components/ui/`: `PressableScale` (press effect), `FadeIn` (entrance, with a `delay` for staggering), `celebrate()` (confetti burst over the whole app, for small wins), and `haptics`. All of them respect the phone's "reduce motion" setting through `useReducedMotion`, so use them instead of writing new animations.
+
+---
+
 ## App-wide settings
 
 Small flags are kept in AsyncStorage and shared through a module plus a hook. Examples: `settings/advancedMode.ts`, `settings/backupStatus.ts`, `settings/onboarding.ts`. Each one keeps the value in memory, notifies listeners when it changes, and exposes a `useXxx()` hook.
@@ -164,6 +173,7 @@ Tests use Jest with the `jest-expo` preset. They live next to the code, in `__te
 | `reminders/__tests__/nextReminderSendAt.test.ts` | When each reminder notification fires |
 | `backup/__tests__/backupCrypto.test.ts` | Password backups: unlock, wrong password, damaged or tampered files |
 | `contacts/__tests__/phone.test.ts` | Phone numbers are cleaned before being put in call/SMS links |
+| `home/__tests__/engagement.test.ts` | Weekly goal and streak, ages and milestones, "on this day" dates, Sunday summary time |
 
 Native phone modules don't exist on a computer. `jest.setup.ts` and `jest.mock(...)` at the top of a test replace them with stand-ins. Tests that depend on "now" freeze the clock with `jest.setSystemTime`.
 
