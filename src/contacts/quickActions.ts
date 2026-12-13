@@ -11,11 +11,6 @@ import { cleanPhone } from "./phone";
 export const EVENT_BIRTHDAY = 1;
 export const EVENT_ANNIVERSARY = 2;
 
-/** Events where "wishing" someone makes sense. */
-export function isWishable(eventType?: number | null) {
-  return eventType === EVENT_BIRTHDAY || eventType === EVENT_ANNIVERSARY;
-}
-
 export function wishMessage(firstName: string, eventType?: number | null) {
   if (eventType === EVENT_BIRTHDAY) return String(i18n.t("notify:actions.happyBirthday", { name: firstName }));
   if (eventType === EVENT_ANNIVERSARY) return String(i18n.t("notify:actions.happyAnniversary", { name: firstName }));

@@ -226,10 +226,6 @@ export async function cancelAllScheduledNotifications() {
   }
 }
 
-export async function getScheduledReminderNotifications() {
-  return Notifications.getAllScheduledNotificationsAsync();
-}
-
 export function buildReminderNotificationContent(
   args: ReminderNotificationArgs
 ): Notifications.NotificationContentInput {

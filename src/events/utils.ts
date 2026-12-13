@@ -31,27 +31,6 @@ function formatTime(time?: string | null) {
   }
   
 
-/**
- * ✅ Human readable duration / schedule preview
- * Used in cards + details
- */
-export function getDurationPreview(event: EventDTO): string | null {
-    // Multi-day
-    if (event.end_date && event.start_date !== event.end_date) {
-      return i18n.t("events:time.days", { count: daysBetween(event.start_date, event.end_date) });
-    }
-  
-    // Same-day duration
-    if (
-      event.start_time &&
-      event.end_time &&
-      event.duration_minutes != null
-    ) {
-      return formatDurationMinutes(event.duration_minutes);
-    }
-  
-    return null;
-  }
   export function getEventTimeInfo(event: EventDTO): {
     main: string;
     sub?: string;

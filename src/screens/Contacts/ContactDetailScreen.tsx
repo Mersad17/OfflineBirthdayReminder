@@ -593,52 +593,6 @@ function nextTalkLabel(contact: Contact, interactions: Interaction[]) {
   return tr("relative.inDaysAt", { count: diff, date: dateLabel });
 }
 
-function getTalkStatus(contact: Contact, interactions: Interaction[]) {
-  if (!contact.talk_every_days) {
-    return {
-      label: tr("status.off"),
-      bg: "#EFE6DD",
-      fg: contactDetailTheme.muted,
-    };
-  }
-
-  const nextDate = getNextTalkDate(contact, interactions);
-
-  if (!nextDate) {
-    return {
-      label: tr("status.active"),
-      bg: "#E8F3E2",
-      fg: contactDetailTheme.success,
-    };
-  }
-
-  const diff = daysBetween(todayStart(), nextDate);
-
-  if (diff < 0) {
-    return {
-      label: tr("status.overdue", { count: Math.abs(diff) }),
-      bg: "#FEE2E2",
-      fg: "#B91C1C",
-    };
-  }
-
-  if (diff === 0) {
-    return {
-      label: tr("status.dueToday"),
-      bg: contactDetailTheme.softPrimary,
-      fg: contactDetailTheme.primary,
-    };
-  }
-
-  return {
-    label: tr("status.good"),
-    bg: "#E8F3E2",
-    fg: contactDetailTheme.success,
-  };
-}
-
-
-
 function getMetAt(contact: Contact, interactions: Interaction[]) {
   const directMetAt =
     getAny<string>(contact, "met_at") ||
@@ -1214,7 +1168,6 @@ async function saveContactTags() {
     );
   }
 
-
   const profile = useMemo(() => {
     if (!contact) return null;
 
@@ -1489,8 +1442,6 @@ function renderProfileSection(sectionKey: ContactProfileSectionKey) {
             }
             onAddTag={openTagPicker}
           />
-
-
 
 {advancedMode ? (
   <>
@@ -2693,7 +2644,6 @@ function CustomCadenceModal({
     </Modal>
   );
 }
-
 
 function NextUpCarousel({
   items,
@@ -3918,10 +3868,6 @@ function MemoryModal({
   );
 }
 
-
-
-
-
 function createContactDetailStyles(theme: ContactDetailsColors) {
   return StyleSheet.create({
   root: {
@@ -4586,7 +4532,6 @@ tagModalHandle: {
     fontWeight: "900",
   },
 
-
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.55)",
@@ -4848,7 +4793,6 @@ emptyNextButtonText: {
   fontSize: 12,
   fontWeight: "900",
 },
-
 
 memoryHubCard: {
   marginHorizontal: 14,

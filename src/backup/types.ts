@@ -211,7 +211,6 @@ export type BackupImportResult = {
   };
 };
 
-export type AnyBackupFile = PlainBackupV2 | EncryptedBackupV2;
 
 export const FULL_BACKUP_INCLUDE: BackupIncludeOptions = {
   contacts: true,

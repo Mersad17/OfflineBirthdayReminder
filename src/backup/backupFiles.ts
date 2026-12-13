@@ -14,7 +14,6 @@ import {
   BackupImportPlan,
   BackupImportResult,
   BackupPreview,
-  LegacyBackupMode,
   PlainBackupV2,
 } from "./types";
 import {
@@ -114,17 +113,6 @@ function normalizeExportOptions(
     scope: options.scope ?? "full",
     selectedContactIds: options.selectedContactIds,
     include: options.include ?? FULL_BACKUP_INCLUDE,
-  };
-}
-
-function normalizeLegacyImportOptions(args: {
-  mode: LegacyBackupMode;
-  password?: string;
-}): BackupImportOptions {
-  return {
-    strategy: args.mode === "replace" ? "replace_all" : "safe_merge",
-    include: FULL_BACKUP_INCLUDE,
-    password: args.password,
   };
 }
 
@@ -578,65 +566,3 @@ export async function importPickedBackupFile(
   };
 }
 
-/* -------------------------------------------------------------------------- */
-/* Backward compatibility for current BackupScreen                              */
-/* -------------------------------------------------------------------------- */
-
-function toLegacyImportResult(result: BackupImportResult) {
-  return {
-    imported: {
-      contactGroups: result.imported.contactGroups,
-      contactTags: result.imported.contactTags,
-      contacts: result.imported.contacts,
-      contactTagLinks: result.imported.contactTagLinks,
-      contactMemories: result.imported.contactMemories,
-      contactEvents: result.imported.contactEvents,
-      reminders: result.imported.reminders,
-      interactions: result.imported.interactions,
-      contactPhotos:
-        result.imported.contactPhotos + result.imported.albumPhotos,
-    },
-    restoredPhotos: result.restoredPhotos,
-    conflicts: result.conflicts,
-  };
-}
-
-export async function pickAndImportBackupFile(
-  args: {
-    mode: LegacyBackupMode;
-    password?: string;
-  },
-  onProgress?: BackupProgressCallback
-) {
-  const picked = await pickBackupFileForPreview(
-    {
-      password: args.password,
-    },
-    onProgress
-  );
-
-  if (picked.canceled) {
-    return {
-      canceled: true as const,
-      imported: null,
-      rescheduled: undefined,
-    };
-  }
-
-  const options = normalizeLegacyImportOptions(args);
-
-  const result = await importPickedBackupFile(
-    {
-      pickedBackup: picked.picked,
-      options,
-    },
-    onProgress
-  );
-
-  return {
-    canceled: false as const,
-    imported: toLegacyImportResult(result.imported),
-    rescheduled: result.rescheduled,
-    preview: picked.picked.preview,
-  };
-}

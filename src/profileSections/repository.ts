@@ -90,16 +90,6 @@ async function deleteSetting(key: string) {
   await db.delete(appSetting).where(eq(appSetting.key, key));
 }
 
-export async function fetchGlobalContactProfileLayout(): Promise<ContactProfileLayout> {
-  const raw = await readSettingJson(GLOBAL_LAYOUT_KEY);
-
-  if (!raw) {
-    return createDefaultContactProfileLayout("global", null);
-  }
-
-  return normalizeContactProfileLayout(raw, "global", null);
-}
-
 export async function fetchGroupSpecificProfileLayout(
   groupId: AppId | number | null | undefined
 ): Promise<ContactProfileLayout | null> {
@@ -233,10 +223,6 @@ export async function saveContactProfileLayout(
 
 export async function deleteContactProfileLayout(contactId: AppId | number) {
   await deleteSetting(contactLayoutKey(contactId));
-}
-
-export async function deleteGroupContactProfileLayout(groupId: AppId | number) {
-  await deleteSetting(groupLayoutKey(groupId));
 }
 
 export async function saveGroupLayoutAndResetContactLayout(

@@ -162,27 +162,6 @@ export async function createContactAlbum(args: {
   return mapAlbum(row);
 }
 
-export async function renameContactAlbum(args: {
-  albumId: AppId;
-  title: string;
-}) {
-  const cleanTitle = args.title.trim();
-
-  if (!cleanTitle) {
-    throw new Error(String(i18n.t("shared:errors.albumTitle")));
-  }
-
-  await db
-    .update(contactAlbum)
-    .set({
-      title: cleanTitle,
-      updatedAt: now(),
-    })
-    .where(eq(contactAlbum.id, String(args.albumId)));
-
-  return fetchAlbumDetails(args.albumId);
-}
-
 export async function addPhotosToAlbum(args: {
   contactId: AppId;
   albumId: AppId;

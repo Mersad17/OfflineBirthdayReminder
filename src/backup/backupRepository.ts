@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { inArray, isNull, or } from "drizzle-orm";
 
 import { db } from "../db/client";
 import {
@@ -19,8 +19,6 @@ import {
   interaction,
   reminder,
 } from "../db/schema";
-
-import { AppId } from "../contacts/types";
 
 import {
   BACKUP_VERSION,
