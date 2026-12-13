@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 // src/events/utils.ts
 import { formatDateEU } from "../lib/date";
 import { EventDTO } from "./types";
@@ -37,7 +38,7 @@ function formatTime(time?: string | null) {
 export function getDurationPreview(event: EventDTO): string | null {
     // Multi-day
     if (event.end_date && event.start_date !== event.end_date) {
-      return `${daysBetween(event.start_date, event.end_date)} days`;
+      return i18n.t("events:time.days", { count: daysBetween(event.start_date, event.end_date) });
     }
   
     // Same-day duration
@@ -58,7 +59,7 @@ export function getDurationPreview(event: EventDTO): string | null {
     // 🔁 Recurring
     if (event.is_recurring) {
       return {
-        main: "🔁 Recurring",
+        main: i18n.t("events:time.recurring"),
         sub: event.start_date ? formatDateEU(event.start_date) : undefined,
       };
     }
@@ -67,7 +68,7 @@ export function getDurationPreview(event: EventDTO): string | null {
     if (event.start_date && event.end_date && event.start_date !== event.end_date) {
       return {
         main: `📅 ${formatDateEU(event.start_date)} → ${formatDateEU(event.end_date)}`,
-        sub: `${daysBetween(event.start_date, event.end_date)} days`,
+        sub: i18n.t("events:time.days", { count: daysBetween(event.start_date, event.end_date) }),
       };
     }
   
@@ -85,7 +86,7 @@ export function getDurationPreview(event: EventDTO): string | null {
     // ⏰ Start time only
     if (event.start_time) {
       return {
-        main: `⏰ Starts at ${formatTime(event.start_time)}`,
+        main: i18n.t("events:time.startsAt", { time: formatTime(event.start_time) }),
       };
     }
   
@@ -98,7 +99,7 @@ export function getDurationPreview(event: EventDTO): string | null {
   
     // 🛑 Absolute fallback (no date, no time)
     return {
-      main: "📌 No date specified",
+      main: i18n.t("events:time.noDate"),
     };
   }
   

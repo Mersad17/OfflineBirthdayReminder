@@ -1,0 +1,89 @@
+{
+  "someone": "Dikush",
+  "channel": "Kujtesa për njerëzit e tu",
+  "when": {
+    "today": "sot",
+    "tomorrow": "nesër",
+    "inDays": "pas {{count}} ditësh"
+  },
+  "birthday": {
+    "title": "🎂 Ditëlindja e {{name}} {{when}}",
+    "bodyToday": "Dërgo një mesazh të ngrohtë ose telefono.",
+    "bodySoon": "Përgatit një mesazh ose një dhuratë."
+  },
+  "anniversary": {
+    "title": "💍 Përvjetor për {{name}}",
+    "body": "Hap aplikacionin dhe kujto këtë moment."
+  },
+  "important": {
+    "title": "⭐ Datë e rëndësishme për {{name}}",
+    "body": "Hap aplikacionin për t’u përgatitur."
+  },
+  "meeting": {
+    "title": "🤝 Përgatitu të takosh {{name}}",
+    "body": "Shiko shënimet para takimit."
+  },
+  "holiday": {
+    "title": "🏝 Kujtesë për {{name}}",
+    "body": "E ke ruajtur këtë moment si të rëndësishëm."
+  },
+  "checkIn": {
+    "title": "💬 Koha të flasësh me {{name}}",
+    "body": "Dërgo mesazh, telefono ose ruaj një bisedë."
+  },
+  "ask": {
+    "title": "❓ Pyete {{name}} herën tjetër",
+    "body": "Ke ruajtur diçka për të pyetur herën tjetër."
+  },
+  "test": {
+    "title": "Kujtesë prove Birthdayly",
+    "body": "Kujtesat e tua punojnë."
+  },
+  "generic": {
+    "title": "Kujtesë për {{name}}",
+    "body": "Hap aplikacionin për ta parë."
+  },
+  "rememberFor": "Mos e harro këtë për {{name}}",
+  "youHaveReminder": "Ke një kujtesë.",
+  "reminder": "Kujtesë",
+  "buttons": {
+    "call": "Telefono",
+    "text": "Mesazh",
+    "wished": "U urova ✓"
+  },
+  "samples": {
+    "birthday": "Ditëlindje",
+    "anniversary": "Përvjetor pune",
+    "important": "Takim i rëndësishëm",
+    "meeting": "Kafe nesër në 10:00",
+    "holiday": "Uro festat",
+    "event": "Darkë në 20:00",
+    "checkIn": "Doje të flisje këtë javë.",
+    "ask": "Pyet për punën e re.",
+    "generic": "Merr vesh si është"
+  },
+  "status": {
+    "on": "Kujtesat janë aktive në këtë telefon.",
+    "offInApp": "Kujtesat janë çaktivizuar në aplikacion.",
+    "noPermission": "Ky telefon nuk i lejon njoftimet e aplikacionit.",
+    "denied": "Njoftimet nuk u lejuan. Lejoji te cilësimet e telefonit.",
+    "enabled": "Kujtesat janë aktive."
+  },
+  "actions": {
+    "notFound": "Personi nuk u gjet",
+    "notFoundText": "Ky person mund të jetë fshirë.",
+    "noPhone": "Pa numër telefoni",
+    "noPhoneText": "{{name}} nuk ka numër telefoni të ruajtur.",
+    "notSaved": "Nuk u ruajt",
+    "notSavedText": "Urimi yt nuk u ruajt. Provo përsëri.",
+    "wished": "U shënua si uruar 🎉 U ruajt në historikun e tyre",
+    "happyBirthday": "Gëzuar ditëlindjen {{name}}! 🎂",
+    "happyAnniversary": "Gëzuar përvjetorin {{name}}! 💍",
+    "wishedBirthday": "Uroi ditëlindjen 🎂",
+    "wishedAnniversary": "Uroi përvjetorin 💍",
+    "wishedThem": "U urua",
+    "cantOpen": "Nuk u hap",
+    "cantOpenPhone": "Ky telefon nuk mund të hapë aplikacionin e telefonit.",
+    "cantOpenMessages": "Ky telefon nuk mund të hapë aplikacionin e mesazheve."
+  }
+}

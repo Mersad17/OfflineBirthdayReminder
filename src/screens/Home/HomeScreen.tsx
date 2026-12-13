@@ -1,1360 +1,752 @@
 // src/screens/Home/HomeScreen.tsx
-import React, {
-  useEffect,
-  useState,
-  useMemo,
-  useCallback,
- 
-} from "react";
+// Home answers one question: who should I reach out to?
+// 1. Reach out  — people you haven't talked to in a while
+// 2. Today      — birthdays and dates happening today
+// 3. Coming up  — dates in the next 30 days
+import i18n from "../../i18n";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
-  View,
-  Text,
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
   StyleSheet,
+  Text,
   TouchableOpacity,
+  View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
+import { useTranslation } from "react-i18next";
 
 import { Screen } from "../../components/Screen";
+import { haptics, showToast } from "../../components/ui";
 import { useAppearance } from "../../appearance/AppearanceContext";
-import { useAuth } from "../../auth/AuthContext";
+import { useAccess } from "../../access/AccessContext";
+import { getPlanLabel, getRemainingContacts } from "../../access/plans";
+import { AppId } from "../../contacts/types";
+import { EventTypeValue, EVENT_TYPE_META, HomeEventDTO } from "../../events/types";
+import { fetchHomeSummary } from "../../events/repository";
+import { createInteraction } from "../../interactions/repository";
+import { InteractionType } from "../../interactions/types";
+import { fetchReachOutList, ReachOutItem } from "../../home/reachOut";
 
-import {
-  EventTypeValue,
-  EVENT_TYPE_META,
-  HomeEventDTO,
-  HomeSummaryDTO,
-} from "../../events/types";
-import { fetchHomeSummary } from "../../events/api";
-import { useTranslation } from "react-i18next";
-type HomeItem = {
-  id: number;
-  contactId: number;
-  name: string;
-  dateLabel: string;
-  relativeLabel: string;
-  type: EventTypeValue;
-  isToday: boolean;
-  daysUntil: number;
-};
-
-type TypeInsight = {
-  type: EventTypeValue;
-  count: number;
-};
-
-type UpcomingSection = {
-  key: string;
-  title: string;
-  data: HomeItem[];
-};
-const HOME_UPCOMING_LIMIT = 5;
 type Props = {
   navigation: any;
 };
-const HOME_TODAY_LIMIT = 5;
+
+type DateItem = {
+  id: AppId;
+  contactId: AppId;
+  name: string;
+  type: EventTypeValue;
+  dateLabel: string;
+  daysUntil: number;
+};
+
+type HomeColors = ReturnType<typeof makeHomeColors>;
+
+const REACH_OUT_LIMIT = 5;
+const UPCOMING_LIMIT = 5;
+const UPCOMING_WINDOW_DAYS = 30;
+const STALE_AFTER_MS = 30_000;
 
 export default function HomeScreen({ navigation }: Props) {
   const { settings } = useAppearance();
-  const { user } = useAuth();
-  const {t} = useTranslation("home");
-  const [todayItems, setTodayItems] = useState<HomeItem[]>([]);
-  const [upcoming, setUpcoming] = useState<HomeItem[]>([]);
-  const [typeInsights, setTypeInsights] = useState<TypeInsight[]>([]);
-  const [upcomingWeekCount, setUpcomingWeekCount] = useState(0);
+  const { access } = useAccess();
+  const { t } = useTranslation("home");
+
+  const colors = useMemo(() => makeHomeColors(settings), [settings]);
+
+  const [reachOut, setReachOut] = useState<ReachOutItem[]>([]);
+  const [todayItems, setTodayItems] = useState<DateItem[]>([]);
+  const [upcoming, setUpcoming] = useState<DateItem[]>([]);
   const [totalContacts, setTotalContacts] = useState(0);
+
   const [loading, setLoading] = useState(true);
-  const [showAllToday, setShowAllToday] = useState(false);
-
-  const [selectedTypeFilter, setSelectedTypeFilter] = useState<
-    EventTypeValue | "all"
-  >("all");
+  const [refreshing, setRefreshing] = useState(false);
+  const [showAllReachOut, setShowAllReachOut] = useState(false);
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
-  // ---- mapping backend -> UI item ----
-  const mapDtoToHomeItem = (dto: HomeEventDTO): HomeItem => {
-    
-    const d = new Date(dto.next_occurrence);
-    const dateLabel = formatDateLabel(d);
-    const daysUntil = dto.days_until;
-    const relativeLabel = buildRelativeLabelFr(daysUntil, t);
+  const [savingId, setSavingId] = useState<AppId | null>(null);
 
-    return {
-      id: dto.id,
-      contactId: dto.contact_id,
-      name: dto.contact_name || t("event.unknownContact"),
-      dateLabel,
-      relativeLabel,
-      type: dto.type as EventTypeValue,
-      isToday: daysUntil === 0,
-      daysUntil,
-    };
-  };
-  useEffect(() => {
-    setShowAllUpcoming(false);
-  }, [selectedTypeFilter]);
+  const loadingRef = useRef(false);
+  const lastLoadedAtRef = useRef<number | null>(null);
 
-  // ---- load from backend ----
   const loadHome = useCallback(async () => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
+
     try {
-      setLoading(true);
-      const summary: HomeSummaryDTO = await fetchHomeSummary();
+      const [summary, reachOutList] = await Promise.all([
+        fetchHomeSummary(),
+        fetchReachOutList(),
+      ]);
 
-      const mappedToday = summary.today.map(mapDtoToHomeItem);
+      const toItem = (dto: HomeEventDTO) => mapDateItem(dto, t);
 
-      const mappedUpcomingRaw = summary.upcoming.map(mapDtoToHomeItem);
+      setReachOut(reachOutList);
+      setTodayItems((summary.today ?? []).map(toItem));
+      setUpcoming(
+        (summary.upcoming ?? [])
+          .map(toItem)
+          .filter(
+            (item) =>
+              item.daysUntil > 0 && item.daysUntil <= UPCOMING_WINDOW_DAYS
+          )
+          .sort((a, b) => a.daysUntil - b.daysUntil)
+      );
+      setTotalContacts(summary.meta?.total_contacts ?? 0);
 
-      const mappedUpcoming = mappedUpcomingRaw
-        .filter((item) => !item.isToday && item.daysUntil > 0)
-        .sort((a, b) => a.daysUntil - b.daysUntil);
-
-      setTodayItems(mappedToday);
-      setUpcoming(mappedUpcoming);
-
-      const typeCountMap: Record<EventTypeValue, number> = {
-        1: 0,
-        2: 0,
-        3: 0,
-        4: 0,
-        5: 0,
-        6: 0,
-      };
-
-      mappedUpcoming.forEach((item) => {
-        typeCountMap[item.type] = (typeCountMap[item.type] ?? 0) + 1;
-      });
-
-      const insights: TypeInsight[] = (Object.entries(typeCountMap) as [
-        string,
-        number
-      ][])
-        .filter(([_, count]) => count > 0)
-        .map(([type, count]) => ({
-          type: Number(type) as EventTypeValue,
-          count,
-        }));
-
-      setTypeInsights(insights);
-
-      setUpcomingWeekCount(summary.meta.upcoming_week_count ?? 0);
-      setTotalContacts(summary.meta.total_contacts ?? 0);
-    } catch (e) {
-      console.log("Home load error", e);
+      lastLoadedAtRef.current = Date.now();
+    } catch (error) {
+      console.log("Home load error", error);
     } finally {
+      loadingRef.current = false;
       setLoading(false);
     }
   }, [t]);
 
-  // initial
-  useEffect(() => {
-    loadHome();
-  }, [loadHome]);
-
-  // reload à chaque focus
   useFocusEffect(
     useCallback(() => {
-      loadHome();
+      const last = lastLoadedAtRef.current;
+
+      if (!last || Date.now() - last > STALE_AFTER_MS) {
+        void loadHome();
+      }
     }, [loadHome])
   );
-  useEffect(() => {
-    setShowAllToday(false);
-  }, []);
-  
-  const hasEvents = todayItems.length > 0 || upcoming.length > 0;
-  const visibleToday = showAllToday
-  ? todayItems
-  : todayItems.slice(0, HOME_TODAY_LIMIT);
 
-  const filteredUpcoming = useMemo(() => {
-    const list =
-      selectedTypeFilter === "all"
-        ? upcoming
-        : upcoming.filter((item) => item.type === selectedTypeFilter);
+  async function onRefresh() {
+    if (refreshing) return;
+    setRefreshing(true);
 
-    return showAllUpcoming ? list : list.slice(0, HOME_UPCOMING_LIMIT);
-  }, [upcoming, selectedTypeFilter, showAllUpcoming]);
+    try {
+      await loadHome();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
+  function openContact(contactId: AppId, name: string) {
+    navigation.navigate("ContactDetail", { contactId, contactName: name });
+  }
 
-  const upcomingSections: UpcomingSection[] = useMemo(
-  () => buildUpcomingSections(filteredUpcoming, t),
-  [filteredUpcoming, t]
-);
+  async function markTalked(item: ReachOutItem) {
+    if (savingId) return;
 
-  const mainToday = todayItems[0] ?? null;
+    setSavingId(item.contactId);
+    haptics.tap();
 
-  // ---- RENDER ROW ----
-  function renderItemRow(item: HomeItem) {
-    const meta = EVENT_TYPE_META[item.type];
-    const accentColor = item.isToday ? "#F97316" : settings.primaryColor;
+    try {
+      await createInteraction({
+        contact_id: item.contactId,
+        happened_at: new Date().toISOString(),
+        duration_minutes: null,
+        note: null,
+        type: InteractionType.OTHER,
+      });
 
+      haptics.success();
+      showToast(t("reachOut.saved", { name: firstName(item.name) }));
+
+      // Take them off the list right away, then refresh in the background.
+      setReachOut((list) =>
+        list.filter((entry) => entry.contactId !== item.contactId)
+      );
+      void loadHome();
+    } catch (error) {
+      console.log("Mark talked error", error);
+      showToast(t("reachOut.saveError"), "error");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  if (loading) {
     return (
-      <TouchableOpacity
-        key={item.id}
-        style={[styles.eventCard, { backgroundColor: settings.cardColor }]}
-        onPress={() =>
-          navigation.navigate("ContactDetail", {
-            contactId: item.contactId,
-            contactName: item.name,
-          })
-        }
-      >
-        {/* Timeline dot + vertical line */}
-        <View style={styles.timelineColumn}>
-          <View
-            style={[
-              styles.timelineDot,
-              { borderColor: accentColor, backgroundColor: settings.cardColor },
-            ]}
-          >
-            <View
-              style={[
-                styles.timelineDotInner,
-                { backgroundColor: accentColor },
-              ]}
-            />
-          </View>
-          <View style={styles.timelineLine} />
+      <Screen>
+        <View style={[styles.loading, { backgroundColor: colors.background }]}>
+          <ActivityIndicator color={colors.primary} />
         </View>
-
-        <View style={styles.eventContent}>
-          {/* Top row */}
-          <View style={styles.eventTopRow}>
-            <View style={{ flex: 1 }}>
-              <View style={styles.eventTitleRow}>
-                <Text
-                  style={[styles.eventName, { color: settings.titleColor }]}
-                  numberOfLines={1}
-                >
-                  {item.name}
-                </Text>
-                <View
-                  style={[
-                    styles.typeChip,
-                    { backgroundColor: settings.primaryColor + "1A" },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.typeChipText,
-                      { color: settings.primaryColor },
-                    ]}
-                  >
-                    {meta.icon} {meta.label.toLowerCase()}
-                  </Text>
-                </View>
-              </View>
-              <Text
-                style={[styles.eventRelative, { color: settings.textColor }]}
-                numberOfLines={1}
-              >
-                {item.relativeLabel}
-              </Text>
-            </View>
-
-            <View style={styles.eventRight}>
-              <View style={styles.datePill}>
-                <Text style={styles.datePillText}>{item.dateLabel}</Text>
-              </View>
-              {!item.isToday && (
-                <View
-                  style={[
-                    styles.badge,
-                    { backgroundColor: settings.primaryColor + "1A" },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.badgeText,
-                      { color: settings.primaryColor },
-                    ]}
-                  >
-                    {formatShortCountdown(item.daysUntil, t)}
-                  </Text>
-                </View>
-              )}
-              {item.isToday && (
-                <View style={styles.todayBadge}>
-                  <Text style={styles.todayBadgeText}>{t("today.badge")}</Text>
-                </View>
-              )}
-            </View>
-          </View>
-
-          {/* Bottom row */}
-          <View style={styles.eventBottomRow}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {item.name
-                  .split(" ")
-                  .map((p) => p[0])
-                  .join("")
-                  .toUpperCase()
-                  .slice(0, 2)}
-              </Text>
-            </View>
-            <Text
-              style={[styles.eventMeta, { color: settings.textColor }]}
-              numberOfLines={1}
-            >
-              {t("event.tapToView", { name: item.name.split(" ")[0] || t("event.unknownContact") })}
-            </Text>
-          </View>
-        </View>
-      </TouchableOpacity>
+      </Screen>
     );
   }
 
-  // ---- UI ----
+  const visibleReachOut = showAllReachOut
+    ? reachOut
+    : reachOut.slice(0, REACH_OUT_LIMIT);
+
+  const visibleUpcoming = showAllUpcoming
+    ? upcoming
+    : upcoming.slice(0, UPCOMING_LIMIT);
+
+  const showPlanCard = shouldShowPlanCard(access, totalContacts);
 
   return (
-    <Screen scroll>
-      <View style={styles.page}>
-        <View style={styles.container}>
-          {/* TOP BAR */}
-          <View style={styles.appBar}>
-            <View style={styles.appTitleRow}>
-              <View
-                style={[
-                  styles.appIconCircle,
-                  { backgroundColor: settings.primaryColor + "20" },
-                ]}
-              >
-                <Ionicons
-                  name="sparkles-outline"
-                  size={18}
-                  color={settings.primaryColor}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={[styles.appTitle, { color: settings.titleColor }]}
-                  numberOfLines={1}
-                >
-                  {t("app.title")}
-                </Text>
-                <Text
-                  style={[styles.appSubtitle, { color: settings.textColor }]}
-                  numberOfLines={1}
-                >
-                  {t("app.subtitle")}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.appActions}>
-              <View
-                style={[
-                  styles.userChip,
-                  { backgroundColor: settings.primaryColor + "20" },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.userChipText,
-                    { color: settings.primaryColor },
-                  ]}
-                >
-                  {user?.first_name
-                    ? user.first_name[0]?.toUpperCase()
-                    : "?"}
-                </Text>
-              </View>
-            </View>
+    <Screen>
+      <View style={[styles.page, { backgroundColor: colors.background }]}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.container}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.primary}
+            />
+          }
+        >
+          {/* Header */}
+          <View style={styles.header}>
+            <Text style={[styles.hello, { color: colors.title }]}>
+              {t("header.hello")}
+            </Text>
+            <Text style={[styles.headerSubtitle, { color: colors.text }]}>
+              {formatToday()} · {t("header.subtitle")}
+            </Text>
           </View>
 
-          {/* HERO */}
-          <View
-            style={[
-              styles.heroCard,
-              { backgroundColor: settings.primaryColor },
-            ]}
-          >
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text
-                style={[styles.heroGreeting, { color: settings.buttonTextColor }]}
-              >
-                {user?.first_name
-          ? t("hero.helloWithName", { name: user.first_name })
-          : t("hero.hello")}
-              </Text>
-              <Text
-                style={[
-                  styles.heroSubtitle,
-                  { color: settings.buttonTextColor },
-                ]}
-                numberOfLines={2}
-              >
-               {hasEvents
-                ? upcomingWeekCount > 0
-                  ? upcomingWeekCount === 1
-                    ? t("hero.oneMomentThisWeek")
-                    : t("hero.manyMomentsThisWeek", { count: upcomingWeekCount })
-                  : t("hero.nothingThisWeek")
-                : t("hero.addEvents")}
-              </Text>
-            </View>
-
-            <View style={styles.heroCTAColumn}>
-              <TouchableOpacity
-                style={[
-                  styles.primaryButton,
-                  { backgroundColor: settings.buttonColor ?? settings.primaryColor },
-                ]}
-                onPress={() => navigation.navigate("AddContact")}
-              >
-                <Ionicons name="add" size={18} color={settings.buttonTextColor} />
-                <Text
-                  style={[
-                    styles.primaryButtonText,
-                    { color: settings.buttonTextColor },
-                  ]}
-                >
-                  {t("hero.newContact")}
-                </Text>
-              </TouchableOpacity>
-
-              <View style={styles.secondaryHeroRow}>
-                <Ionicons
-                  name="information-circle-outline"
-                  size={14}
-                  color={settings.buttonTextColor}
-                />
-                <Text
-                  style={[
-                    styles.secondaryHeroText,
-                    { color: settings.buttonTextColor },
-                  ]}
-                >
-                {t("hero.reminderHint")}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          {/* STATS */}
-          <View style={styles.statsRow}>
-            <View
-              style={[styles.statCard, { backgroundColor: settings.cardColor }]}
-            >
-              <View
-                style={[
-                  styles.statIconBubble,
-                  { backgroundColor: settings.primaryColor + "20" },
-                ]}
-              >
-                <Ionicons
-                  name="people-outline"
-                  size={16}
-                  color={settings.primaryColor}
-                />
-              </View>
-              <Text style={[styles.statLabel, { color: settings.textColor }]}>
-                {t("stats.contacts")}
-              </Text>
-              <Text style={[styles.statValue, { color: settings.titleColor }]}>
-                {totalContacts}
-              </Text>
-              <Text style={[styles.statHint, { color: settings.textColor }]}>
-                {t("stats.peopleTracked")}
-              </Text>
-            </View>
-
-            <View
-              style={[styles.statCard, { backgroundColor: settings.cardColor }]}
-            >
-              <View
-                style={[
-                  styles.statIconBubble,
-                  { backgroundColor: "#FEF3C7" },
-                ]}
-              >
-                <Ionicons name="calendar-outline" size={16} color="#D97706" />
-              </View>
-              <Text style={[styles.statLabel, { color: settings.textColor }]}>
-                {t("stats.thisWeek")}
-              </Text>
-              <Text style={[styles.statValue, { color: settings.titleColor }]}>
-                {upcomingWeekCount}
-              </Text>
-              <Text style={[styles.statHint, { color: settings.textColor }]}>
-                {t("stats.upcomingMoments")}
-              </Text>
-            </View>
-          </View>
-
-          {/* INSIGHTS types */}
-          {typeInsights.length > 0 && (
-            <View style={styles.insightsRow}>
-              {typeInsights.map(({ type, count }) => {
-                const meta = EVENT_TYPE_META[type];
-                return (
-                  <View
-                    key={type}
-                    style={[
-                      styles.insightChip,
-                      { backgroundColor: settings.cardColor },
-                    ]}
-                  >
-                    <Text style={styles.insightIcon}>{meta.icon}</Text>
-                    <View>
-                      <Text
-                        style={[
-                          styles.insightCount,
-                          { color: settings.titleColor },
-                        ]}
-                      >
-                        {count}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.insightLabel,
-                          { color: settings.textColor },
-                        ]}
-                      >
-                        {meta.label.toLowerCase()}
-                      </Text>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-
-          {/* TODAY */}
-          <View style={styles.section}>
-            <View style={styles.sectionHeaderRow}>
-              <Text
-                style={[styles.sectionTitle, { color: settings.titleColor }]}
-              >
-                {t("sections.today")}
-              </Text>
-            </View>
-
-            {mainToday ? (
-              <>
-                <View style={styles.todayHighlightCard}>
-                  <View style={{ flex: 1 }}>
-                  <Text style={[styles.todayTitle, { color: settings.titleColor }]}>
-                    {todayItems.length === 1
-                      ? t("today.oneMoment")
-                      : t("today.manyMoments", { count: todayItems.length })}
-                  </Text>
-                  <Text style={[styles.todayMeta, { color: settings.textColor }]}>
-                    {t("today.meta")}
-                  </Text>
-                  </View>
-                  <View style={styles.todayIconCircle}>
-                    <Ionicons
-                      name="gift-outline"
-                      size={22}
-                      color="#F97316"
-                    />
-                  </View>
-                </View>
-
-                {todayItems.length > 0 && (
-                  <View style={{ marginTop: 10 }}>
-                    {visibleToday.map((item) => renderItemRow(item))}
-                  </View>
-                )}
-              </>
-            ) : (
-              <View
-                style={[
-                  styles.todayEmptyCard,
-                  { backgroundColor: settings.cardColor },
-                ]}
-              >
-                <View style={styles.todayEmptyIconBubble}>
-                  <Ionicons
-                    name="sparkles-outline"
-                    size={18}
-                    color="#4B5563"
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                <Text style={[styles.todayTitle, { color: settings.titleColor }]}>
-                  {t("today.emptyTitle")}
-                </Text>
-                <Text style={[styles.todayMeta, { color: settings.textColor }]}>
-                  {t("today.emptyText")}
-                </Text>
-                </View>
-              </View>
-            )}
-          </View>
-          {todayItems.length > HOME_TODAY_LIMIT && (
-  <TouchableOpacity
-    onPress={() => setShowAllToday((v) => !v)}
-    style={{ marginTop: 8, alignSelf: "center" }}
-  >
-    <Text
-      style={{
-        color: settings.primaryColor,
-        fontWeight: "600",
-      }}
-    >
-      {showAllToday ? t("upcoming.showLess") : t("upcoming.viewAll")}
-      </Text>
-  </TouchableOpacity>
-)}
-
-          {/* UPCOMING */}
-          <View style={styles.section}>
-            <View style={styles.sectionHeaderRow}>
-              <Text style={[styles.sectionTitle, { color: settings.titleColor }]}>
-              {t("sections.upcoming")}
-              </Text>
-            </View>
-
-            {loading ? (
-              <Text style={{ color: settings.textColor }}>{t("upcoming.loading")}</Text>
-            ) : upcomingSections.length === 0 ? (
-              <View style={styles.emptyStateInline}>
-                <Text style={[styles.emptyText, { color: settings.textColor }]}>
-                {t("upcoming.emptyFilter")}
-                </Text>
-              </View>
+          {/* 1. Reach out */}
+          <Section title={t("reachOut.title")} count={reachOut.length} colors={colors}>
+            {reachOut.length === 0 ? (
+              <EmptyCard
+                icon="checkmark-circle-outline"
+                title={t("reachOut.emptyTitle")}
+                text={t("reachOut.emptyText")}
+                colors={colors}
+              />
             ) : (
               <>
-                {/* FILTERS */}
-                <View style={styles.filterRow}>
-                  <FilterChip
-                    label={t("upcoming.all")}
-                    selected={selectedTypeFilter === "all"}
-                    onPress={() => setSelectedTypeFilter("all")}
+                {visibleReachOut.map((item) => (
+                  <ReachOutRow
+                    key={String(item.contactId)}
+                    item={item}
+                    colors={colors}
+                    t={t}
+                    saving={savingId === item.contactId}
+                    onOpen={() => openContact(item.contactId, item.name)}
+                    onTalked={() => void markTalked(item)}
                   />
-                  {typeInsights.map(({ type, count }) => {
-                    const meta = EVENT_TYPE_META[type];
-                    return (
-                      <FilterChip
-                        key={type}
-                        label={`${count} ${meta.icon}`}
-                        selected={selectedTypeFilter === type}
-                        onPress={() => setSelectedTypeFilter(type)}
-                      />
-                    );
-                  })}
-                </View>
-
-                {upcomingSections.map((section) => (
-                  <View key={section.key} style={styles.upcomingSectionBlock}>
-                    <Text style={[styles.upcomingSectionTitle, { color: settings.textColor }]}>
-                      {section.title}
-                    </Text>
-                    {section.data.map((item) => renderItemRow(item))}
-                  </View>
                 ))}
 
-                {/* 🔹 NEW: Show more */}
-                {upcoming.length > HOME_UPCOMING_LIMIT && (
-                  <TouchableOpacity
-                    onPress={() => setShowAllUpcoming((v) => !v)}
-                    style={{ marginTop: 10, alignSelf: "center" }}
-                  >
-                   <Text style={{ color: settings.primaryColor, fontWeight: "600" }}>
-                  {showAllUpcoming ? t("upcoming.seeLess") : t("upcoming.seeMore")}
-                </Text>
-                  </TouchableOpacity>
-                )}
+                {reachOut.length > REACH_OUT_LIMIT ? (
+                  <ShowMoreButton
+                    label={
+                      showAllReachOut
+                        ? t("upcoming.showLess")
+                        : t("upcoming.showMore")
+                    }
+                    colors={colors}
+                    onPress={() => setShowAllReachOut((v) => !v)}
+                  />
+                ) : null}
               </>
             )}
-          </View>
+          </Section>
 
-          {/* Récemment célébré (placeholder) */}
-          <View style={styles.section}>
-            <Text
-              style={[styles.sectionTitle, { color: settings.titleColor }]}
-            >
-              {t("sections.recentlyCelebrated")}
-            </Text>
-            <View
-              style={[
-                styles.recentCard,
-                { backgroundColor: settings.cardColor },
-              ]}
-            >
-              <Ionicons
-                name="chatbubble-ellipses-outline"
-                size={18}
-                color="#6B7280"
+          {/* 2. Today (only when something is happening) */}
+          {todayItems.length > 0 ? (
+            <Section title={t("today.title")} count={todayItems.length} colors={colors}>
+              {todayItems.map((item) => (
+                <DateRow
+                  key={String(item.id)}
+                  item={item}
+                  colors={colors}
+                  t={t}
+                  onPress={() => openContact(item.contactId, item.name)}
+                />
+              ))}
+            </Section>
+          ) : null}
+
+          {/* 3. Coming up */}
+          <Section title={t("upcoming.title")} count={upcoming.length} colors={colors}>
+            {upcoming.length === 0 ? (
+              <EmptyCard
+                icon="calendar-clear-outline"
+                title={t("upcoming.emptyTitle")}
+                text={t("upcoming.emptyText")}
+                colors={colors}
               />
-              <View style={{ marginLeft: 8, flex: 1 }}>
-                <Text
-                  style={[styles.recentTitle, { color: settings.titleColor }]}
-                >
-                    {t("recent.comingSoon")}
-                </Text>
-                <Text
-                  style={[styles.recentText, { color: settings.textColor }]}
-                >
-                    {t("recent.text")}
-                </Text>
-              </View>
-            </View>
-          </View>
+            ) : (
+              <>
+                {visibleUpcoming.map((item) => (
+                  <DateRow
+                    key={String(item.id)}
+                    item={item}
+                    colors={colors}
+                    t={t}
+                    onPress={() => openContact(item.contactId, item.name)}
+                  />
+                ))}
 
-          {/* Plan + notifications */}
-          <View style={styles.bottomRow}>
-            <View
-              style={[
-                styles.planCard,
-                { backgroundColor: settings.cardColor },
-              ]}
-            >
-              <Text
-                style={[styles.planTitle, { color: settings.titleColor }]}
-              >
-                 {t("plan.title")}
-              </Text>
-              <Text
-                style={[styles.planText, { color: settings.textColor }]}
-              >
-                  {t("plan.text")}
-              </Text>
-            </View>
+                {upcoming.length > UPCOMING_LIMIT ? (
+                  <ShowMoreButton
+                    label={
+                      showAllUpcoming
+                        ? t("upcoming.showLess")
+                        : t("upcoming.showMore")
+                    }
+                    colors={colors}
+                    onPress={() => setShowAllUpcoming((v) => !v)}
+                  />
+                ) : null}
+              </>
+            )}
+          </Section>
 
-            <View
-              style={[
-                styles.noticeCard,
-                { backgroundColor: settings.cardColor },
-              ]}
-            >
-              <Ionicons
-                name="notifications-outline"
-                size={18}
-                color={settings.primaryColor}
-              />
-              <View style={{ marginLeft: 8, flex: 1 }}>
-                <Text
-                  style={[
-                    styles.noticeTitle,
-                    { color: settings.titleColor },
-                  ]}
-                >
-                  {t("notifications.title")}
-                </Text>
-                <Text
-                  style={[styles.noticeText, { color: settings.textColor }]}
-                >
-                  {t("notifications.text")}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* FAB */}
-        <TouchableOpacity
-          style={[
-            styles.fab,
-            { backgroundColor: settings.buttonColor ?? settings.primaryColor },
-          ]}
-          onPress={() => navigation.navigate("AddContact")}
-        >
-          <Ionicons name="add" size={26} color={settings.buttonTextColor} />
-        </TouchableOpacity>
+          {showPlanCard ? (
+            <PlanCard
+              access={access}
+              totalContacts={totalContacts}
+              colors={colors}
+              onPress={() => navigation.navigate("PlanAccess")}
+            />
+          ) : null}
+        </ScrollView>
       </View>
     </Screen>
   );
 }
 
-// ---------------- helpers ----------------
+/* -------------------------------------------------------------------------- */
+/* Pieces                                                                     */
+/* -------------------------------------------------------------------------- */
 
-function formatDateLabel(d: Date) {
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+function Section({
+  title,
+  count,
+  colors,
+  children,
+}: {
+  title: string;
+  count: number;
+  colors: HomeColors;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHeader}>
+        <Text style={[styles.sectionTitle, { color: colors.title }]}>{title}</Text>
+        {count > 0 ? (
+          <View style={[styles.countPill, { backgroundColor: colors.softPrimary }]}>
+            <Text style={[styles.countText, { color: colors.primary }]}>{count}</Text>
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.sectionBody}>{children}</View>
+    </View>
+  );
 }
 
-function buildRelativeLabelFr(daysUntil: number, t: any) {
-  if (daysUntil === 0) return t("relative.today");
-  if (daysUntil === 1) return t("relative.tomorrow");
-  if (daysUntil < 7) return t("relative.inDays", { count: daysUntil });
-  if (daysUntil < 30) {
-    const weeks = Math.ceil(daysUntil / 7);
-    return weeks === 1 ? t("relative.inWeek") : t("relative.inWeeks", { count: weeks });
-  }
-  return t("relative.inDays", { count: daysUntil });
-}
-
-function formatShortCountdown(daysUntil: number, t: any) {
-  if (daysUntil === 0) return t("countdown.today");
-  if (daysUntil === 1) return t("countdown.oneDay");
-  if (daysUntil < 7) return t("countdown.days", { count: daysUntil });
-  const weeks = Math.ceil(daysUntil / 7);
-  return t("countdown.weeks", { count: weeks });
-}
-
-function buildUpcomingSections(items: HomeItem[], t: any): UpcomingSection[] {
-  const week: HomeItem[] = [];
-  const month: HomeItem[] = [];
-
-  for (const item of items) {
-    if (item.daysUntil === 0) continue;
-    if (item.daysUntil <= 7) {
-      week.push(item);
-    } else {
-      month.push(item);
-    }
-  }
-
-  const sections: UpcomingSection[] = [];
-
-  if (week.length > 0) {
-    sections.push({
-      key: "week",
-      title: t("upcoming.thisWeek"),
-      data: week,
-    });
-  }
-  if (month.length > 0) {
-    sections.push({
-      key: "month",
-      title: t("upcoming.laterThisMonth"),
-      data: month,
-    });
-  }
-
-  return sections;
-}
-
-// small component
-type FilterChipProps = {
-  label: string;
-  selected?: boolean;
-  onPress: () => void;
-};
-
-function FilterChip({ label, selected, onPress }: FilterChipProps) {
-  const { settings } = useAppearance();
+function ReachOutRow({
+  item,
+  colors,
+  t,
+  saving,
+  onOpen,
+  onTalked,
+}: {
+  item: ReachOutItem;
+  colors: HomeColors;
+  t: any;
+  saving: boolean;
+  onOpen: () => void;
+  onTalked: () => void;
+}) {
   return (
     <TouchableOpacity
-      onPress={onPress}
-      style={[
-        styles.filterChip,
-        selected && [
-          styles.filterChipSelected,
-          {
-            borderColor: settings.primaryColor,
-            shadowColor: settings.primaryColor,
-            backgroundColor: settings.primaryColor + "15",
-          },
-        ],
-      ]}
+      style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}
+      onPress={onOpen}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityLabel={item.name}
     >
-      <Text
-        style={[
-          styles.filterChipText,
-          selected && [
-            styles.filterChipTextSelected,
-            { color: settings.primaryColor },
-          ],
-        ]}
+      <Avatar name={item.name} colors={colors} />
+
+      <View style={styles.rowText}>
+        <Text style={[styles.rowName, { color: colors.title }]} numberOfLines={1}>
+          {item.name || t("event.unknownContact")}
+        </Text>
+        <Text style={[styles.rowSub, { color: colors.text }]} numberOfLines={1}>
+          {reachOutLabel(item, t)}
+        </Text>
+      </View>
+
+      <TouchableOpacity
+        style={[styles.talkedButton, { backgroundColor: colors.button }]}
+        onPress={onTalked}
+        disabled={saving}
+        activeOpacity={0.85}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={`${t("reachOut.talked")}: ${item.name}`}
       >
-        {label}
-      </Text>
+        {saving ? (
+          <ActivityIndicator size="small" color={colors.buttonText} />
+        ) : (
+          <>
+            <Ionicons name="checkmark" size={16} color={colors.buttonText} />
+            <Text style={[styles.talkedText, { color: colors.buttonText }]}>
+              {t("reachOut.talked")}
+            </Text>
+          </>
+        )}
+      </TouchableOpacity>
     </TouchableOpacity>
   );
 }
 
-// ---------------- styles ----------------
+function DateRow({
+  item,
+  colors,
+  t,
+  onPress,
+}: {
+  item: DateItem;
+  colors: HomeColors;
+  t: any;
+  onPress: () => void;
+}) {
+  const meta = EVENT_TYPE_META[item.type] ?? { icon: "✨", label: String(i18n.t("shared:eventTypes.fallback")) };
+  const isToday = item.daysUntil === 0;
+  const accent = isToday ? colors.warning : colors.primary;
+
+  return (
+    <TouchableOpacity
+      style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}
+      onPress={onPress}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+    >
+      <View style={[styles.emojiBubble, { backgroundColor: withOpacity(accent, "18") }]}>
+        <Text style={styles.emoji}>{meta.icon}</Text>
+      </View>
+
+      <View style={styles.rowText}>
+        <Text style={[styles.rowName, { color: colors.title }]} numberOfLines={1}>
+          {item.name}
+        </Text>
+        <Text style={[styles.rowSub, { color: colors.text }]} numberOfLines={1}>
+          {meta.label} · {item.dateLabel}
+        </Text>
+      </View>
+
+      <View style={[styles.whenPill, { backgroundColor: withOpacity(accent, "16") }]}>
+        <Text style={[styles.whenText, { color: accent }]}>
+          {relativeLabel(item.daysUntil, t)}
+        </Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+function Avatar({ name, colors }: { name: string; colors: HomeColors }) {
+  return (
+    <View style={[styles.avatar, { backgroundColor: colors.softPrimary }]}>
+      <Text style={[styles.avatarText, { color: colors.primary }]}>
+        {getInitials(name)}
+      </Text>
+    </View>
+  );
+}
+
+function EmptyCard({
+  icon,
+  title,
+  text,
+  colors,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  text: string;
+  colors: HomeColors;
+}) {
+  return (
+    <View style={[styles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Ionicons name={icon} size={22} color={colors.primary} />
+      <View style={styles.rowText}>
+        <Text style={[styles.rowName, { color: colors.title }]}>{title}</Text>
+        <Text style={[styles.emptyText, { color: colors.text }]}>{text}</Text>
+      </View>
+    </View>
+  );
+}
+
+function ShowMoreButton({
+  label,
+  colors,
+  onPress,
+}: {
+  label: string;
+  colors: HomeColors;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity style={styles.showMore} onPress={onPress} activeOpacity={0.7}>
+      <Text style={[styles.showMoreText, { color: colors.primary }]}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+function PlanCard({
+  access,
+  totalContacts,
+  colors,
+  onPress,
+}: {
+  access: any;
+  totalContacts: number;
+  colors: HomeColors;
+  onPress: () => void;
+}) {
+  const remaining = getRemainingContacts(access, totalContacts);
+
+  return (
+    <TouchableOpacity
+      style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}
+      onPress={onPress}
+      activeOpacity={0.85}
+    >
+      <Ionicons name="shield-checkmark-outline" size={20} color={colors.primary} />
+      <View style={styles.rowText}>
+        <Text style={[styles.rowName, { color: colors.title }]}>{getPlanLabel(access.plan)}</Text>
+        <Text style={[styles.rowSub, { color: colors.text }]}>
+          {totalContacts}/{access.maxContacts} people · {String(remaining)} left
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={17} color={colors.text} />
+    </TouchableOpacity>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Helpers                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function makeHomeColors(settings: any) {
+  const text = settings.textColor ?? "#5F6680";
+  const primary = settings.primaryColor ?? "#6651E5";
+
+  return {
+    background: settings.backgroundColor ?? "#F8F4FF",
+    card: settings.cardColor ?? "#FFFFFF",
+    title: settings.titleColor ?? "#10162F",
+    text,
+    primary,
+    button: settings.buttonColor || primary,
+    buttonText: settings.buttonTextColor ?? "#FFFFFF",
+    border: withOpacity(settings.textColor ?? "#10162F", "18"),
+    softPrimary: withOpacity(primary, "16"),
+    warning: "#EBA55B",
+  };
+}
+
+function mapDateItem(dto: HomeEventDTO, t: any): DateItem {
+  return {
+    id: dto.id,
+    contactId: dto.contact_id,
+    name: dto.contact_name || t("event.unknownContact"),
+    type: dto.type as EventTypeValue,
+    dateLabel: formatDateLabel(dto.next_occurrence),
+    daysUntil: Number(dto.days_until ?? 999),
+  };
+}
+
+function reachOutLabel(item: ReachOutItem, t: any) {
+  if (item.reason === "due") {
+    return item.daysOverdue === 0
+      ? t("reachOut.due")
+      : t("reachOut.dueDays", { count: item.daysOverdue });
+  }
+
+  if (item.daysSinceLastTalk === null) return t("reachOut.never");
+
+  return t("reachOut.lastTalked", { count: item.daysSinceLastTalk });
+}
+
+function relativeLabel(daysUntil: number, t: any) {
+  if (daysUntil === 0) return t("relative.today");
+  if (daysUntil === 1) return t("relative.tomorrow");
+  return t("relative.inDays", { count: daysUntil });
+}
+
+function shouldShowPlanCard(access: any, totalContacts: number) {
+  if (!access || access.isBeta || access.maxContacts === "unlimited") return false;
+
+  const remaining = getRemainingContacts(access, totalContacts);
+  return remaining !== "unlimited" && Number(remaining) <= 3;
+}
+
+function formatToday() {
+  return new Date().toLocaleDateString(i18n.language, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+function formatDateLabel(ymd?: string | null) {
+  if (!ymd) return "";
+
+  const [year, month, day] = ymd.split("-").map(Number);
+  const date =
+    year && month && day ? new Date(year, month - 1, day) : new Date(ymd);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return date.toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
+}
+
+function withOpacity(hexColor?: string | null, opacityHex = "22") {
+  if (!hexColor || typeof hexColor !== "string") return `#000000${opacityHex}`;
+
+  const normalized = hexColor.trim();
+  return /^#[0-9A-Fa-f]{6}$/.test(normalized)
+    ? `${normalized}${opacityHex}`
+    : normalized;
+}
+
+function getInitials(name: string) {
+  return (
+    name
+      .split(" ")
+      .filter(Boolean)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || "?"
+  );
+}
+
+function firstName(name: string) {
+  return name.split(" ").filter(Boolean)[0] ?? "";
+}
+
+/* -------------------------------------------------------------------------- */
+/* Styles                                                                     */
+/* -------------------------------------------------------------------------- */
 
 const styles = StyleSheet.create({
-  page: {
-    flex: 1,
-  },
+  page: { flex: 1 },
+
+  loading: { flex: 1, alignItems: "center", justifyContent: "center" },
+
   container: {
-    flex: 1,
-    padding: 16,
-    paddingTop: 40,
-    paddingBottom: 32,
+    paddingHorizontal: 16,
+    paddingTop: 38,
+    paddingBottom: 40,
   },
 
-  // App bar
-  appBar: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  appTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    flex: 1,
-  },
-  appIconCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  appTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-  },
-  appSubtitle: {
-    fontSize: 12,
-    opacity: 0.8,
-  },
-  appActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  userChip: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  userChipText: {
-    fontSize: 13,
-    fontWeight: "600",
+  header: { marginBottom: 22 },
+
+  hello: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: "900",
+    letterSpacing: -0.4,
   },
 
-  // Hero
-  heroCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    borderRadius: 20,
-    padding: 14,
-    marginBottom: 12,
-  },
-  heroGreeting: {
-    fontSize: 20,
-    fontWeight: "700",
-  },
-  heroSubtitle: {
-    fontSize: 13,
-  },
-  heroCTAColumn: {
-    marginLeft: 12,
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  primaryButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    gap: 6,
-  },
-  primaryButtonText: {
+  headerSubtitle: {
     fontSize: 14,
+    lineHeight: 20,
     fontWeight: "600",
-  },
-  secondaryHeroRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    maxWidth: 160,
-  },
-  secondaryHeroText: {
-    fontSize: 11,
-    marginLeft: 4,
+    marginTop: 4,
   },
 
-  // Stats
-  statsRow: {
+  section: { marginBottom: 24 },
+
+  sectionHeader: {
     flexDirection: "row",
+    alignItems: "center",
     gap: 8,
-    marginBottom: 8,
+    marginBottom: 10,
   },
-  statCard: {
-    flex: 1,
-    borderRadius: 14,
-    padding: 10,
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  statIconBubble: {
-    width: 24,
+
+  sectionTitle: { fontSize: 18, fontWeight: "900" },
+
+  countPill: {
+    minWidth: 24,
     height: 24,
     borderRadius: 12,
+    paddingHorizontal: 7,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 4,
-  },
-  statLabel: {
-    fontSize: 11,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-  },
-  statValue: {
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: 2,
-  },
-  statHint: {
-    fontSize: 11,
-    marginTop: 2,
   },
 
-  // Insights
-  insightsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 4,
-  },
-  insightChip: {
+  countText: { fontSize: 12, fontWeight: "900" },
+
+  sectionBody: { gap: 8 },
+
+  row: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 12,
+    minHeight: 64,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 18,
+    borderWidth: 1,
+  },
+
+  rowText: { flex: 1, minWidth: 0 },
+
+  rowName: { fontSize: 15, fontWeight: "800" },
+
+  rowSub: { fontSize: 13, fontWeight: "600", marginTop: 2 },
+
+  avatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  avatarText: { fontSize: 14, fontWeight: "900" },
+
+  emojiBubble: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  emoji: { fontSize: 20 },
+
+  talkedButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    minWidth: 84,
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    justifyContent: "center",
+  },
+
+  talkedText: { fontSize: 13, fontWeight: "800" },
+
+  whenPill: {
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 999,
-    shadowColor: "#000",
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
-    gap: 6,
-  },
-  insightIcon: {
-    fontSize: 16,
-  },
-  insightCount: {
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  insightLabel: {
-    fontSize: 11,
-    textTransform: "lowercase",
+    borderRadius: 12,
   },
 
-  // Sections
-  section: {
-    marginTop: 12,
-    gap: 8,
-  },
-  sectionHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
+  whenText: { fontSize: 12, fontWeight: "800" },
 
-  // Today
-  todayHighlightCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 16,
-    padding: 12,
-    backgroundColor: "#FEF3C7",
-  },
-  todayTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  todayMeta: {
-    fontSize: 13,
-    marginTop: 2,
-  },
-  todayIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#FFF7ED",
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: 10,
-  },
-  todayEmptyCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 16,
-    padding: 12,
-  },
-  todayEmptyIconBubble: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#E5E7EB",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 10,
-  },
-
-  // Event cards (timeline style)
-  eventCard: {
-    flexDirection: "row",
-    borderRadius: 16,
-    marginBottom: 8,
-    paddingVertical: 8,
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  timelineColumn: {
-    width: 26,
-    alignItems: "center",
-  },
-  timelineDot: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 4,
-  },
-  timelineDotInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  timelineLine: {
-    flex: 1,
-    width: 2,
-    backgroundColor: "#E5E7EB",
-    marginTop: 2,
-    marginBottom: 4,
-  },
-  eventContent: {
-    flex: 1,
-    paddingRight: 10,
-  },
-  eventTopRow: {
+  empty: {
     flexDirection: "row",
     alignItems: "flex-start",
-    marginBottom: 4,
-  },
-  eventTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 2,
-  },
-  eventName: {
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  eventRelative: {
-    fontSize: 13,
-    opacity: 0.9,
-  },
-  eventRight: {
-    alignItems: "flex-end",
-    gap: 4,
-    marginLeft: 8,
-  },
-  datePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: "#F3F4F6",
-  },
-  datePillText: {
-    fontSize: 11,
-    fontWeight: "500",
-    color: "#374151",
-  },
-  todayBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: "#FEF3C7",
-  },
-  todayBadgeText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#B45309",
-  },
-  eventBottomRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 6,
-    gap: 8,
-  },
-  avatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#DBEAFE",
-  },
-  avatarText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#1D4ED8",
-  },
-  eventMeta: {
-    fontSize: 12,
-    color: "#6B7280",
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  typeChip: {
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  typeChipText: {
-    fontSize: 11,
-    fontWeight: "500",
-  },
-
-  // Filter chips
-  filterRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginBottom: 4,
-  },
-  filterChip: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    gap: 12,
+    padding: 14,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
-    backgroundColor: "#F9FAFB",
-  },
-  filterChipSelected: {
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  filterChipText: {
-    fontSize: 12,
-    color: "#4B5563",
-  },
-  filterChipTextSelected: {
-    fontWeight: "600",
   },
 
-  upcomingSectionBlock: {
-    marginTop: 4,
-    marginBottom: 4,
-  },
-  upcomingSectionTitle: {
-    fontSize: 13,
-    fontWeight: "600",
-    opacity: 0.75,
-    marginBottom: 4,
-  },
+  emptyText: { fontSize: 13, lineHeight: 19, fontWeight: "600", marginTop: 3 },
 
-  // Empty states
-  emptyState: {
-    marginTop: 4,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    gap: 6,
-  },
-  emptyStateInline: {
-    marginTop: 4,
-    padding: 8,
-    borderRadius: 10,
-    backgroundColor: "#F9FAFB",
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  emptyText: {
-    fontSize: 14,
-    opacity: 0.85,
-  },
+  showMore: { alignSelf: "center", paddingVertical: 8, paddingHorizontal: 16 },
 
-  // Recently
-  recentCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 14,
-    padding: 10,
-    shadowColor: "#000",
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
-  },
-  recentTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  recentText: {
-    fontSize: 13,
-    marginTop: 2,
-  },
-
-  // Bottom cards
-  bottomRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 16,
-  },
-  planCard: {
-    flex: 1,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    padding: 10,
-  },
-  planTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: 2,
-  },
-  planText: {
-    fontSize: 13,
-    opacity: 0.9,
-  },
-  noticeCard: {
-    flex: 1,
-    flexDirection: "row",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#DBEAFE",
-    padding: 10,
-    alignItems: "center",
-  },
-  noticeTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  noticeText: {
-    fontSize: 13,
-    opacity: 0.9,
-  },
-
-  // FAB
-  fab: {
-    position: "absolute",
-    right: 24,
-    bottom: 24,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 4,
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
-  },
+  showMoreText: { fontSize: 14, fontWeight: "800" },
 });
