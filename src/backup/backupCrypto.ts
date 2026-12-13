@@ -13,6 +13,8 @@ import { BackupProgressCallback, clampPercent } from "./progress";
 
 const KDF_ITERATIONS = 310_000;
 const MIN_KDF_ITERATIONS = 100_000;
+// A tampered file could ask for billions of rounds and freeze the app
+const MAX_KDF_ITERATIONS = 5_000_000;
 const SALT_BYTES = 16;
 const NONCE_BYTES = 12;
 const AES_KEY_BYTES = 32;
@@ -93,7 +95,8 @@ function assertEncryptedBackupShape(input: unknown): asserts input is EncryptedB
 
   if (
     !Number.isFinite(backup.encryption.iterations) ||
-    backup.encryption.iterations < MIN_KDF_ITERATIONS
+    backup.encryption.iterations < MIN_KDF_ITERATIONS ||
+    backup.encryption.iterations > MAX_KDF_ITERATIONS
   ) {
     throw new Error("Invalid backup encryption strength.");
   }

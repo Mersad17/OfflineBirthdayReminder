@@ -17,6 +17,7 @@ import {
   View,
 } from "react-native";
 import Constants from "expo-constants";
+import { getAppLink } from "../../config/links";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -69,9 +70,7 @@ export default function ReportBugScreen({ navigation }: Props) {
 
   const platform = Platform.OS;
 
-  const bugReportUrl =
-    (Constants.expoConfig?.extra?.bugReportUrl as string | undefined) ??
-    "https://example.com/report-bug";
+  const bugReportUrl = getAppLink("bugReportUrl");
 
   useEffect(() => {
     navigation.setOptions?.({
@@ -85,6 +84,11 @@ export default function ReportBugScreen({ navigation }: Props) {
 
     if (!cleanTitle || !cleanDescription) {
       Alert.alert(tr("title"), tr("fillBoth"));
+      return;
+    }
+
+    if (!bugReportUrl) {
+      Alert.alert(tr("title"), tr("openFailed"));
       return;
     }
 

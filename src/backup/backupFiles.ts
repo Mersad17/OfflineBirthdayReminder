@@ -145,6 +145,17 @@ async function writeBackupFile(args: {
   content: string;
 }) {
   const dir = await ensureBackupsDirectory();
+
+  // Keep only the newest backup inside the app. Older copies (some without a
+  // password) would otherwise pile up on the phone.
+  try {
+    for (const entry of dir.list()) {
+      if (entry instanceof File && entry.name !== args.filename) entry.delete();
+    }
+  } catch (error) {
+    console.log("Old backup cleanup failed:", error);
+  }
+
   const file = new File(dir, args.filename);
 
   if (file.exists) {

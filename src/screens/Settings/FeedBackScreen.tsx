@@ -16,6 +16,7 @@ import {
   View,
 } from "react-native";
 import Constants from "expo-constants";
+import { getAppLink } from "../../config/links";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -67,9 +68,7 @@ export default function FeedbackScreen({ navigation }: Props) {
 
   const platform = Platform.OS;
 
-  const feedbackUrl =
-    (Constants.expoConfig?.extra?.feedbackUrl as string | undefined) ??
-    "https://example.com/feedback";
+  const feedbackUrl = getAppLink("feedbackUrl");
 
   useEffect(() => {
     navigation.setOptions?.({
@@ -82,6 +81,11 @@ export default function FeedbackScreen({ navigation }: Props) {
 
     if (!cleanMessage) {
       Alert.alert(tr("title"), tr("empty"));
+      return;
+    }
+
+    if (!feedbackUrl) {
+      Alert.alert(tr("title"), tr("openFailed"));
       return;
     }
 
