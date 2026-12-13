@@ -16,6 +16,7 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import Constants from "expo-constants";
+import { getAppLink } from "../../config/links";
 
 import { SettingsStackParamsList } from "../../navigation/SettingsStack";
 import { useAppearance } from "../../appearance/AppearanceContext";
@@ -64,13 +65,10 @@ export default function AppInfoScreen({ navigation }: Props) {
   const environment = __DEV__ ? tr("dev") : tr("prod");
   const platformLabel = Platform.OS === "ios" ? "iOS" : "Android";
 
-  const privacyUrl =
-    (Constants.expoConfig?.extra?.privacyUrl as string | undefined) ??
-    "https://example.com/privacy";
-
-  const termsUrl =
-    (Constants.expoConfig?.extra?.termsUrl as string | undefined) ??
-    "https://example.com/terms";
+  const privacyUrl = getAppLink("privacyUrl");
+  const termsUrl = getAppLink("termsUrl");
+  const feedbackReady = getAppLink("feedbackUrl") !== null;
+  const bugReportReady = getAppLink("bugReportUrl") !== null;
 
   useEffect(() => {
     navigation.setOptions?.({
@@ -251,6 +249,7 @@ export default function AppInfoScreen({ navigation }: Props) {
             />
           </View>
 
+          {feedbackReady || bugReportReady ? (
           <View
             style={[
               styles.card,
@@ -267,14 +266,18 @@ export default function AppInfoScreen({ navigation }: Props) {
               colors={colors}
             />
 
+            {feedbackReady ? (
             <ActionRow
               icon="chatbubble-ellipses-outline"
               title={tr("feedback")}
               subtitle={tr("feedbackText")}
               colors={colors}
               onPress={() => navigation.navigate("Feedback")}
+              isLast={!bugReportReady}
             />
+            ) : null}
 
+            {bugReportReady ? (
             <ActionRow
               icon="bug-outline"
               title={tr("bug")}
@@ -283,8 +286,11 @@ export default function AppInfoScreen({ navigation }: Props) {
               onPress={() => navigation.navigate("ReportBug")}
               isLast
             />
+            ) : null}
           </View>
+          ) : null}
 
+          {privacyUrl || termsUrl ? (
           <View
             style={[
               styles.card,
@@ -301,23 +307,29 @@ export default function AppInfoScreen({ navigation }: Props) {
               colors={colors}
             />
 
+            {privacyUrl ? (
             <ActionRow
               icon="shield-outline"
               title={tr("policy")}
               subtitle={tr("policyText")}
               colors={colors}
-              onPress={() => openLink(privacyUrl)}
+              onPress={() => openLink(privacyUrl!)}
+              isLast={!termsUrl}
             />
+            ) : null}
 
+            {termsUrl ? (
             <ActionRow
               icon="reader-outline"
               title={tr("terms")}
               subtitle={tr("termsText")}
               colors={colors}
-              onPress={() => openLink(termsUrl)}
+              onPress={() => openLink(termsUrl!)}
               isLast
             />
+            ) : null}
           </View>
+          ) : null}
 
           <View style={styles.footer}>
             <Text style={[styles.footerTitle, { color: colors.title }]}>

@@ -46,6 +46,12 @@ const config: ExpoConfig = {
   },
 
   extra: {
+    // Fill these in (https only) to turn on Feedback, Report a problem and the
+    // legal links in Settings. Left empty, those options are hidden.
+    feedbackUrl: "",
+    bugReportUrl: "",
+    privacyUrl: "",
+    termsUrl: "",
     eas: {
       projectId: "96199366-28f3-491d-9e30-f08b3f1cd9b8"
     }

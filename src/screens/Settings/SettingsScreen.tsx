@@ -18,6 +18,7 @@ import { Screen } from "../../components/Screen";
 import { clearDummyData, seedDummyData } from "../../dev/dummyDataSeeder";
 import { setAdvancedMode, useAdvancedMode } from "../../settings/advancedMode";
 import { lastBackupLabel, useBackupStatus } from "../../settings/backupStatus";
+import { getAppLink } from "../../config/links";
 
 type Props = NativeStackScreenProps<SettingsStackParamsList, "SettingsHome">;
 
@@ -211,6 +212,7 @@ export default function SettingsScreen({ navigation }: Props) {
           </SettingsSection>
 
           <SettingsSection title={t("main.help")} icon="help-buoy-outline" colors={colors}>
+            {getAppLink("bugReportUrl") ? (
             <SettingsRow
               customIcon={
                 <MaterialCommunityIcons
@@ -224,6 +226,8 @@ export default function SettingsScreen({ navigation }: Props) {
               onPress={() => navigation.navigate("ReportBug")}
               colors={colors}
             />
+            ) : null}
+            {getAppLink("feedbackUrl") ? (
             <SettingsRow
               icon="chatbubble-ellipses-outline"
               title={t("main.feedback")}
@@ -231,6 +235,7 @@ export default function SettingsScreen({ navigation }: Props) {
               onPress={() => navigation.navigate("Feedback")}
               colors={colors}
             />
+            ) : null}
             <SettingsRow
               icon="diamond-outline"
               title={t("main.plan")}

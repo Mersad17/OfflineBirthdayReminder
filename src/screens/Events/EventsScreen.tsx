@@ -28,7 +28,6 @@ import {
 } from "../../events/types";
 import { formatDateEU } from "../../lib/date";
 import { getEventTimeInfo } from "../../events/utils";
-import { AppId } from "../../contacts/types";
 
 type Tab = "upcoming" | "past";
 

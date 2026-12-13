@@ -27,7 +27,7 @@ i18n.use(initReactI18next).init({
   lng: getDeviceLanguage(),
   fallbackLng: "en",
 
-  ns: ["common", "auth", "settings"],
+  ns: ["common", "settings"],
   defaultNS: "common",
 
   interpolation: {

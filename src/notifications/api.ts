@@ -100,8 +100,3 @@ export async function unregisterPushTokens() {
   };
 }
 
-export async function areLocalNotificationsEnabled() {
-  const status = await fetchPushStatus();
-
-  return status.push_enabled;
-}

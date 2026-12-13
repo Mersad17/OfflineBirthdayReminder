@@ -2,8 +2,6 @@ import i18n from "../i18n";
 
 export type EventTypeValue = 1 | 2 | 3 | 4 | 5 | 6;
 
-export type EventType = EventTypeValue;
-
 import { AppId, Contact } from "../contacts/types";
 
 export type ReminderStatus = number;
@@ -50,7 +48,6 @@ export type CreateReminderInput = {
   is_active?: boolean;
 };
 
-export type UpdateReminderInput = Partial<CreateReminderInput>;
 export type EventDTO = {
   id: AppId;
 
@@ -107,21 +104,6 @@ export type CreateEventInput = {
 };
 
 export type UpdateEventPayload = Partial<CreateEventInput>;
-
-export type UpcomingEvent = {
-  id: AppId;
-  contactId: AppId;
-  contactName: string;
-
-  type: EventTypeValue;
-
-  originalDate: string;
-  nextOccurrence: Date;
-  daysUntil: number;
-  formattedDate: string;
-
-  section: "This week" | "Next week" | "Later";
-};
 
 export const EVENT_TYPE_META: Record<
   EventTypeValue,

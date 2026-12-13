@@ -75,8 +75,10 @@ function mimeFromExtension(ext: string) {
   }
 }
 
+/** Only letters, digits, "-", "_" and "."; never a hidden or "." / ".." name. */
 function safeFileName(input: string) {
-  return input.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const cleaned = input.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/^\.+/, "").slice(0, 120);
+  return cleaned || "photo";
 }
 
 async function ensureDirectory(uri: string) {
@@ -201,9 +203,8 @@ export async function restoreContactPhotosFromBackup(
       );
 
       const ext = getExtensionFromMimeTypeOrName(photo.mimeType, photo.fileName);
-      const fileName = safeFileName(
-        photo.fileName || `contact-${mappedContactId}.${ext}`
-      );
+      // Named after the id only: two people's photos can share a file name
+      const fileName = safeFileName(`contact-${mappedContactId}.${ext}`);
 
       const fileUri = `${baseDirectory}${fileName}`;
 
@@ -351,9 +352,7 @@ export async function restoreAlbumPhotosFromBackup(
       );
 
       const ext = getExtensionFromMimeTypeOrName(photo.mimeType, photo.fileName);
-      const fileName = safeFileName(
-        photo.fileName || `album-photo-${mappedPhotoId}.${ext}`
-      );
+      const fileName = safeFileName(`album-photo-${mappedPhotoId}.${ext}`);
 
       const fileUri = `${baseDirectory}${fileName}`;
 
