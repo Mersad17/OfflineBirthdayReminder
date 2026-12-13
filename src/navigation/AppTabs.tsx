@@ -1,11 +1,14 @@
 import React from "react";
 import {
+  ActivityIndicator,
   Alert,
+  FlatList,
   Modal,
   Platform,
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -19,6 +22,9 @@ import SettingsStack from "./SettingsStack";
 import HomeStackNavigator from "./HomeStackNavigation";
 import { useAppearance } from "../appearance/AppearanceContext";
 import { useAccess } from "../access/AccessContext";
+import { fetchContacts } from "../contacts/repository";
+import { Contact } from "../contacts/types";
+import { useAdvancedMode } from "../settings/advancedMode";
 
 const Tab = createBottomTabNavigator();
 
@@ -61,6 +67,7 @@ function makeAddMenuColors(settings: any): AddMenuColors {
 export default function AppTabs() {
   const { settings } = useAppearance();
   const { checkCanCreateContact } = useAccess();
+  const advancedMode = useAdvancedMode();
 
   const [addMenuVisible, setAddMenuVisible] = React.useState(false);
   const addTabNavigationRef = React.useRef<any>(null);
@@ -145,34 +152,20 @@ function goToAddEvent() {
   });
 }
 
-function goToAddBirthday() {
+function goToLogTalk(contactId: string) {
   closeAddMenu();
 
   requestAnimationFrame(() => {
-    const rootNavigation = getRootNavigation();
+    const tabNavigation = getTabNavigation();
 
-    rootNavigation?.navigate?.("GlobalAddEvent", {
-      initialType: 1,
-      initialTitle: "Birthday",
+    tabNavigation?.navigate?.("Home", {
+      screen: "LogInteraction",
+      params: { contactId },
+      // Keep Home underneath so "back" returns to it.
+      initial: false,
     });
   });
 }
-
-  function goToCheckInRhythm() {
-    closeAddMenu();
-
-    requestAnimationFrame(() => {
-      const tabNavigation = getTabNavigation();
-
-      tabNavigation?.navigate?.("Contacts");
-
-      Alert.alert(
-        "Choose a person",
-        "Open a person profile, then set their check-in rhythm. Next we can make this open a dedicated check-in screen directly.",
-        [{ text: "OK" }]
-      );
-    });
-  }
 
   return (
     <>
@@ -225,7 +218,7 @@ function goToAddBirthday() {
         <Tab.Screen
           name="Home"
           component={HomeStackNavigator}
-          options={{ tabBarLabel: "Today" }}
+          options={{ tabBarLabel: "Home" }}
         />
 
         <Tab.Screen
@@ -289,12 +282,12 @@ function goToAddBirthday() {
       <CreateMenuModal
         visible={addMenuVisible}
         onClose={closeAddMenu}
+        advancedMode={advancedMode}
         onAddContact={goToAddContact}
+        onLogTalk={goToLogTalk}
+        onAddEvent={goToAddEvent}
         onSmartReminder={goToSmartReminder}
         onAskNextTime={goToAskNextTime}
-        onAddEvent={goToAddEvent}
-        onAddBirthday={goToAddBirthday}
-        onCheckInRhythm={goToCheckInRhythm}
         colors={addMenuColors}
       />
     </>
@@ -303,31 +296,38 @@ function goToAddBirthday() {
 
 function CreateMenuModal({
   visible,
+  advancedMode,
   onClose,
   onAddContact,
+  onLogTalk,
+  onAddEvent,
   onSmartReminder,
   onAskNextTime,
-  onAddEvent,
-  onAddBirthday,
-  onCheckInRhythm,
   colors,
 }: {
   visible: boolean;
+  advancedMode: boolean;
   onClose: () => void;
   onAddContact: () => void;
+  onLogTalk: (contactId: string) => void;
+  onAddEvent: () => void;
   onSmartReminder: () => void;
   onAskNextTime: () => void;
-  onAddEvent: () => void;
-  onAddBirthday: () => void;
-  onCheckInRhythm: () => void;
   colors: AddMenuColors;
 }) {
+  // "menu" shows the choices; "pickPerson" asks who you talked to.
+  const [step, setStep] = React.useState<"menu" | "pickPerson">("menu");
+
+  React.useEffect(() => {
+    if (visible) setStep("menu");
+  }, [visible]);
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={step === "pickPerson" ? () => setStep("menu") : onClose}
     >
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable
@@ -336,82 +336,65 @@ function CreateMenuModal({
         >
           <View style={[styles.sheetHandle, { backgroundColor: colors.border }]} />
 
-          <View style={styles.sheetHeader}>
-            <View
-              style={[
-                styles.sheetIcon,
-                { backgroundColor: colors.softPrimary },
-              ]}
-            >
-              <Ionicons name="sparkles-outline" size={22} color={colors.primary} />
-            </View>
-
-            <View style={styles.sheetTitleWrap}>
-              <Text style={[styles.sheetEyebrow, { color: colors.primary }]}>
-                ADD MOMENT
-              </Text>
-
+          {step === "menu" ? (
+            <>
               <Text style={[styles.sheetTitle, { color: colors.title }]}>
                 What do you want to add?
               </Text>
 
-              <Text style={[styles.sheetSubtitle, { color: colors.text }]}>
-                Create a person, reminder, event, birthday, or follow-up from one place.
-              </Text>
-            </View>
-          </View>
+              <View style={styles.actionList}>
+                <CreateAction
+                  icon="person-add-outline"
+                  title="New person"
+                  subtitle="Someone you want to stay close to"
+                  onPress={onAddContact}
+                  colors={colors}
+                />
 
-          <View style={styles.actionList}>
-            <CreateAction
-              icon="person-add-outline"
-              title="New person"
-              subtitle="Create a private memory profile."
-              onPress={onAddContact}
+                <CreateAction
+                  icon="chatbubbles-outline"
+                  title="I talked to someone"
+                  subtitle="Save a call, message or meeting"
+                  onPress={() => setStep("pickPerson")}
+                  colors={colors}
+                />
+
+                <CreateAction
+                  icon="gift-outline"
+                  title="Birthday or date"
+                  subtitle="A birthday, anniversary or other day"
+                  onPress={onAddEvent}
+                  colors={colors}
+                />
+
+                {advancedMode ? (
+                  <View style={styles.twoColumnRow}>
+                    <SmallCreateAction
+                      icon="notifications-outline"
+                      title="Smart reminder"
+                      subtitle="Follow up later"
+                      onPress={onSmartReminder}
+                      colors={colors}
+                    />
+
+                    <SmallCreateAction
+                      icon="chatbubble-ellipses-outline"
+                      title="Ask next time"
+                      subtitle="Save a question"
+                      onPress={onAskNextTime}
+                      colors={colors}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            </>
+          ) : (
+            <PersonPicker
               colors={colors}
+              onBack={() => setStep("menu")}
+              onPick={(contact) => onLogTalk(String(contact.id))}
             />
-
-            <CreateAction
-              icon="notifications-outline"
-              title="Smart reminder"
-              subtitle="Remember to call, ask, follow up, or do something."
-              onPress={onSmartReminder}
-              colors={colors}
-            />
-
-            <CreateAction
-              icon="calendar-outline"
-              title="Event"
-              subtitle="Add a meeting, important date, holiday, or moment."
-              onPress={onAddEvent}
-              colors={colors}
-            />
-
-            <CreateAction
-              icon="chatbubble-ellipses-outline"
-              title="Ask next time"
-              subtitle="Save a question to remember for the next conversation."
-              onPress={onAskNextTime}
-              colors={colors}
-            />
-
-            <View style={styles.twoColumnRow}>
-              <SmallCreateAction
-                icon="gift-outline"
-                title="Birthday"
-                subtitle="Add a special date"
-                onPress={onAddBirthday}
-                colors={colors}
-              />
-
-              <SmallCreateAction
-                icon="heart-outline"
-                title="Check-in"
-                subtitle="Stay in touch"
-                onPress={onCheckInRhythm}
-                colors={colors}
-              />
-            </View>
-          </View>
+          )}
 
           <TouchableOpacity
             style={[styles.cancelButton, { backgroundColor: colors.softCard }]}
@@ -425,6 +408,127 @@ function CreateMenuModal({
         </Pressable>
       </Pressable>
     </Modal>
+  );
+}
+
+function PersonPicker({
+  colors,
+  onBack,
+  onPick,
+}: {
+  colors: AddMenuColors;
+  onBack: () => void;
+  onPick: (contact: Contact) => void;
+}) {
+  const [search, setSearch] = React.useState("");
+  const [people, setPeople] = React.useState<Contact[]>([]);
+  const [loading, setLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const response: any = await fetchContacts({
+          page: 1,
+          search: search.trim() || undefined,
+        });
+        if (!cancelled) setPeople(response?.results ?? []);
+      } catch (error) {
+        console.log("Person picker load error", error);
+        if (!cancelled) setPeople([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }, 200);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search]);
+
+  return (
+    <View>
+      <View style={styles.pickerHeader}>
+        <TouchableOpacity
+          onPress={onBack}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
+          <Ionicons name="chevron-back" size={24} color={colors.title} />
+        </TouchableOpacity>
+        <Text style={[styles.sheetTitle, styles.pickerTitle, { color: colors.title }]}>
+          Who did you talk to?
+        </Text>
+      </View>
+
+      <TextInput
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Search a name"
+        placeholderTextColor={withAlpha(colors.text, "88")}
+        autoFocus
+        style={[
+          styles.searchInput,
+          { color: colors.title, backgroundColor: colors.softCard, borderColor: colors.border },
+        ]}
+      />
+
+      <View style={styles.pickerList}>
+        {loading && people.length === 0 ? (
+          <ActivityIndicator color={colors.primary} style={styles.pickerLoading} />
+        ) : people.length === 0 ? (
+          <Text style={[styles.pickerEmpty, { color: colors.text }]}>
+            No one found.
+          </Text>
+        ) : (
+          <FlatList
+            data={people}
+            keyExtractor={(item) => String(item.id)}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => {
+              const name = [item.first_name, item.last_name].filter(Boolean).join(" ");
+
+              return (
+                <TouchableOpacity
+                  style={[styles.personRow, { borderColor: colors.border }]}
+                  onPress={() => onPick(item)}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.personAvatar, { backgroundColor: colors.softPrimary }]}>
+                    <Text style={[styles.personInitials, { color: colors.primary }]}>
+                      {initialsOf(name)}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[styles.personName, { color: colors.title }]}
+                    numberOfLines={1}
+                  >
+                    {name || "Unnamed"}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.text} />
+                </TouchableOpacity>
+              );
+            }}
+          />
+        )}
+      </View>
+    </View>
+  );
+}
+
+function initialsOf(name: string) {
+  return (
+    name
+      .split(" ")
+      .filter(Boolean)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || "?"
   );
 }
 
@@ -577,31 +681,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
 
-  sheetHeader: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 16,
-  },
 
-  sheetIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 
-  sheetTitleWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
 
-  sheetEyebrow: {
-    fontSize: 11,
-    fontWeight: "900",
-    letterSpacing: 0.8,
-    marginBottom: 5,
-  },
 
   sheetTitle: {
     fontSize: 23,
@@ -609,16 +691,73 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
 
-  sheetSubtitle: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: "600",
-    marginTop: 6,
-    opacity: 0.78,
-  },
 
   actionList: {
     gap: 10,
+    marginTop: 14,
+  },
+
+  pickerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 12,
+  },
+
+  pickerTitle: {
+    flex: 1,
+  },
+
+  searchInput: {
+    height: 46,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    fontSize: 15,
+    fontWeight: "600",
+  },
+
+  pickerList: {
+    height: 300,
+    marginTop: 10,
+  },
+
+  pickerLoading: {
+    marginTop: 24,
+  },
+
+  pickerEmpty: {
+    textAlign: "center",
+    marginTop: 24,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+
+  personRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 56,
+    borderBottomWidth: 1,
+  },
+
+  personAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  personInitials: {
+    fontSize: 13,
+    fontWeight: "900",
+  },
+
+  personName: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "700",
   },
 
   actionRow: {
