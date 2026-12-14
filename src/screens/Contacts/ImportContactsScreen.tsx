@@ -7,7 +7,6 @@ import {
   Text,
   TextInput,
   FlatList,
-  TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
   Alert,
@@ -15,6 +14,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { TouchableOpacity } from "../../components/ui";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Screen } from "../../components/Screen";

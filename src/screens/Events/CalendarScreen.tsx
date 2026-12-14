@@ -14,9 +14,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { haptics, TouchableOpacity, a11yText } from "../../components/ui";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -279,12 +279,15 @@ export default function CalendarScreen({ navigation }: Props) {
   );
 
   async function onRefresh() {
+    haptics.tap();
     setRefreshing(true);
     setHasMore(true);
 
-    await loadCalendar({ reset: false, forceRefresh: true });
-
-    setRefreshing(false);
+    try {
+      await loadCalendar({ reset: false, forceRefresh: true });
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   const visibleItems = useMemo(() => {
@@ -866,6 +869,7 @@ function MonthHeader({
   return (
     <View style={styles.monthHeader}>
       <TouchableOpacity
+        accessibilityLabel={a11yText("previousMonth")}
         onPress={onPrevious}
         style={styles.monthArrow}
         activeOpacity={0.8}
@@ -878,6 +882,7 @@ function MonthHeader({
       </Text>
 
       <TouchableOpacity
+        accessibilityLabel={a11yText("nextMonth")}
         onPress={onNext}
         style={styles.monthArrow}
         activeOpacity={0.8}

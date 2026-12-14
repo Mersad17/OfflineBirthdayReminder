@@ -12,9 +12,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity, choiceA11y } from "../../components/ui";
 import DateTimePicker, {
   DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
@@ -1151,12 +1151,13 @@ function CreateGroupModal({
           </Text>
 
           <View style={styles.optionWrap}>
-            {GROUP_ICONS.map((item) => {
+            {GROUP_ICONS.map((item, choiceIndex) => {
               const active = icon === item;
 
               return (
                 <TouchableOpacity
                   key={item}
+                  {...choiceA11y("icon", choiceIndex, active)}
                   style={[
                     styles.iconOption,
                     {
@@ -1184,12 +1185,13 @@ function CreateGroupModal({
           </Text>
 
           <View style={styles.optionWrap}>
-            {LABEL_COLORS.map((item) => {
+            {LABEL_COLORS.map((item, choiceIndex) => {
               const active = color === item;
 
               return (
                 <TouchableOpacity
                   key={item}
+                  {...choiceA11y("color", choiceIndex, active)}
                   style={[
                     styles.colorOption,
                     {
@@ -1287,12 +1289,13 @@ function CreateTagModal({
           </Text>
 
           <View style={styles.optionWrap}>
-            {LABEL_COLORS.map((item) => {
+            {LABEL_COLORS.map((item, choiceIndex) => {
               const active = color === item;
 
               return (
                 <TouchableOpacity
                   key={item}
+                  {...choiceA11y("color", choiceIndex, active)}
                   style={[
                     styles.colorOption,
                     {

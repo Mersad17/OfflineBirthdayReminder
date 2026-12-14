@@ -146,7 +146,8 @@
     "inDays_one": "Pas 1 dite",
     "inDays_other": "Pas {{count}} ditësh",
     "inWeeks_one": "Pas 1 jave",
-    "inWeeks_other": "Pas {{count}} javësh"
+    "inWeeks_other": "Pas {{count}} javësh",
+    "nextOn": "Herën tjetër: {{date}}"
   },
   "list": {
     "loading": "Duke ngarkuar datat…",

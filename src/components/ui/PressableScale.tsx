@@ -5,6 +5,7 @@
 import React, { useRef } from "react";
 import { Animated, Pressable, PressableProps, StyleProp, ViewStyle } from "react-native";
 import { haptics } from "./haptics";
+import { labelFromChildren } from "./iconLabel";
 import { useReducedMotion } from "./useReducedMotion";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -47,6 +48,7 @@ export function PressableScale({
       {...rest}
       disabled={disabled}
       accessibilityRole={rest.accessibilityRole ?? "button"}
+      accessibilityLabel={rest.accessibilityLabel ?? labelFromChildren(children) ?? undefined}
       accessibilityState={{ disabled: !!disabled, ...rest.accessibilityState }}
       onPressIn={(e) => {
         animateTo(scaleTo);

@@ -35,6 +35,8 @@ import {
   CreateContactTagInput,
   UpdateContactInput,
 } from "./types";
+import { toYMD } from "../events/occurrence";
+import { deleteContactPhotoFile, isAppFileUri, keepContactPhoto } from "../lib/appFiles";
 
 export type ContactFilters = {
   page?: number;
@@ -67,7 +69,8 @@ function toDateOnly(value: unknown): string | null {
   }
 
   if (value instanceof Date) {
-    return value.toISOString().slice(0, 10);
+    // The phone's calendar day (toISOString would give the UTC day)
+    return toYMD(value);
   }
 
   return String(value).slice(0, 10);
@@ -866,7 +869,8 @@ export async function createContact(
     talkLastAt: toDateOnly(payload.talk_last_at),
     talkNextAt: toDateOnly(payload.talk_next_at),
 
-    photoUri: payload.photo_uri ?? null,
+    // A picked photo sits in the cache, which the phone may empty: copy it
+    photoUri: await keepContactPhoto(payload.photo_uri, contactId),
 
     shortDescription: payload.short_description ?? null,
 
@@ -982,7 +986,18 @@ export async function updateContact(
    * string = save photo uri
    */
   if (payload.photo_uri !== undefined) {
-    updateData.photoUri = payload.photo_uri;
+    const [existing] = await db
+      .select({ photoUri: contact.photoUri })
+      .from(contact)
+      .where(eq(contact.id, contactId))
+      .limit(1);
+
+    updateData.photoUri = await keepContactPhoto(payload.photo_uri, contactId);
+
+    // The old photo file is no longer used
+    if (existing?.photoUri && existing.photoUri !== updateData.photoUri) {
+      await deleteContactPhotoFile(existing.photoUri);
+    }
   }
 
  if (payload.short_description !== undefined) {
@@ -1055,4 +1070,25 @@ export async function deleteContact(id: AppId | number) {
     data: null,
     status: 204,
   };
+}
+
+/**
+ * Older versions saved picked photos in the cache folder, which the phone may
+ * empty. Copies any such photo that still exists into permanent storage.
+ * Safe to run on every start: it only touches photos outside the app's folder.
+ */
+export async function keepCachedContactPhotos() {
+  const rows = await db
+    .select({ id: contact.id, photoUri: contact.photoUri })
+    .from(contact)
+    .where(and(eq(contact.userId, LOCAL_USER_ID), isNull(contact.deletedAt)));
+
+  for (const row of rows) {
+    if (!row.photoUri || isAppFileUri(row.photoUri)) continue;
+
+    const kept = await keepContactPhoto(row.photoUri, row.id);
+    if (kept !== row.photoUri) {
+      await db.update(contact).set({ photoUri: kept }).where(eq(contact.id, row.id));
+    }
+  }
 }

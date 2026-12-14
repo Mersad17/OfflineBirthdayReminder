@@ -7,14 +7,13 @@ import { Alert, Linking, Platform } from "react-native";
 import { createInteraction } from "../interactions/repository";
 import { InteractionType } from "../interactions/types";
 import { cleanPhone } from "./phone";
+import { EVENT_ANNIVERSARY, EVENT_BIRTHDAY, wishTemplateKey } from "./wishTemplates";
 
-export const EVENT_BIRTHDAY = 1;
-export const EVENT_ANNIVERSARY = 2;
-
-export function wishMessage(firstName: string, eventType?: number | null) {
-  if (eventType === EVENT_BIRTHDAY) return String(i18n.t("notify:actions.happyBirthday", { name: firstName }));
-  if (eventType === EVENT_ANNIVERSARY) return String(i18n.t("notify:actions.happyAnniversary", { name: firstName }));
-  return "";
+/** A ready-made message for the day (see wishTemplates.ts); "" for other events. */
+export function wishMessage(firstName: string, eventType?: number | null, today = new Date()) {
+  const name = (firstName || "").trim();
+  const key = wishTemplateKey(name, eventType, today);
+  return key ? String(i18n.t(key, { name })) : "";
 }
 
 export function wishNote(eventType?: number | null) {

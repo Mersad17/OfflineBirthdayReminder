@@ -84,6 +84,10 @@
       "photo_albums": {
         "title": "Albume fotosh",
         "subtitle": "Kujtime dhe foto të përbashkëta"
+      },
+      "gift_ideas": {
+        "title": "Ide për dhurata",
+        "subtitle": "Ide, dhurata të blera dhe të dhëna"
       }
     },
     "applyGroupTitle": "Të përdoret për {{group}}?",
@@ -421,7 +425,9 @@
     "children": "Fëmijët",
     "simple": "Pema familjare",
     "simpleText": "Kjo tregon familjen më të afërt të këtij personi.",
-    "current": "Ky person"
+    "current": "Ky person",
+    "viewAllConnections_one": "Shiko {{count}} lidhje",
+    "viewAllConnections_other": "Shiko të {{count}} lidhjet"
   },
   "album": {
     "fallbackTitle": "Album fotosh",
@@ -446,5 +452,31 @@
     "eyebrow": "ALBUM FOTOSH",
     "notAvailable": "Fotoja nuk është e disponueshme.",
     "swipe": "Rrëshqit për foton tjetër"
+  },
+  "gifts": {
+    "title": "Ide për dhurata",
+    "subtitle": "Shëno çfarë do t’i pëlqente {{name}}",
+    "placeholder": "Shto një ide për dhuratë…",
+    "add": "Shto ide për dhuratë",
+    "empty": "Ende pa ide. Kur {{name}} përmend diçka që i pëlqen, shkruaje këtu.",
+    "status": {
+      "idea": "Ide",
+      "bought": "E blerë",
+      "given": "E dhënë"
+    },
+    "next": {
+      "idea": "Prek kur ta blesh",
+      "bought": "Prek kur ta japësh",
+      "given": "Prek për ta bërë sërish ide"
+    },
+    "deleteTitle": "Të fshihet kjo ide?",
+    "deleteMessage": "“{{gift}}” do të hiqet.",
+    "deleteLabel": "Fshi {{gift}}",
+    "cancel": "Anulo",
+    "delete": "Fshi",
+    "saveFailed": "Dhurata nuk u ruajt. Provo përsëri.",
+    "showGiven_one": "Shfaq {{count}} dhuratë të dhënë",
+    "showGiven_other": "Shfaq {{count}} dhurata të dhëna",
+    "hideGiven": "Fshih dhuratat e dhëna"
   }
 }

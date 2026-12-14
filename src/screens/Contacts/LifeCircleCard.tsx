@@ -11,9 +11,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity, a11yText } from "../../components/ui";
 import { useIsFocused } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -298,8 +298,7 @@ const [familyTreeOpen, setFamilyTreeOpen] = useState(false);
             activeOpacity={0.84}
           >
             <Text style={[styles.viewAllText, { color: colors.title }]}>
-              View all {connections.length} connection
-              {connections.length > 1 ? "s" : ""}
+              {tr("viewAllConnections", { count: connections.length })}
             </Text>
 
             <Ionicons name="chevron-forward" size={17} color={colors.muted} />
@@ -731,6 +730,7 @@ function LifeCircleModal({
 
           <View style={styles.viewAllTopRow}>
             <TouchableOpacity
+              accessibilityLabel={a11yText("close")}
               style={styles.viewAllCloseButton}
               onPress={onClose}
               activeOpacity={0.85}
@@ -976,6 +976,7 @@ function FamilyTreeModal({
 
           <View style={styles.treeHeaderTopRow}>
             <TouchableOpacity
+              accessibilityLabel={a11yText("close")}
               style={styles.treeHeaderButton}
               onPress={onClose}
               activeOpacity={0.85}

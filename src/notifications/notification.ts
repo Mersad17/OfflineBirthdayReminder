@@ -32,6 +32,8 @@ export type ReminderNotificationArgs = {
   eventType?: number | null;
   /** Action buttons (Call / Text / Wished), see notifications/actions.ts */
   categoryIdentifier?: string | null;
+  /** One more line under the message, e.g. "🎁 Gift ideas: …" */
+  extraLine?: string | null;
 };
 
 export type ScheduleReminderNotificationArgs = ReminderNotificationArgs & {
@@ -244,7 +246,9 @@ export function buildReminderNotificationContent(
 
   return {
     title: limitText(copy.title, 70),
-    body: limitText(copy.body, 140),
+    body: args.extraLine
+      ? `${limitText(copy.body, 140)}\n${limitText(args.extraLine, 90)}`
+      : limitText(copy.body, 140),
     sound: true,
     ...(args.categoryIdentifier
       ? { categoryIdentifier: args.categoryIdentifier }

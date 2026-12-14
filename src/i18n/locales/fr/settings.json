@@ -622,5 +622,14 @@
       "photos_other": "{{count}} photos",
       "restoredFailed": "{{restored}} restaurées, {{failed}} en échec"
     }
+  },
+  "calendarExport": {
+    "row": "Ajouter les anniversaires au calendrier",
+    "rowSub": "Créer un fichier pour Google, Apple ou Outlook",
+    "calendarName": "Anniversaires (Birthdayly)",
+    "eventTitle": "🎂 Anniversaire de {{name}}",
+    "shareTitle": "Ouvrir les anniversaires dans votre calendrier",
+    "empty": "Aucun anniversaire à exporter pour l’instant",
+    "failed": "Impossible de créer le fichier du calendrier"
   }
 }

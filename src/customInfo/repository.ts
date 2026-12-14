@@ -24,6 +24,7 @@ import {
   SaveCustomInfoEntryInput,
   UpdateCustomInfoSectionInput,
 } from "./types";
+import { toYMD } from "../events/occurrence";
 
 const LOCAL_USER_ID = "local";
 
@@ -56,7 +57,8 @@ function toDateOnly(value: unknown): string | null {
   }
 
   if (value instanceof Date) {
-    return value.toISOString().slice(0, 10);
+    // The phone's calendar day (toISOString would give the UTC day)
+    return toYMD(value);
   }
 
   return String(value).slice(0, 10);

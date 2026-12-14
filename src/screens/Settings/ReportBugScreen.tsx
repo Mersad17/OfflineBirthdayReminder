@@ -13,9 +13,9 @@ import {
   Text,
   TextInput,
   TextInputProps,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity } from "../../components/ui";
 import Constants from "expo-constants";
 import { getAppLink } from "../../config/links";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";

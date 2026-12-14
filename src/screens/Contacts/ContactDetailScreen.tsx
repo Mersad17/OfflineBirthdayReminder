@@ -7,7 +7,6 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  TouchableOpacity,
   Alert,
   Image,
   TextInput,
@@ -18,6 +17,8 @@ import {
   Dimensions,
   Animated,
 } from "react-native";
+import { TouchableOpacity, a11yText, choiceA11y } from "../../components/ui";
+import GiftIdeasCard from "./GiftIdeasCard";
 import { ProfileLayoutModal } from "./ProfileLayoutModal";
 import { useContactProfileLayout } from "../../profileSections/useContactProfileLayout";
 import {
@@ -1288,6 +1289,14 @@ function renderProfileSection(sectionKey: ContactProfileSectionKey) {
         />
       );
 
+    case "gift_ideas":
+      return (
+        <GiftIdeasCard
+          contactId={String(currentContact.id)}
+          firstName={currentContact.first_name || ""}
+        />
+      );
+
     case "memory_hub":
       return (
         <MemoryHubCard
@@ -1460,7 +1469,7 @@ function renderProfileSection(sectionKey: ContactProfileSectionKey) {
   </>
 ) : (
   <>
-    {/* Simple page: 1. buttons  2. staying in touch  3. notes  4. dates */}
+    {/* Simple page: 1. buttons  2. staying in touch  3. notes  4. gift ideas  5. dates */}
     <SimpleActionBar
       phone={currentContact.phone}
       saving={savingTalked}
@@ -1471,6 +1480,7 @@ function renderProfileSection(sectionKey: ContactProfileSectionKey) {
     {renderProfileSection("relationship_health")}
     {renderProfileSection("recent_history")}
     {renderProfileSection("memory_hub")}
+    {renderProfileSection("gift_ideas")}
     <UpcomingPanel
       variant="full"
       title={tr("dates.title")}
@@ -1823,12 +1833,13 @@ function TagPickerModal({
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.tagColorRow}
               >
-                {LABEL_COLORS.map((color) => {
+                {LABEL_COLORS.map((color, choiceIndex) => {
                   const active = color === newTagColor;
 
                   return (
                     <TouchableOpacity
                       key={color}
+                      {...choiceA11y("color", choiceIndex, active)}
                       style={[
                         styles.tagColorDot,
                         {
@@ -2356,6 +2367,9 @@ function RelationshipHealthCard({
         </View>
 
         <TouchableOpacity
+          accessibilityRole="switch"
+          accessibilityLabel={a11yText("checkInReminder")}
+          accessibilityState={{ checked: enabled, disabled: saving }}
           activeOpacity={0.85}
           disabled={saving}
           onPress={() => onSave(enabled ? null : 7)}
@@ -3101,7 +3115,11 @@ function MemoryJournalModal({
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={styles.memoryJournalScreen}>
         <View style={styles.memoryJournalHeader}>
-          <TouchableOpacity style={styles.journalCloseButton} onPress={onClose}>
+          <TouchableOpacity
+            accessibilityLabel={a11yText("close")}
+            style={styles.journalCloseButton}
+            onPress={onClose}
+          >
             <Ionicons name="chevron-down" size={22} color={contactDetailTheme.title} />
           </TouchableOpacity>
 

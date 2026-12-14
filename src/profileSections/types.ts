@@ -4,6 +4,7 @@ export type ContactProfileSectionKey =
   | "primary_actions"
   | "about"
   | "ask_next_time"
+  | "gift_ideas"
   | "memory_hub"
   | "custom_info"
   | "events"

@@ -13,9 +13,9 @@ import {
   Text,
   TextInput,
   TextInputProps,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity, choiceA11y } from "../../components/ui";
 import DateTimePicker, {
   DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
@@ -147,9 +147,9 @@ export default function EditContactScreen({ route, navigation }: Props) {
         setBirthday(contactData.birthday || "");
 
         if (contactData.birthday) {
-          const parsedDate = new Date(contactData.birthday);
+          const parsedDate = parseLocalDate(contactData.birthday);
 
-          if (!Number.isNaN(parsedDate.getTime())) {
+          if (parsedDate) {
             setBirthdayDateObj(parsedDate);
           }
         }
@@ -181,9 +181,9 @@ export default function EditContactScreen({ route, navigation }: Props) {
         setKnownSince(savedKnownSince);
 
         if (savedKnownSince) {
-          const parsedKnownSince = new Date(savedKnownSince);
+          const parsedKnownSince = parseLocalDate(savedKnownSince);
 
-          if (!Number.isNaN(parsedKnownSince.getTime())) {
+          if (parsedKnownSince) {
             setKnownSinceDateObj(parsedKnownSince);
           }
         }
@@ -1388,12 +1388,13 @@ function CreateGroupModal({
           </Text>
 
           <View style={styles.optionWrap}>
-            {GROUP_ICONS.map((item) => {
+            {GROUP_ICONS.map((item, choiceIndex) => {
               const active = icon === item;
 
               return (
                 <TouchableOpacity
                   key={item}
+                  {...choiceA11y("icon", choiceIndex, active)}
                   style={[
                     styles.iconOption,
                     {
@@ -1421,12 +1422,13 @@ function CreateGroupModal({
           </Text>
 
           <View style={styles.optionWrap}>
-            {LABEL_COLORS.map((item) => {
+            {LABEL_COLORS.map((item, choiceIndex) => {
               const active = color === item;
 
               return (
                 <TouchableOpacity
                   key={item}
+                  {...choiceA11y("color", choiceIndex, active)}
                   style={[
                     styles.colorOption,
                     {
@@ -1524,12 +1526,13 @@ function CreateTagModal({
           </Text>
 
           <View style={styles.optionWrap}>
-            {LABEL_COLORS.map((item) => {
+            {LABEL_COLORS.map((item, choiceIndex) => {
               const active = color === item;
 
               return (
                 <TouchableOpacity
                   key={item}
+                  {...choiceA11y("color", choiceIndex, active)}
                   style={[
                     styles.colorOption,
                     {
@@ -2170,3 +2173,15 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
 });
+
+/**
+ * "1990-05-01" as midnight on the phone's calendar. new Date("1990-05-01")
+ * would be UTC midnight, which is April 30 in the Americas: the picker then
+ * opened one day early and saved the wrong birthday.
+ */
+function parseLocalDate(value?: string | null): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? "");
+  if (!match) return null;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isNaN(date.getTime()) ? null : date;
+}

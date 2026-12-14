@@ -13,9 +13,9 @@ import {
   RefreshControl,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { haptics, TouchableOpacity } from "../../components/ui";
 import { useIsFocused } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -159,6 +159,7 @@ export default function RemindersScreen({ navigation }: any) {
   }, [isFocused, load]);
 
   async function onRefresh() {
+    haptics.tap();
     setRefreshing(true);
 
     try {

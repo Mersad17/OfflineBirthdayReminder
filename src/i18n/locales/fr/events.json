@@ -146,7 +146,8 @@
     "inDays_one": "Dans 1 jour",
     "inDays_other": "Dans {{count}} jours",
     "inWeeks_one": "Dans 1 semaine",
-    "inWeeks_other": "Dans {{count}} semaines"
+    "inWeeks_other": "Dans {{count}} semaines",
+    "nextOn": "Prochaine fois : {{date}}"
   },
   "list": {
     "loading": "Chargement des dates…",

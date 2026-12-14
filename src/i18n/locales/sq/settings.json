@@ -622,5 +622,14 @@
       "photos_other": "{{count}} foto",
       "restoredFailed": "{{restored}} u rikthyen, {{failed}} dështuan"
     }
+  },
+  "calendarExport": {
+    "row": "Shto ditëlindjet në kalendar",
+    "rowSub": "Krijo një skedar për Google, Apple ose Outlook",
+    "calendarName": "Ditëlindjet (Birthdayly)",
+    "eventTitle": "🎂 Ditëlindja e {{name}}",
+    "shareTitle": "Hap ditëlindjet në kalendarin tënd",
+    "empty": "Ende nuk ka ditëlindje për të eksportuar",
+    "failed": "Skedari i kalendarit nuk u krijua"
   }
 }

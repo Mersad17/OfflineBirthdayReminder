@@ -14,10 +14,10 @@
 // reminder change. It also refreshes the Sunday summary (home/weeklySummary.ts).
 import i18n from "../i18n";
 import * as Notifications from "expo-notifications";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "../db/client";
-import { contact, contactEvent, reminder } from "../db/schema";
+import { contact, contactEvent, contactMemory, reminder } from "../db/schema";
 import { REMINDER_STATUS } from "../events/types";
 import { anniversaryInYear, daysBetweenYMD, parseYMD, toYMD } from "../events/occurrence";
 import { fetchPushStatus } from "../notifications/api";
@@ -31,9 +31,16 @@ import { CATEGORY_WISH, CATEGORY_WISH_WITH_PHONE } from "../notifications/catego
 import { cleanPhone } from "../contacts/phone";
 import { calculateReminderSendAt, parseTime } from "./reminderScheduling";
 import { scheduleWeeklySummary } from "../home/weeklySummary";
+import { GIFT_STATUS_TO_TYPE, giftIdeasList, wantsGiftHint } from "../gifts/gifts";
 
 /** Leaves room under iOS's 64 for check-in reminders and test notifications. */
 export const MAX_SCHEDULED_REMINDERS = 50;
+/** iOS keeps at most 64 pending notifications per app and silently drops the rest */
+const IOS_PENDING_LIMIT = 64;
+/** Kept free for the Sunday summary and a test notification */
+const RESERVED_SLOTS = 2;
+/** Event reminders always get at least this many slots, however many check-ins exist */
+const MIN_REMINDER_SLOTS = 30;
 
 const IDENTIFIER_PREFIX = "reminder-";
 /** Check-in reminders share the prefix but are managed elsewhere. */
@@ -115,10 +122,24 @@ function contactName(row: ContactRow) {
   return `${row.firstName || ""} ${row.lastName || ""}`.trim();
 }
 
-export function buildReminderContent(row: Row, sendAt: Date, eventDate: string) {
+/** Days from the notification to the event (0 = on the day). */
+function daysBefore(sendAt: Date, eventDate: string) {
+  return daysBetweenYMD(toYMD(sendAt), eventDate);
+}
+
+export function buildReminderContent(
+  row: Row,
+  sendAt: Date,
+  eventDate: string,
+  giftIdeas: string[] = []
+) {
   const { eventRow, contactRow, reminderRow } = row;
   const name = contactName(contactRow);
-  const daysUntilEvent = daysBetweenYMD(toYMD(sendAt), eventDate);
+  const daysUntilEvent = daysBefore(sendAt, eventDate);
+  const giftLine =
+    giftIdeas.length > 0 && wantsGiftHint(eventRow.type, daysUntilEvent)
+      ? String(i18n.t("notify:giftIdeas", { ideas: giftIdeasList(giftIdeas) }))
+      : null;
   const wishable = eventRow.type === 1 || eventRow.type === 2;
 
   // Call / Text / Wished buttons only make sense on the day itself
@@ -145,7 +166,33 @@ export function buildReminderContent(row: Row, sendAt: Date, eventDate: string) 
     daysUntilEvent,
     eventType: eventRow.type,
     categoryIdentifier,
+    extraLine: giftLine,
   });
+}
+
+/** Open gift ideas (not bought or given yet) per contact, oldest first. */
+async function loadGiftIdeas(contactIds: string[]): Promise<Map<string, string[]>> {
+  const ideas = new Map<string, string[]>();
+  if (contactIds.length === 0) return ideas;
+
+  const rows = await db
+    .select({ contactId: contactMemory.contactId, text: contactMemory.text })
+    .from(contactMemory)
+    .where(
+      and(
+        inArray(contactMemory.contactId, contactIds),
+        eq(contactMemory.memoryType, GIFT_STATUS_TO_TYPE.idea),
+        isNull(contactMemory.deletedAt)
+      )
+    )
+    .orderBy(asc(contactMemory.createdAt));
+
+  for (const row of rows) {
+    const list = ideas.get(row.contactId) ?? [];
+    list.push(row.text);
+    ideas.set(row.contactId, list);
+  }
+  return ideas;
 }
 
 // ---------------------------------------------------------------------------
@@ -210,13 +257,36 @@ async function runSync(askPermission: boolean): Promise<ReminderSyncResult> {
   }
   planned.sort((a, b) => a.sendAt.getTime() - b.sendAt.getTime());
 
-  const wanted = planned.slice(0, MAX_SCHEDULED_REMINDERS);
-  const waiting = planned.slice(MAX_SCHEDULED_REMINDERS);
+  const scheduledList = await Notifications.getAllScheduledNotificationsAsync();
+  const scheduled = new Map(scheduledList.map((n) => [n.identifier, n]));
+
+  // "Talk every X days" check-ins use slots too: shrink the budget so the
+  // total stays under the iOS limit
+  const checkIns = scheduledList.filter((n) => n.identifier.startsWith(CHECK_IN_PREFIX)).length;
+  const budget = Math.max(
+    MIN_REMINDER_SLOTS,
+    Math.min(MAX_SCHEDULED_REMINDERS, IOS_PENDING_LIMIT - RESERVED_SLOTS - checkIns)
+  );
+
+  const wanted = planned.slice(0, budget);
+  const waiting = planned.slice(budget);
   result.waiting = waiting.length;
 
   const wantedIds = new Set(wanted.map((p) => reminderIdentifier(p.row.reminderRow.id)));
-  const scheduledList = await Notifications.getAllScheduledNotificationsAsync();
-  const scheduled = new Map(scheduledList.map((n) => [n.identifier, n]));
+
+  // Birthday reminders shortly before the day list the person's gift ideas
+  let giftIdeas = new Map<string, string[]>();
+  try {
+    giftIdeas = await loadGiftIdeas([
+      ...new Set(
+        wanted
+          .filter((p) => wantsGiftHint(p.row.eventRow.type, daysBefore(p.sendAt, p.eventDate)))
+          .map((p) => p.row.eventRow.contactId)
+      ),
+    ]);
+  } catch (error) {
+    console.log("Loading gift ideas for reminders failed:", error);
+  }
 
   // 1. Remove notifications that no longer match a wanted reminder
   //    (deleted, disabled, already past, or pushed out by sooner ones)
@@ -234,7 +304,12 @@ async function runSync(askPermission: boolean): Promise<ReminderSyncResult> {
   for (const { row, sendAt, eventDate } of wanted) {
     const id = row.reminderRow.id;
     const identifier = reminderIdentifier(id);
-    const content = buildReminderContent(row, sendAt, eventDate);
+    const content = buildReminderContent(
+      row,
+      sendAt,
+      eventDate,
+      giftIdeas.get(row.eventRow.contactId) ?? []
+    );
     const existing = scheduled.get(identifier);
 
     const unchanged =

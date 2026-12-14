@@ -77,8 +77,6 @@
     "notSaved": "Impossible d’enregistrer",
     "notSavedText": "Ton souhait n’a pas été enregistré. Réessaie.",
     "wished": "Souhait noté 🎉 Ajouté à son historique",
-    "happyBirthday": "Joyeux anniversaire {{name}} ! 🎂",
-    "happyAnniversary": "Joyeux anniversaire {{name}} ! 💍",
     "wishedBirthday": "Souhaité un joyeux anniversaire 🎂",
     "wishedAnniversary": "Souhaité un joyeux anniversaire 💍",
     "wishedThem": "Souhaits envoyés",
@@ -93,5 +91,24 @@
     "datesMore_other": "🎂 À venir : {{names}} et {{count}} autres",
     "reachOut_one": "💬 1 personne attend de tes nouvelles",
     "reachOut_other": "💬 {{count}} personnes attendent de tes nouvelles"
+  },
+  "giftIdeas": "🎁 Idées cadeaux : {{ideas}}",
+  "wishTemplates": {
+    "birthday": {
+      "1": "Joyeux anniversaire {{name}} ! 🎂",
+      "2": "Joyeux anniversaire {{name}} ! Je te souhaite une année pleine de belles choses. 🎉",
+      "3": "Joyeux anniversaire {{name}} ! J’espère que ta journée sera aussi belle que toi. 🎂",
+      "4": "Joyeux anniversaire {{name}} ! 🥳 Passe une excellente journée, tu le mérites.",
+      "5": "Je pense à toi aujourd’hui, {{name}}. Joyeux anniversaire et plein de bisous ! ❤️",
+      "6": "Joyeux anniversaire {{name}} ! À une nouvelle belle année ensemble. 🥂"
+    },
+    "birthdayNoName": "Joyeux anniversaire ! 🎂 Passe une merveilleuse journée.",
+    "anniversary": {
+      "1": "Joyeux anniversaire {{name}} ! 💍",
+      "2": "Joyeux anniversaire {{name}} ! Je vous souhaite encore beaucoup d’années heureuses. 🥂",
+      "3": "Joyeux anniversaire {{name}} ! Profitez bien de cette belle journée. ❤️",
+      "4": "Je pense à vous aujourd’hui, {{name}}. Joyeux anniversaire ! 🎉"
+    },
+    "anniversaryNoName": "Joyeux anniversaire ! 💍 Belle journée à vous."
   }
 }

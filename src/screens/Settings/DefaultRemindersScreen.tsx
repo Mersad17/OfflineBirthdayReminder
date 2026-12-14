@@ -7,12 +7,12 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   ActivityIndicator,
   Alert,
   Platform,
   ScrollView,
 } from "react-native";
+import { TouchableOpacity } from "../../components/ui";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
 

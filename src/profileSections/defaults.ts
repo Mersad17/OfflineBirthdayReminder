@@ -11,6 +11,7 @@ export const CONTACT_PROFILE_SECTION_KEYS = [
   "primary_actions",
   "about",
   "ask_next_time",
+  "gift_ideas",
   "memory_hub",
   "custom_info",
   "events",
@@ -54,6 +55,15 @@ export const CONTACT_PROFILE_SECTION_META: Record<
       return String(i18n.t("person:layout.sections.ask_next_time.subtitle"));
     },
     icon: "bulb-outline",
+  },
+  gift_ideas: {
+    get title() {
+      return String(i18n.t("person:layout.sections.gift_ideas.title"));
+    },
+    get subtitle() {
+      return String(i18n.t("person:layout.sections.gift_ideas.subtitle"));
+    },
+    icon: "gift-outline",
   },
   memory_hub: {
     get title() {

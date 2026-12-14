@@ -22,6 +22,16 @@ const config: ExpoConfig = {
       }
     ],
     [
+      "expo-image-picker",
+      {
+        photosPermission:
+          "Birthdayly uses the photos you pick for profile pictures, albums and backgrounds. They stay on this phone.",
+        // Never used: don't ask for them or list them in the stores
+        cameraPermission: false,
+        microphonePermission: false
+      }
+    ],
+    [
       "expo-contacts",
       {
         contactsPermission:
@@ -32,8 +42,9 @@ const config: ExpoConfig = {
 
   android: {
     package: "com.mersadura.birthdayly",
-    // Contacts are only read, never written
-    blockedPermissions: ["android.permission.WRITE_CONTACTS"],
+    // Contacts are only read, never written; the photo picker library
+    // would otherwise add the microphone, which the app never uses
+    blockedPermissions: ["android.permission.WRITE_CONTACTS", "android.permission.RECORD_AUDIO"],
     adaptiveIcon: {
       foregroundImage: "./assets/icon.png",
       backgroundColor: "#FFFFFF"

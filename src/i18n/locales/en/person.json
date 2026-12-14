@@ -84,6 +84,10 @@
       "photo_albums": {
         "title": "Photo albums",
         "subtitle": "Shared memories and photos"
+      },
+      "gift_ideas": {
+        "title": "Gift ideas",
+        "subtitle": "Ideas, bought and given gifts"
       }
     },
     "applyGroupTitle": "Use for {{group}}?",
@@ -421,7 +425,9 @@
     "children": "Kids",
     "simple": "Family tree",
     "simpleText": "This shows the closest family around this person.",
-    "current": "This person"
+    "current": "This person",
+    "viewAllConnections_one": "View all {{count}} connection",
+    "viewAllConnections_other": "View all {{count}} connections"
   },
   "album": {
     "fallbackTitle": "Photo album",
@@ -446,5 +452,31 @@
     "eyebrow": "PHOTO ALBUM",
     "notAvailable": "Photo not available.",
     "swipe": "Swipe for the next photo"
+  },
+  "gifts": {
+    "title": "Gift ideas",
+    "subtitle": "Jot down what {{name}} would love",
+    "placeholder": "Add a gift idea…",
+    "add": "Add gift idea",
+    "empty": "No ideas yet. When {{name}} mentions something they'd like, write it here.",
+    "status": {
+      "idea": "Idea",
+      "bought": "Bought",
+      "given": "Given"
+    },
+    "next": {
+      "idea": "Tap when bought",
+      "bought": "Tap when given",
+      "given": "Tap to make it an idea again"
+    },
+    "deleteTitle": "Delete gift idea?",
+    "deleteMessage": "“{{gift}}” will be removed.",
+    "deleteLabel": "Delete {{gift}}",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "saveFailed": "Couldn't save the gift. Please try again.",
+    "showGiven_one": "Show {{count}} given gift",
+    "showGiven_other": "Show {{count}} given gifts",
+    "hideGiven": "Hide given gifts"
   }
 }

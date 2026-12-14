@@ -13,9 +13,9 @@ import {
   Text,
   TextInput,
   TextInputProps,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity, choiceA11y } from "../../components/ui";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -928,12 +928,13 @@ function GroupModal({
           <FieldLabel label={tr("icon")} colors={colors} />
 
           <View style={styles.optionWrap}>
-            {GROUP_ICONS.map((item) => {
+            {GROUP_ICONS.map((item, choiceIndex) => {
               const active = icon === item;
 
               return (
                 <TouchableOpacity
                   key={item}
+                  {...choiceA11y("icon", choiceIndex, active)}
                   style={[
                     styles.iconOption,
                     {
@@ -1158,12 +1159,13 @@ function ColorPicker({
 }) {
   return (
     <View style={styles.optionWrap}>
-      {LABEL_COLORS.map((color) => {
+      {LABEL_COLORS.map((color, choiceIndex) => {
         const active = selectedColor === color;
 
         return (
           <TouchableOpacity
             key={color}
+            {...choiceA11y("color", choiceIndex, active)}
             style={[
               styles.colorOption,
               {
