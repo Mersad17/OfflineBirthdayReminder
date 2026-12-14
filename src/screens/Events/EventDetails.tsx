@@ -16,9 +16,9 @@ import {
   Text,
   TextInput,
   TextInputProps,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity } from "../../components/ui";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -446,7 +446,7 @@ async function saveReminder(data: ReminderFormData) {
 
               {event.next_occurrence ? (
                 <Text style={[styles.scheduleNext, { color: colors.primary }]}>
-                  Next occurrence · {formatDateEU(event.next_occurrence)}
+                  {tr("details.nextOn", { date: formatDateEU(event.next_occurrence) })}
                 </Text>
               ) : (
                 <Text style={[styles.scheduleNext, { color: colors.muted }]}>

@@ -1,5 +1,5 @@
 import i18n from "../i18n";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, notInArray } from "drizzle-orm";
 
 import { db } from "../db/client";
 import { contactMemory } from "../db/schema";
@@ -11,6 +11,8 @@ import {
 } from "./types";
 import { AppId } from "../contacts/types";
 import { createId } from "../lib/id";
+import { toYMD } from "../events/occurrence";
+import { GIFT_MEMORY_TYPES } from "../gifts/gifts";
 
 function now() {
   return new Date();
@@ -24,7 +26,8 @@ function toDateOnly(value: unknown): string | null {
   }
 
   if (value instanceof Date) {
-    return value.toISOString().slice(0, 10);
+    // The phone's calendar day (toISOString would give the UTC day)
+    return toYMD(value);
   }
 
   return String(value).slice(0, 10);
@@ -89,6 +92,8 @@ export async function fetchMemoriesForContact(
     .where(
       and(
         eq(contactMemory.contactId, id),
+        // gift ideas have their own card (gifts/)
+        notInArray(contactMemory.memoryType, GIFT_MEMORY_TYPES),
         isNull(contactMemory.deletedAt)
       )
     )

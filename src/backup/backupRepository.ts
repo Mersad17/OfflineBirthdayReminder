@@ -45,6 +45,7 @@ import {
   restoreContactPhotosFromBackup,
 } from "./backupMedia";
 import { BackupProgressCallback, clampPercent } from "./progress";
+import { trustedPhotoUri } from "../lib/appFiles";
 
 const LOCAL_USER_ID = "local";
 
@@ -53,6 +54,10 @@ const VALID_MEMORY_TYPES = new Set([
   "important",
   "ask_next_time",
   "date",
+  // gift ideas (see gifts/gifts.ts)
+  "gift_idea",
+  "gift_bought",
+  "gift_given",
 ]);
 
 const VALID_EVENT_TYPES = new Set([1, 2, 3, 4, 5, 6]);
@@ -1806,7 +1811,9 @@ function normalizeContactForImport(row: any) {
     talkEveryDays: row.talkEveryDays ?? row.talk_every_days ?? null,
     talkLastAt: row.talkLastAt ?? row.talk_last_at ?? null,
     talkNextAt: row.talkNextAt ?? row.talk_next_at ?? null,
-    photoUri: row.photoUri ?? row.photo_uri ?? row.photo ?? null,
+    // Only the app's own files: a crafted backup could point anywhere.
+    // Photos inside the backup are restored to new files afterwards.
+    photoUri: trustedPhotoUri(row.photoUri ?? row.photo_uri ?? row.photo),
     shortDescription: row.shortDescription ?? row.short_description ?? null,
     talkNotifiedAt: row.talkNotifiedAt ?? row.talk_notified_at ?? null,
   };
@@ -2054,7 +2061,7 @@ function normalizeContactAlbumPhotoForImport(row: any) {
     id,
     albumId: String(albumId),
     contactId: String(contactId),
-    uri: row.uri ?? "file://pending-album-photo-restore",
+    uri: trustedPhotoUri(row.uri) ?? "file://pending-album-photo-restore",
     width: row.width ?? null,
     height: row.height ?? null,
     takenAt: reviveTimestamp(row.takenAt ?? row.taken_at),

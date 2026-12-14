@@ -77,8 +77,6 @@
     "notSaved": "Couldn’t save",
     "notSavedText": "Your wish wasn’t saved. Please try again.",
     "wished": "Marked as wished 🎉 Saved to their history",
-    "happyBirthday": "Happy birthday {{name}}! 🎂",
-    "happyAnniversary": "Happy anniversary {{name}}! 💍",
     "wishedBirthday": "Wished happy birthday 🎂",
     "wishedAnniversary": "Wished happy anniversary 💍",
     "wishedThem": "Wished them",
@@ -93,5 +91,24 @@
     "datesMore_other": "🎂 Coming up: {{names}} and {{count}} more",
     "reachOut_one": "💬 1 person is waiting to hear from you",
     "reachOut_other": "💬 {{count}} people are waiting to hear from you"
+  },
+  "giftIdeas": "🎁 Gift ideas: {{ideas}}",
+  "wishTemplates": {
+    "birthday": {
+      "1": "Happy birthday {{name}}! 🎂",
+      "2": "Happy birthday, {{name}}! Wishing you a year full of good things. 🎉",
+      "3": "Happy birthday {{name}}! I hope today is as wonderful as you are. 🎂",
+      "4": "Happy birthday {{name}}! 🥳 Have the best day, you deserve it.",
+      "5": "Thinking of you today, {{name}}. Happy birthday and lots of love! ❤️",
+      "6": "Happy birthday {{name}}! Here’s to another great year together. 🥂"
+    },
+    "birthdayNoName": "Happy birthday! 🎂 Wishing you a wonderful day.",
+    "anniversary": {
+      "1": "Happy anniversary {{name}}! 💍",
+      "2": "Happy anniversary, {{name}}! Wishing you many more happy years. 🥂",
+      "3": "Happy anniversary {{name}}! Hope you have a lovely day celebrating. ❤️",
+      "4": "Thinking of you today, {{name}}. Happy anniversary! 🎉"
+    },
+    "anniversaryNoName": "Happy anniversary! 💍 Wishing you a lovely day."
   }
 }

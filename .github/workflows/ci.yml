@@ -1,0 +1,43 @@
+# Runs on every pull request and on every push to main.
+# A red ✗ on the pull request means one of these failed; open the run to see which.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Only the latest run of a branch matters
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Translations (en, fr, sq)
+        run: npm run check:translations
+
+      - name: Tests
+        run: npm test -- --ci
+
+      - name: App bundle builds (Android)
+        run: npx expo export --platform android --output-dir /tmp/expo-export

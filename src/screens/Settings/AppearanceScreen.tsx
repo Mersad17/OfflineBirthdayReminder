@@ -13,9 +13,9 @@ import {
   Text,
   TextInput,
   TextInputProps,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity, choiceA11y } from "../../components/ui";
 import {
   copyAppearanceBackgroundImage,
   deleteAppearanceBackgroundImage,
@@ -852,9 +852,10 @@ function ColorSettingRow({
       </View>
 
       <View style={styles.swatchRow}>
-        {palette.map((color) => (
+        {palette.map((color, choiceIndex) => (
           <ColorSwatch
             key={`${kind}-${color}`}
+            index={choiceIndex}
             color={color}
             selected={color.toLowerCase() === current.toLowerCase()}
             colors={colors}
@@ -868,17 +869,20 @@ function ColorSettingRow({
 
 function ColorSwatch({
   color,
+  index,
   selected,
   colors,
   onPress,
 }: {
   color: string;
+  index: number;
   selected: boolean;
   colors: AppearanceColors;
   onPress: () => void;
 }) {
   return (
     <TouchableOpacity
+      {...choiceA11y("color", index, selected)}
       style={[
         styles.swatch,
         {
@@ -1089,9 +1093,14 @@ function ColorPickerModal({
           </View>
 
           <View style={styles.modalPalette}>
-            {BIG_PALETTE.map((color) => (
+            {BIG_PALETTE.map((color, choiceIndex) => (
               <TouchableOpacity
                 key={`modal-${color}`}
+                {...choiceA11y(
+                  "color",
+                  choiceIndex,
+                  color.toLowerCase() === currentColor.toLowerCase()
+                )}
                 style={[
                   styles.modalSwatch,
                   {

@@ -12,9 +12,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { FadeIn, haptics, TouchableOpacity, useListEntrance } from "../../components/ui";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 
@@ -80,6 +80,7 @@ export default function EventsScreen({ navigation }: any) {
   const [refreshing, setRefreshing] = useState(false);
 
   const [events, setEvents] = useState<EventDTO[]>([]);
+  const entranceDelay = useListEntrance(events.length > 0);
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(false);
 
@@ -130,9 +131,13 @@ export default function EventsScreen({ navigation }: any) {
   }, [tab, search, noReminderOnly, typeFilter]);
 
   async function onRefresh() {
+    haptics.tap();
     setRefreshing(true);
-    await load(1, false);
-    setRefreshing(false);
+    try {
+      await load(1, false);
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   function loadMore() {
@@ -262,14 +267,18 @@ export default function EventsScreen({ navigation }: any) {
           }
           onEndReached={loadMore}
           onEndReachedThreshold={0.35}
-          renderItem={({ item }) => (
-            <EventCard
-              item={item}
-              tab={tab}
-              colors={colors}
-              onPress={() => openEvent(item)}
-            />
-          )}
+          renderItem={({ item, index }) => {
+            const card = (
+              <EventCard
+                item={item}
+                tab={tab}
+                colors={colors}
+                onPress={() => openEvent(item)}
+              />
+            );
+            const delay = entranceDelay(index);
+            return delay === null ? card : <FadeIn delay={delay}>{card}</FadeIn>;
+          }}
         />
 
         <FilterModal

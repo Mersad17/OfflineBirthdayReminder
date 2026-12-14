@@ -84,6 +84,10 @@
       "photo_albums": {
         "title": "Albums photo",
         "subtitle": "Souvenirs et photos partagés"
+      },
+      "gift_ideas": {
+        "title": "Idées cadeaux",
+        "subtitle": "Idées, cadeaux achetés et offerts"
       }
     },
     "applyGroupTitle": "Utiliser pour {{group}} ?",
@@ -421,7 +425,9 @@
     "children": "Enfants",
     "simple": "Arbre généalogique",
     "simpleText": "Ceci montre la famille la plus proche de cette personne.",
-    "current": "Cette personne"
+    "current": "Cette personne",
+    "viewAllConnections_one": "Voir le lien ({{count}})",
+    "viewAllConnections_other": "Voir les {{count}} liens"
   },
   "album": {
     "fallbackTitle": "Album photo",
@@ -446,5 +452,31 @@
     "eyebrow": "ALBUM PHOTO",
     "notAvailable": "Photo indisponible.",
     "swipe": "Glisse pour la photo suivante"
+  },
+  "gifts": {
+    "title": "Idées cadeaux",
+    "subtitle": "Notez ce qui ferait plaisir à {{name}}",
+    "placeholder": "Ajouter une idée cadeau…",
+    "add": "Ajouter une idée cadeau",
+    "empty": "Pas encore d’idées. Quand {{name}} parle de quelque chose qui lui plairait, notez-le ici.",
+    "status": {
+      "idea": "Idée",
+      "bought": "Acheté",
+      "given": "Offert"
+    },
+    "next": {
+      "idea": "Touchez une fois acheté",
+      "bought": "Touchez une fois offert",
+      "given": "Touchez pour en refaire une idée"
+    },
+    "deleteTitle": "Supprimer cette idée cadeau ?",
+    "deleteMessage": "« {{gift}} » sera supprimé.",
+    "deleteLabel": "Supprimer {{gift}}",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "saveFailed": "Impossible d’enregistrer le cadeau. Veuillez réessayer.",
+    "showGiven_one": "Afficher {{count}} cadeau offert",
+    "showGiven_other": "Afficher {{count}} cadeaux offerts",
+    "hideGiven": "Masquer les cadeaux offerts"
   }
 }

@@ -10,7 +10,11 @@ export const haptics = {
   tap() {
     if (enabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   },
-  /** Selection change: chips, checkboxes */
+  /** Firmer tap: long press, opening a menu */
+  press() {
+    if (enabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  },
+  /** Selection change: chips, checkboxes, switches, tabs */
   select() {
     if (enabled) Haptics.selectionAsync().catch(() => {});
   },

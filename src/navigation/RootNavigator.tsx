@@ -21,6 +21,7 @@ import { AccessProvider } from "../access/AccessContext";
 import { useNotificationTapNavigation } from "../notifications/notificationNavigation";
 import { useReminderSync } from "../reminders/useReminderSync";
 import { flushPendingNotificationNavigation, navigationRef } from "../notifications/navigationRef";
+import { keepCachedContactPhotos } from "../contacts/repository";
 
 export type RootStackParamList = {
   MainTabs: undefined;
@@ -69,6 +70,13 @@ function NavigationWithAppearance() {
 
   useNotificationTapNavigation();
   useReminderSync();
+
+  // Older versions kept picked photos in the cache: move them to safety
+  useEffect(() => {
+    keepCachedContactPhotos().catch((error) =>
+      console.log("Keep cached contact photos failed:", error)
+    );
+  }, []);
 
   // Decide once on start: first-time users begin with the welcome flow
   const [startRoute, setStartRoute] = useState<"MainTabs" | "Welcome" | null>(null);

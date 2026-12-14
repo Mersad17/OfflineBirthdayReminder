@@ -622,5 +622,14 @@
       "photos_other": "{{count}} photos",
       "restoredFailed": "{{restored}} restored, {{failed}} failed"
     }
+  },
+  "calendarExport": {
+    "row": "Add birthdays to your calendar",
+    "rowSub": "Make a calendar file for Google, Apple or Outlook",
+    "calendarName": "Birthdays (Birthdayly)",
+    "eventTitle": "🎂 {{name}}'s birthday",
+    "shareTitle": "Open the birthdays in your calendar",
+    "empty": "No birthdays to export yet",
+    "failed": "Couldn't make the calendar file"
   }
 }

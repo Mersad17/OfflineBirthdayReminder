@@ -7,7 +7,7 @@ jest.mock("expo-notifications", () => ({
   AndroidNotificationVisibility: {},
 }));
 
-import { nextReminderSendAt } from "../notificationSync";
+import { buildReminderContent, nextReminderSendAt } from "../notificationSync";
 
 type EventRow = Parameters<typeof nextReminderSendAt>[1];
 type ReminderInput = Parameters<typeof nextReminderSendAt>[0];
@@ -153,5 +153,40 @@ describe("reminders at an exact moment", () => {
       NOW
     );
     expect(result).toBeNull();
+  });
+});
+
+describe("gift ideas in birthday reminders", () => {
+  type Row = Parameters<typeof buildReminderContent>[0];
+
+  function row(type: number): Row {
+    return {
+      eventRow: event({ type }),
+      contactRow: { firstName: "Anna", lastName: "", phone: null },
+      reminderRow: { id: "reminder-1" },
+    } as unknown as Row;
+  }
+
+  it("adds the ideas a week before the birthday", () => {
+    const content = buildReminderContent(row(1), new Date(2026, 11, 13, 9), "2026-12-20", [
+      "Book",
+      "Tea",
+    ]);
+    expect(content.body).toContain("\n🎁 Gift ideas: Book, Tea");
+  });
+
+  it("leaves them out on the day itself", () => {
+    const content = buildReminderContent(row(1), new Date(2026, 11, 20, 9), "2026-12-20", ["Book"]);
+    expect(content.body).not.toContain("🎁");
+  });
+
+  it("leaves them out for other kinds of events", () => {
+    const content = buildReminderContent(row(4), new Date(2026, 11, 13, 9), "2026-12-20", ["Book"]);
+    expect(content.body).not.toContain("🎁");
+  });
+
+  it("changes nothing when there are no ideas", () => {
+    const content = buildReminderContent(row(1), new Date(2026, 11, 13, 9), "2026-12-20");
+    expect(content.body).not.toContain("\n");
   });
 });

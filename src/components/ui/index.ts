@@ -4,3 +4,7 @@ export { PressableScale } from "./PressableScale";
 export { ToastProvider, showToast } from "./Toast";
 export { FadeIn } from "./FadeIn";
 export { CelebrationProvider, celebrate } from "./Celebration";
+export { TouchableOpacity } from "./Touchable";
+export { Switch } from "./Switch";
+export { useListEntrance } from "./useListEntrance";
+export { a11yText, choiceA11y, labelForIcon, labelFromChildren } from "./iconLabel";

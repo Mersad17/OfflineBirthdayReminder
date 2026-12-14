@@ -12,9 +12,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity, choiceA11y } from "../../components/ui";
 import { Ionicons } from "@expo/vector-icons";
 
 import { useAppearance } from "../../appearance/AppearanceContext";
@@ -610,12 +610,13 @@ export function CustomInfoBuilderModal({
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.iconPickerRow}
           >
-            {SECTION_ICON_OPTIONS.map((item) => {
+            {SECTION_ICON_OPTIONS.map((item, choiceIndex) => {
               const active = icon === item;
 
               return (
                 <TouchableOpacity
                   key={item}
+                  {...choiceA11y("icon", choiceIndex, active)}
                   style={[
                     styles.iconChoice,
                     {

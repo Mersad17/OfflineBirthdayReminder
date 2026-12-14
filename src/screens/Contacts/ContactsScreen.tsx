@@ -17,9 +17,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { FadeIn, haptics, TouchableOpacity, useListEntrance } from "../../components/ui";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -321,6 +321,7 @@ export default function ContactsScreen({ navigation }: Props) {
   }, [selectedGroupId, debouncedSearch, load]);
 
   async function onRefresh() {
+    haptics.tap();
     if (refreshing) return;
 
     setRefreshing(true);
@@ -350,20 +351,26 @@ export default function ContactsScreen({ navigation }: Props) {
     navigation.navigate("AddContact");
   }
 
+  const entranceDelay = useListEntrance(contacts.length > 0);
+
   const renderItem = useCallback(
-    ({ item }: { item: Contact }) => (
-      <ContactRow
-        item={item}
-        colors={colors}
-        onPress={() =>
-          navigation.navigate("ContactDetail", {
-            contactId: item.id,
-            contactName: fullName(item),
-          })
-        }
-      />
-    ),
-    [colors, navigation]
+    ({ item, index }: { item: Contact; index: number }) => {
+      const row = (
+        <ContactRow
+          item={item}
+          colors={colors}
+          onPress={() =>
+            navigation.navigate("ContactDetail", {
+              contactId: item.id,
+              contactName: fullName(item),
+            })
+          }
+        />
+      );
+      const delay = entranceDelay(index);
+      return delay === null ? row : <FadeIn delay={delay}>{row}</FadeIn>;
+    },
+    [colors, navigation, entranceDelay]
   );
 
   const handleEndReached = useCallback(() => {

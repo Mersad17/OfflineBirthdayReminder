@@ -77,8 +77,6 @@
     "notSaved": "Nuk u ruajt",
     "notSavedText": "Urimi yt nuk u ruajt. Provo përsëri.",
     "wished": "U shënua si uruar 🎉 U ruajt në historikun e tyre",
-    "happyBirthday": "Gëzuar ditëlindjen {{name}}! 🎂",
-    "happyAnniversary": "Gëzuar përvjetorin {{name}}! 💍",
     "wishedBirthday": "Uroi ditëlindjen 🎂",
     "wishedAnniversary": "Uroi përvjetorin 💍",
     "wishedThem": "U urua",
@@ -93,5 +91,24 @@
     "datesMore_other": "🎂 Së shpejti: {{names}} dhe {{count}} të tjerë",
     "reachOut_one": "💬 1 person pret të dëgjojë nga ti",
     "reachOut_other": "💬 {{count}} njerëz presin të dëgjojnë nga ti"
+  },
+  "giftIdeas": "🎁 Ide për dhurata: {{ideas}}",
+  "wishTemplates": {
+    "birthday": {
+      "1": "Gëzuar ditëlindjen {{name}}! 🎂",
+      "2": "Gëzuar ditëlindjen, {{name}}! Të uroj një vit plot gjëra të bukura. 🎉",
+      "3": "Gëzuar ditëlindjen {{name}}! Shpresoj që dita jote të jetë e mrekullueshme si ti. 🎂",
+      "4": "Gëzuar ditëlindjen {{name}}! 🥳 Kalofsh një ditë të shkëlqyer, e meriton.",
+      "5": "Të kam në mendje sot, {{name}}. Gëzuar ditëlindjen dhe shumë dashuri! ❤️",
+      "6": "Gëzuar ditëlindjen {{name}}! Për një vit tjetër të bukur bashkë. 🥂"
+    },
+    "birthdayNoName": "Gëzuar ditëlindjen! 🎂 Të uroj një ditë të mrekullueshme.",
+    "anniversary": {
+      "1": "Gëzuar përvjetorin {{name}}! 💍",
+      "2": "Gëzuar përvjetorin, {{name}}! Ju uroj shumë vite të tjera të lumtura. 🥂",
+      "3": "Gëzuar përvjetorin {{name}}! Kalofshi një ditë të bukur. ❤️",
+      "4": "Ju kam në mendje sot, {{name}}. Gëzuar përvjetorin! 🎉"
+    },
+    "anniversaryNoName": "Gëzuar përvjetorin! 💍 Ju uroj një ditë të bukur."
   }
 }

@@ -6,9 +6,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { showToast, TouchableOpacity } from "../../components/ui";
+import { exportBirthdayCalendar } from "../../calendarExport/exportCalendar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
@@ -54,6 +55,18 @@ type SettingsRowProps = {
 
 export default function SettingsScreen({ navigation }: Props) {
   const { t } = useTranslation("settings");
+
+  async function exportCalendar() {
+    try {
+      const result = await exportBirthdayCalendar();
+      if (result.status === "empty") {
+        showToast(t("calendarExport.empty"), "info");
+      }
+    } catch (error) {
+      console.log("Calendar export failed:", error);
+      showToast(t("calendarExport.failed"), "error");
+    }
+  }
   const backupStatus = useBackupStatus();
   const { settings } = useAppearance();
   const colors = useMemo(() => makeSettingsColors(settings), [settings]);
@@ -199,6 +212,13 @@ export default function SettingsScreen({ navigation }: Props) {
               title={t("main.backup")}
               subtitle={backupStatus.loaded ? lastBackupLabel(backupStatus) : t("main.backupSub")}
               onPress={() => navigation.navigate("Backup")}
+              colors={colors}
+            />
+            <SettingsRow
+              icon="calendar-outline"
+              title={t("calendarExport.row")}
+              subtitle={t("calendarExport.rowSub")}
+              onPress={exportCalendar}
               colors={colors}
             />
             <SettingsRow

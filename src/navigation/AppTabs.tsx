@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   FlatList,
   Modal,
   Platform,
@@ -9,9 +10,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { haptics, TouchableOpacity, useReducedMotion } from "../components/ui";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
@@ -198,17 +199,7 @@ function goToLogTalk(contactId: string) {
               iconName = focused ? "people" : "people-outline";
             } else if (route.name === "Add") {
               return (
-                <View
-                  style={[
-                    styles.addTabIcon,
-                    {
-                      backgroundColor: settings.primaryColor,
-                      shadowColor: settings.primaryColor,
-                    },
-                  ]}
-                >
-                  <Ionicons name="add" size={28} color="#FFFFFF" />
-                </View>
+                <AddTabIcon open={addMenuVisible} color={settings.primaryColor} />
               );
             } else if (route.name === "Events") {
               iconName = focused ? "calendar" : "calendar-outline";
@@ -216,7 +207,17 @@ function goToLogTalk(contactId: string) {
               iconName = focused ? "settings" : "settings-outline";
             }
 
-            return <Ionicons name={iconName} size={size} color={color} />;
+            return (
+              <BouncyTabIcon focused={focused}>
+                <Ionicons name={iconName} size={size} color={color} />
+              </BouncyTabIcon>
+            );
+          },
+        })}
+        screenListeners={({ route }) => ({
+          tabPress: () => {
+            if (route.name === "Add") haptics.press();
+            else haptics.select();
           },
         })}
       >
@@ -297,6 +298,75 @@ function goToLogTalk(contactId: string) {
         colors={addMenuColors}
       />
     </>
+  );
+}
+
+/** Pops a little when its tab becomes the selected one. */
+function BouncyTabIcon({ focused, children }: { focused: boolean; children: React.ReactNode }) {
+  const reduced = useReducedMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+  const wasFocused = useRef(focused);
+
+  useEffect(() => {
+    if (focused && !wasFocused.current && !reduced) {
+      scale.setValue(0.82);
+      Animated.spring(scale, {
+        toValue: 1,
+        useNativeDriver: true,
+        speed: 14,
+        bounciness: 12,
+      }).start();
+    }
+    wasFocused.current = focused;
+  }, [focused, reduced, scale]);
+
+  return <Animated.View style={{ transform: [{ scale }] }}>{children}</Animated.View>;
+}
+
+/** The round "+" button: turns into an "x" while the add menu is open. */
+function AddTabIcon({ open, color }: { open: boolean; color: string }) {
+  const reduced = useReducedMotion();
+  const turn = useRef(new Animated.Value(open ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reduced) {
+      turn.setValue(open ? 1 : 0);
+      return;
+    }
+    Animated.spring(turn, {
+      toValue: open ? 1 : 0,
+      useNativeDriver: true,
+      speed: 16,
+      bounciness: 8,
+    }).start();
+  }, [open, reduced, turn]);
+
+  return (
+    <Animated.View
+      style={[
+        styles.addTabIcon,
+        {
+          backgroundColor: color,
+          shadowColor: color,
+          transform: [
+            {
+              rotate: turn.interpolate({
+                inputRange: [0, 1],
+                outputRange: ["0deg", "45deg"],
+              }),
+            },
+            {
+              scale: turn.interpolate({
+                inputRange: [0, 0.5, 1],
+                outputRange: [1, 1.12, 1],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
+      <Ionicons name="add" size={28} color="#FFFFFF" />
+    </Animated.View>
   );
 }
 

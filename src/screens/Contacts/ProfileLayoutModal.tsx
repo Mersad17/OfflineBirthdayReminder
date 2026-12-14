@@ -8,9 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { TouchableOpacity, a11yText } from "../../components/ui";
 import { Ionicons } from "@expo/vector-icons";
 
 import {
@@ -314,6 +314,7 @@ function confirmSaveForGlobal() {
 
                   <View style={styles.sectionActions}>
                     <TouchableOpacity
+                      accessibilityLabel={a11yText("moveUp", { name: meta.title })}
                       style={styles.iconButton}
                       onPress={() => moveItem(index, -1)}
                       disabled={index === 0 || saving}
@@ -326,6 +327,7 @@ function confirmSaveForGlobal() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
+                      accessibilityLabel={a11yText("moveDown", { name: meta.title })}
                       style={styles.iconButton}
                       onPress={() => moveItem(index, 1)}
                       disabled={index === draftItems.length - 1 || saving}
@@ -342,6 +344,9 @@ function confirmSaveForGlobal() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
+                      accessibilityLabel={a11yText(item.visible ? "hideSection" : "showSection", {
+                        name: meta.title,
+                      })}
                       style={[
                         styles.visibilityButton,
                         item.visible && styles.visibilityButtonActive,

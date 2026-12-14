@@ -1,6 +1,7 @@
 import i18n from "../i18n";
 import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
+import { isInsideFolder } from "../lib/appFiles";
 
 const DOCUMENT_DIRECTORY = FileSystem.documentDirectory;
 
@@ -83,7 +84,9 @@ export async function pickAndCopyAlbumPhotos(args: {
 }
 
 export async function deleteStoredPhoto(uri?: string | null) {
-  if (!uri) return;
+  // Only files this app stored in its albums folder (a restored backup must
+  // never be able to point a photo at another file and get it deleted)
+  if (!isInsideFolder(uri, ALBUMS_DIR)) return;
 
   try {
     await FileSystem.deleteAsync(uri, {
